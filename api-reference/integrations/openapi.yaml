@@ -511,7 +511,7 @@ paths:
       operationId: start_provider_connection_oauth
       summary: Start provider OAuth connect
       description: |-
-        Leg 1 of connecting a CRM (hubspot, pipedrive, salesforce) or a Slack workspace for the alerts (slack, Add to Slack): mint the consent URL to open in a browser and a signed state (15 minutes, single-use). Nothing is written: a connection exists only once a grant does. The browser lands in the app, which completes the grant with the code and the state (the callback is the app's own). 422 oauth_app_not_configured on a plane without that provider's app.
+        Leg 1 of connecting a CRM (hubspot, pipedrive, salesforce, close) or a Slack workspace for the alerts (slack, Add to Slack): mint the consent URL to open in a browser and a signed state (15 minutes, single-use). Nothing is written: a connection exists only once a grant does. The browser lands in the app, which completes the grant with the code and the state (the callback is the app's own). 422 oauth_app_not_configured on a plane without that provider's app.
 
         Contract:
         - MCP tool `start_provider_connection_oauth`, registry package `mcp.integrations/provider_connections`, mount `workspace.integrations`.
@@ -553,7 +553,7 @@ paths:
       operationId: search_provider_connections
       summary: Search provider connections
       description: |-
-        The team's credentials: its own API keys (provider custom) and its CRM grants (hubspot, pipedrive, salesforce and the rest), with their health. status.eq failed answers why a CRM export stopped (auto-disabled after five auth failures, or uninstalled at Pipedrive); provider.eq is the reliable axis, q matches the name only; sid.eq is the point lookup (there is no get). The vendors (OpenAI, Hunter...) are never here: the platform runs them on its own keys. page_size 0 returns the counts only.
+        The team's credentials: its own API keys (provider custom) and its CRM grants (hubspot, pipedrive, salesforce and the rest), with their health. status.eq failed answers why a CRM export stopped (auto-disabled after five auth failures, or uninstalled at Pipedrive or Close); provider.eq is the reliable axis, q matches the name only; sid.eq is the point lookup (there is no get). The vendors (OpenAI, Hunter...) are never here: they run on the platform's keys. page_size 0 returns the counts only.
 
         Contract:
         - MCP tool `search_provider_connections`, registry package `mcp.integrations/provider_connections`, mount `workspace.integrations`.
@@ -647,7 +647,7 @@ paths:
       operationId: delete_provider_connection
       summary: Delete provider connection
       description: |-
-        Soft-delete a connection: the secret is scrubbed at once and calls refuse it (connection_not_found). Only a salesforce grant is revoked at the provider: a hubspot, slack, gohighlevel or pipedrive grant serves every workspace on its account, so the app stays installed there until its admin uninstalls it. A slack grant takes its channel rules with it. Blocked while a custom tool uses it (409 delete_blocked, connection_in_use). The call history stays. No restore: re-creating mints a new sid.
+        Soft-delete a connection: the secret is scrubbed at once and calls refuse it (connection_not_found). Only a salesforce or close grant is revoked at the provider: a hubspot, slack, gohighlevel or pipedrive grant serves every workspace on its account, so the app stays installed until its admin uninstalls it. A slack grant takes its channel rules with it. Blocked while a custom tool uses it (409 delete_blocked, connection_in_use). The call history stays. No restore: re-creating mints a new sid.
 
         Contract:
         - MCP tool `delete_provider_connection`, registry package `mcp.integrations/provider_connections`, mount `workspace.integrations`.
@@ -694,7 +694,7 @@ paths:
       operationId: read_provider_connection_crm_metadata
       summary: Read CRM fields, pipelines or lists
       description: |-
-        The CRM structure behind a Send to CRM column or crm_list source, read live: kind fields (a person's or company's writable fields with options; folk per group), pipelines (gohighlevel), lists (attio lists, folk groups, HubSpot segments, Pipedrive filters, Salesforce campaigns and views), owners (reserved). Unbilled, unlogged, no health write. 422 metadata_kind_not_supported for a kind the CRM lacks, 422 connection_disabled when off or failed; a refused read: ok false, error_code, error_message.
+        The live CRM structure behind a Send to CRM column or crm_list source: kind fields (a person's or company's writable fields with options; folk per group), pipelines (gohighlevel), lists (attio lists, folk groups, HubSpot segments, Pipedrive filters, Salesforce campaigns and views, Close Smart Views), owners (reserved). Unbilled, unlogged, no health write. 422 metadata_kind_not_supported (a kind the CRM lacks), connection_disabled (off or failed); a refusal: ok false, error_code, error_message.
 
         Contract:
         - MCP tool `read_provider_connection_crm_metadata`, registry package `mcp.integrations/provider_connections`, mount `workspace.integrations`.
@@ -747,7 +747,7 @@ paths:
       operationId: test_provider_connection
       summary: Test provider connection
       description: |-
-        One unbilled verification of the stored secret, no row written, no status change. An OAuth grant: the refresh token introspected (green = the grant is alive), a slack grant's bot token by auth.test; an attio key: GET /v2/self; a folk key: GET /v1/users/me; a custom connection: a shape check only (the real probe is test_custom_tool). result: ok, http_code, error_kind (none, auth, network, timeout, provider), duration_ms. Reviving a failed row is update_provider_connection.
+        One unbilled check of the stored secret, no row written, no status change. An OAuth grant: the refresh token introspected (green = alive), a slack grant's bot token by auth.test, a close grant's rotating token renewed, then GET /api/v1/me/; attio: GET /v2/self; folk: GET /v1/users/me; custom: a shape check only (the real probe is test_custom_tool). result: ok, http_code, error_kind (none, auth, network, timeout, provider), duration_ms. Reviving a failed row is update_provider_connection.
 
         Contract:
         - MCP tool `test_provider_connection`, registry package `mcp.integrations/provider_connections`, mount `workspace.integrations`.
@@ -2224,6 +2224,7 @@ components:
           type: string
           enum:
             - attio
+            - close
             - custom
             - folk
             - gohighlevel
@@ -2300,9 +2301,10 @@ components:
                 - salesforce
                 - attio
                 - folk
+                - close
                 - slack
                 - serper
-              description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key); immutable."
+              description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce, close; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key); immutable."
             auth_type:
               type: string
               enum:
@@ -2316,7 +2318,7 @@ components:
             external_account_id:
               type: string
               nullable: true
-              description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Attio or Slack workspace, or the folk member the key acts as): the reconnect key; null on custom key auth."
+              description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Close organization, Attio or Slack workspace, or the folk member the key acts as): the reconnect key; null on custom key auth."
             status:
               type: string
               enum:
@@ -2333,13 +2335,13 @@ components:
                   properties:
                     messages:
                       type: boolean
-                      description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce and folk, email messages too.
+                      description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce, folk and Close, email messages too.
                     invites:
                       type: boolean
                       description: Connection requests, with their note, and their accepts onto the CRM contact's timeline (2026-11-17).
                     emails:
                       type: boolean
-                      description: "HubSpot, Pipedrive, Salesforce, folk: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk syncs a member's own mailbox: one connected there too logs each email twice."
+                      description: "HubSpot, Pipedrive, Salesforce, folk, Close: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk and Close sync mailboxes: one connected there too logs each email twice."
                     handoff:
                       type: boolean
                       description: Log an AI SDR hand-off as a note on the CRM person.
@@ -2357,7 +2359,7 @@ components:
                       type: string
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk group's select as customFieldValues.{group id}.{field name}."
+                      description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk select as customFieldValues.{group id}.{field name}, Close: status or a choices cf_ id."
                     ladder:
                       type: array
                       items:
@@ -2366,7 +2368,7 @@ components:
                         maxLength: 255
                       minItems: 1
                       maxItems: 30
-                      description: The property's values the sync may move through, earliest first. A value off the ladder (what a sales rep set) is never touched, and nothing moves back.
+                      description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
                     map:
                       type: object
                       properties:
@@ -2418,7 +2420,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -2440,7 +2442,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -2462,7 +2464,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -2484,7 +2486,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -2501,7 +2503,7 @@ components:
                       nullable: true
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url (the default). Pipedrive: a person field key; none = its field named LinkedIn. Salesforce: none = each object's own. folk: refused, the link is among a person's links."
+                      description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. folk: refused, it reads a person's links. Close: a contact cf_ id; none = its URLs."
                   additionalProperties: false
                   description: How a contact is found by its LinkedIn profile.
                 classification:
@@ -2512,7 +2514,7 @@ components:
                       type: string
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: The contact property the class of a reply is written to, as the CRM spells it.
+                      description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status).
                     map:
                       type: object
                       additionalProperties:
@@ -3636,6 +3638,7 @@ components:
                 - pipedrive
                 - attio
                 - folk
+                - close
                 - slack
                 - serper
               description: The adapter that ran it.
@@ -3909,6 +3912,7 @@ components:
                     - pipedrive
                     - attio
                     - folk
+                    - close
                     - slack
                     - serper
                 in:
@@ -3934,6 +3938,7 @@ components:
                       - pipedrive
                       - attio
                       - folk
+                      - close
                       - slack
                       - serper
               additionalProperties: false
@@ -5032,6 +5037,7 @@ components:
                       - pipedrive
                       - attio
                       - folk
+                      - close
                       - slack
                       - serper
                     description: The adapter.
@@ -5421,7 +5427,7 @@ components:
             - pipelines
             - owners
             - lists
-          description: "What to read: fields, pipelines, lists (attio lists, folk groups, HubSpot segments, Pipedrive saved filters, Salesforce campaigns and list views) or owners (reserved)."
+          description: "What to read: fields, pipelines, lists (attio lists, folk groups, HubSpot segments, Pipedrive saved filters, Salesforce campaigns and list views, Close Smart Views) or owners (reserved)."
         object:
           type: string
           enum:
@@ -5437,7 +5443,7 @@ components:
           type: string
           nullable: true
           maxLength: 255
-          description: "With kind lists on HubSpot, Pipedrive, Salesforce or folk: the list's name or a part of it. A HubSpot portal connected before the lists scope answers ok false, missing_scope."
+          description: "With kind lists on HubSpot, Pipedrive, Salesforce, folk or Close: the list's name or a part of it. A HubSpot portal connected before the lists scope answers ok false, missing_scope."
       required:
         - kind
     ReadProviderConnectionCrmMetadataResponse:
@@ -5488,9 +5494,10 @@ components:
                 - salesforce
                 - attio
                 - folk
+                - close
                 - slack
                 - serper
-              description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key); immutable."
+              description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce, close; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key); immutable."
             auth_type:
               type: string
               enum:
@@ -5504,7 +5511,7 @@ components:
             external_account_id:
               type: string
               nullable: true
-              description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Attio or Slack workspace, or the folk member the key acts as): the reconnect key; null on custom key auth."
+              description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Close organization, Attio or Slack workspace, or the folk member the key acts as): the reconnect key; null on custom key auth."
             status:
               type: string
               enum:
@@ -5521,13 +5528,13 @@ components:
                   properties:
                     messages:
                       type: boolean
-                      description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce and folk, email messages too.
+                      description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce, folk and Close, email messages too.
                     invites:
                       type: boolean
                       description: Connection requests, with their note, and their accepts onto the CRM contact's timeline (2026-11-17).
                     emails:
                       type: boolean
-                      description: "HubSpot, Pipedrive, Salesforce, folk: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk syncs a member's own mailbox: one connected there too logs each email twice."
+                      description: "HubSpot, Pipedrive, Salesforce, folk, Close: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk and Close sync mailboxes: one connected there too logs each email twice."
                     handoff:
                       type: boolean
                       description: Log an AI SDR hand-off as a note on the CRM person.
@@ -5545,7 +5552,7 @@ components:
                       type: string
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk group's select as customFieldValues.{group id}.{field name}."
+                      description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk select as customFieldValues.{group id}.{field name}, Close: status or a choices cf_ id."
                     ladder:
                       type: array
                       items:
@@ -5554,7 +5561,7 @@ components:
                         maxLength: 255
                       minItems: 1
                       maxItems: 30
-                      description: The property's values the sync may move through, earliest first. A value off the ladder (what a sales rep set) is never touched, and nothing moves back.
+                      description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
                     map:
                       type: object
                       properties:
@@ -5606,7 +5613,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -5628,7 +5635,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -5650,7 +5657,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -5672,7 +5679,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -5689,7 +5696,7 @@ components:
                       nullable: true
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url (the default). Pipedrive: a person field key; none = its field named LinkedIn. Salesforce: none = each object's own. folk: refused, the link is among a person's links."
+                      description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. folk: refused, it reads a person's links. Close: a contact cf_ id; none = its URLs."
                   additionalProperties: false
                   description: How a contact is found by its LinkedIn profile.
                 classification:
@@ -5700,7 +5707,7 @@ components:
                       type: string
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: The contact property the class of a reply is written to, as the CRM spells it.
+                      description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status).
                     map:
                       type: object
                       additionalProperties:
@@ -5860,7 +5867,7 @@ components:
               items:
                 type: object
                 additionalProperties: {}
-              description: "kind fields: {name, label, type, field_type, group, read_only, options?, required?} per field (Salesforce: Lead and Contact together, group says where each lives); lists: id, name, parent_object, size, processing_type, updated_at."
+              description: "kind fields: {name, label, type, field_type, group, read_only, options?, required?, multiple?} per field (Salesforce: Lead and Contact together; Close: a person's are the contact's and its lead's, a company's the lead's; group says where each lives); lists: id, name, parent_object (a Close view's lead or contact), size, processing_type, updated_at."
             error_code:
               type: string
               nullable: true
@@ -6740,6 +6747,7 @@ components:
                     - pipedrive
                     - attio
                     - folk
+                    - close
                     - slack
                     - serper
                 in:
@@ -6765,6 +6773,7 @@ components:
                       - pipedrive
                       - attio
                       - folk
+                      - close
                       - slack
                       - serper
               additionalProperties: false
@@ -7081,6 +7090,7 @@ components:
                       - pipedrive
                       - attio
                       - folk
+                      - close
                       - slack
                       - serper
                     description: The adapter that ran it.
@@ -7338,6 +7348,7 @@ components:
                     - salesforce
                     - attio
                     - folk
+                    - close
                     - slack
                     - serper
                 in:
@@ -7363,10 +7374,11 @@ components:
                       - salesforce
                       - attio
                       - folk
+                      - close
                       - slack
                       - serper
               additionalProperties: false
-              description: custom, a CRM (hubspot, pipedrive, salesforce, attio, folk, gohighlevel) or slack (a Slack workspace).
+              description: custom, a CRM (hubspot, pipedrive, salesforce, close, attio, folk, gohighlevel) or slack (a Slack workspace).
             auth_type:
               type: object
               properties:
@@ -7527,9 +7539,10 @@ components:
                       - salesforce
                       - attio
                       - folk
+                      - close
                       - slack
                       - serper
-                    description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key); immutable."
+                    description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce, close; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key); immutable."
                   auth_type:
                     type: string
                     enum:
@@ -7543,7 +7556,7 @@ components:
                   external_account_id:
                     type: string
                     nullable: true
-                    description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Attio or Slack workspace, or the folk member the key acts as): the reconnect key; null on custom key auth."
+                    description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Close organization, Attio or Slack workspace, or the folk member the key acts as): the reconnect key; null on custom key auth."
                   status:
                     type: string
                     enum:
@@ -7560,13 +7573,13 @@ components:
                         properties:
                           messages:
                             type: boolean
-                            description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce and folk, email messages too.
+                            description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce, folk and Close, email messages too.
                           invites:
                             type: boolean
                             description: Connection requests, with their note, and their accepts onto the CRM contact's timeline (2026-11-17).
                           emails:
                             type: boolean
-                            description: "HubSpot, Pipedrive, Salesforce, folk: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk syncs a member's own mailbox: one connected there too logs each email twice."
+                            description: "HubSpot, Pipedrive, Salesforce, folk, Close: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk and Close sync mailboxes: one connected there too logs each email twice."
                           handoff:
                             type: boolean
                             description: Log an AI SDR hand-off as a note on the CRM person.
@@ -7584,7 +7597,7 @@ components:
                             type: string
                             maxLength: 600
                             pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                            description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk group's select as customFieldValues.{group id}.{field name}."
+                            description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk select as customFieldValues.{group id}.{field name}, Close: status or a choices cf_ id."
                           ladder:
                             type: array
                             items:
@@ -7593,7 +7606,7 @@ components:
                               maxLength: 255
                             minItems: 1
                             maxItems: 30
-                            description: The property's values the sync may move through, earliest first. A value off the ladder (what a sales rep set) is never touched, and nothing moves back.
+                            description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
                           map:
                             type: object
                             properties:
@@ -7645,7 +7658,7 @@ components:
                                   - type: string
                                     enum:
                                       - datetime
-                                description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                                description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                             required:
                               - property
                               - type
@@ -7667,7 +7680,7 @@ components:
                                   - type: string
                                     enum:
                                       - datetime
-                                description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                                description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                             required:
                               - property
                               - type
@@ -7689,7 +7702,7 @@ components:
                                   - type: string
                                     enum:
                                       - datetime
-                                description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                                description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                             required:
                               - property
                               - type
@@ -7711,7 +7724,7 @@ components:
                                   - type: string
                                     enum:
                                       - datetime
-                                description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                                description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                             required:
                               - property
                               - type
@@ -7728,7 +7741,7 @@ components:
                             nullable: true
                             maxLength: 600
                             pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                            description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url (the default). Pipedrive: a person field key; none = its field named LinkedIn. Salesforce: none = each object's own. folk: refused, the link is among a person's links."
+                            description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. folk: refused, it reads a person's links. Close: a contact cf_ id; none = its URLs."
                         additionalProperties: false
                         description: How a contact is found by its LinkedIn profile.
                       classification:
@@ -7739,7 +7752,7 @@ components:
                             type: string
                             maxLength: 600
                             pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                            description: The contact property the class of a reply is written to, as the CRM spells it.
+                            description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status).
                           map:
                             type: object
                             additionalProperties:
@@ -9482,12 +9495,13 @@ components:
         provider:
           type: string
           enum:
+            - close
             - gohighlevel
             - hubspot
             - pipedrive
             - salesforce
             - slack
-          description: "What to connect: a CRM (hubspot, pipedrive, salesforce) or a Slack workspace (slack)."
+          description: "What to connect: a CRM (hubspot, pipedrive, salesforce, close) or a Slack workspace (slack)."
         environment:
           type: string
           enum:
@@ -9921,9 +9935,10 @@ components:
                 - salesforce
                 - attio
                 - folk
+                - close
                 - slack
                 - serper
-              description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key); immutable."
+              description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce, close; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key); immutable."
             auth_type:
               type: string
               enum:
@@ -9937,7 +9952,7 @@ components:
             external_account_id:
               type: string
               nullable: true
-              description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Attio or Slack workspace, or the folk member the key acts as): the reconnect key; null on custom key auth."
+              description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Close organization, Attio or Slack workspace, or the folk member the key acts as): the reconnect key; null on custom key auth."
             status:
               type: string
               enum:
@@ -9954,13 +9969,13 @@ components:
                   properties:
                     messages:
                       type: boolean
-                      description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce and folk, email messages too.
+                      description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce, folk and Close, email messages too.
                     invites:
                       type: boolean
                       description: Connection requests, with their note, and their accepts onto the CRM contact's timeline (2026-11-17).
                     emails:
                       type: boolean
-                      description: "HubSpot, Pipedrive, Salesforce, folk: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk syncs a member's own mailbox: one connected there too logs each email twice."
+                      description: "HubSpot, Pipedrive, Salesforce, folk, Close: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk and Close sync mailboxes: one connected there too logs each email twice."
                     handoff:
                       type: boolean
                       description: Log an AI SDR hand-off as a note on the CRM person.
@@ -9978,7 +9993,7 @@ components:
                       type: string
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk group's select as customFieldValues.{group id}.{field name}."
+                      description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk select as customFieldValues.{group id}.{field name}, Close: status or a choices cf_ id."
                     ladder:
                       type: array
                       items:
@@ -9987,7 +10002,7 @@ components:
                         maxLength: 255
                       minItems: 1
                       maxItems: 30
-                      description: The property's values the sync may move through, earliest first. A value off the ladder (what a sales rep set) is never touched, and nothing moves back.
+                      description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
                     map:
                       type: object
                       properties:
@@ -10039,7 +10054,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -10061,7 +10076,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -10083,7 +10098,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -10105,7 +10120,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -10122,7 +10137,7 @@ components:
                       nullable: true
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url (the default). Pipedrive: a person field key; none = its field named LinkedIn. Salesforce: none = each object's own. folk: refused, the link is among a person's links."
+                      description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. folk: refused, it reads a person's links. Close: a contact cf_ id; none = its URLs."
                   additionalProperties: false
                   description: How a contact is found by its LinkedIn profile.
                 classification:
@@ -10133,7 +10148,7 @@ components:
                       type: string
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: The contact property the class of a reply is written to, as the CRM spells it.
+                      description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status).
                     map:
                       type: object
                       additionalProperties:
@@ -11247,13 +11262,13 @@ components:
               properties:
                 messages:
                   type: boolean
-                  description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce and folk, email messages too.
+                  description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce, folk and Close, email messages too.
                 invites:
                   type: boolean
                   description: Connection requests, with their note, and their accepts onto the CRM contact's timeline (2026-11-17).
                 emails:
                   type: boolean
-                  description: "HubSpot, Pipedrive, Salesforce, folk: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk syncs a member's own mailbox: one connected there too logs each email twice."
+                  description: "HubSpot, Pipedrive, Salesforce, folk, Close: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk and Close sync mailboxes: one connected there too logs each email twice."
                 handoff:
                   type: boolean
                   description: Log an AI SDR hand-off as a note on the CRM person.
@@ -11271,7 +11286,7 @@ components:
                   type: string
                   maxLength: 600
                   pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                  description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk group's select as customFieldValues.{group id}.{field name}."
+                  description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk select as customFieldValues.{group id}.{field name}, Close: status or a choices cf_ id."
                 ladder:
                   type: array
                   items:
@@ -11280,7 +11295,7 @@ components:
                     maxLength: 255
                   minItems: 1
                   maxItems: 30
-                  description: The property's values the sync may move through, earliest first. A value off the ladder (what a sales rep set) is never touched, and nothing moves back.
+                  description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
                 map:
                   type: object
                   properties:
@@ -11332,7 +11347,7 @@ components:
                         - type: string
                           enum:
                             - datetime
-                      description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                      description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                   required:
                     - property
                     - type
@@ -11354,7 +11369,7 @@ components:
                         - type: string
                           enum:
                             - datetime
-                      description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                      description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                   required:
                     - property
                     - type
@@ -11376,7 +11391,7 @@ components:
                         - type: string
                           enum:
                             - datetime
-                      description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                      description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                   required:
                     - property
                     - type
@@ -11398,7 +11413,7 @@ components:
                         - type: string
                           enum:
                             - datetime
-                      description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                      description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                   required:
                     - property
                     - type
@@ -11415,7 +11430,7 @@ components:
                   nullable: true
                   maxLength: 600
                   pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                  description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url (the default). Pipedrive: a person field key; none = its field named LinkedIn. Salesforce: none = each object's own. folk: refused, the link is among a person's links."
+                  description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. folk: refused, it reads a person's links. Close: a contact cf_ id; none = its URLs."
               additionalProperties: false
               description: How a contact is found by its LinkedIn profile.
             classification:
@@ -11426,7 +11441,7 @@ components:
                   type: string
                   maxLength: 600
                   pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                  description: The contact property the class of a reply is written to, as the CRM spells it.
+                  description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status).
                 map:
                   type: object
                   additionalProperties:
@@ -11486,9 +11501,10 @@ components:
                 - salesforce
                 - attio
                 - folk
+                - close
                 - slack
                 - serper
-              description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key); immutable."
+              description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce, close; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key); immutable."
             auth_type:
               type: string
               enum:
@@ -11502,7 +11518,7 @@ components:
             external_account_id:
               type: string
               nullable: true
-              description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Attio or Slack workspace, or the folk member the key acts as): the reconnect key; null on custom key auth."
+              description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Close organization, Attio or Slack workspace, or the folk member the key acts as): the reconnect key; null on custom key auth."
             status:
               type: string
               enum:
@@ -11519,13 +11535,13 @@ components:
                   properties:
                     messages:
                       type: boolean
-                      description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce and folk, email messages too.
+                      description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce, folk and Close, email messages too.
                     invites:
                       type: boolean
                       description: Connection requests, with their note, and their accepts onto the CRM contact's timeline (2026-11-17).
                     emails:
                       type: boolean
-                      description: "HubSpot, Pipedrive, Salesforce, folk: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk syncs a member's own mailbox: one connected there too logs each email twice."
+                      description: "HubSpot, Pipedrive, Salesforce, folk, Close: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk and Close sync mailboxes: one connected there too logs each email twice."
                     handoff:
                       type: boolean
                       description: Log an AI SDR hand-off as a note on the CRM person.
@@ -11543,7 +11559,7 @@ components:
                       type: string
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk group's select as customFieldValues.{group id}.{field name}."
+                      description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk select as customFieldValues.{group id}.{field name}, Close: status or a choices cf_ id."
                     ladder:
                       type: array
                       items:
@@ -11552,7 +11568,7 @@ components:
                         maxLength: 255
                       minItems: 1
                       maxItems: 30
-                      description: The property's values the sync may move through, earliest first. A value off the ladder (what a sales rep set) is never touched, and nothing moves back.
+                      description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
                     map:
                       type: object
                       properties:
@@ -11604,7 +11620,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -11626,7 +11642,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -11648,7 +11664,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -11670,7 +11686,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime)."
+                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -11687,7 +11703,7 @@ components:
                       nullable: true
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url (the default). Pipedrive: a person field key; none = its field named LinkedIn. Salesforce: none = each object's own. folk: refused, the link is among a person's links."
+                      description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. folk: refused, it reads a person's links. Close: a contact cf_ id; none = its URLs."
                   additionalProperties: false
                   description: How a contact is found by its LinkedIn profile.
                 classification:
@@ -11698,7 +11714,7 @@ components:
                       type: string
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: The contact property the class of a reply is written to, as the CRM spells it.
+                      description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status).
                     map:
                       type: object
                       additionalProperties:

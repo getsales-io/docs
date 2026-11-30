@@ -6759,7 +6759,7 @@ components:
               type: object
               nullable: true
               additionalProperties: {}
-              description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for: unsubscribe_link_needs_tracking_domain, an email that holds the unsubscribe link while no mailbox it can go from has a verified tracking domain."
+              description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for, and it goes out by itself once that ends: unsubscribe_link_needs_tracking_domain (the email holds the unsubscribe link and no mailbox it can go from has a verified tracking domain), mailbox_first_sync (the sender's mailbox is still in its first sync), mailbox_sending_paused (sending from that mailbox is paused)."
             error_code:
               type: string
               nullable: true
@@ -8289,7 +8289,7 @@ components:
               type: object
               nullable: true
               additionalProperties: {}
-              description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for: unsubscribe_link_needs_tracking_domain, an email that holds the unsubscribe link while no mailbox it can go from has a verified tracking domain."
+              description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for, and it goes out by itself once that ends: unsubscribe_link_needs_tracking_domain (the email holds the unsubscribe link and no mailbox it can go from has a verified tracking domain), mailbox_first_sync (the sender's mailbox is still in its first sync), mailbox_sending_paused (sending from that mailbox is paused)."
             error_code:
               type: string
               nullable: true
@@ -8953,20 +8953,20 @@ components:
               minLength: 18
               maxLength: 18
               pattern: ^in_cn_
-              description: "crm_list only, required there: the HubSpot, Pipedrive, Salesforce or folk connection (in_cn_) the list is read through. Off, foreign or another CRM is 422 connection_off, connection_not_found or provider."
+              description: "crm_list only, required there: the HubSpot, Pipedrive, Salesforce, folk or Close connection (in_cn_) the list is read through. Off, foreign or another CRM is 422 connection_off, connection_not_found or provider."
             list_id:
               type: string
-              pattern: ^(?:\d{1,32}|(?:701|00B)[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?|grp_[0-9A-Za-z-]{8,64})$
-              description: "crm_list only, required there: the list's id, digits, a Salesforce campaign (701...) or list view (00B...) id, or a folk group (grp_...). Find it by name: read_provider_connection_crm_metadata with kind lists and query."
+              pattern: ^(?:\d{1,32}|(?:701|00B)[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?|grp_[0-9A-Za-z-]{8,64}|save_[0-9A-Za-z]{8,64})$
+              description: "crm_list only, required there: the list's id, digits, a Salesforce campaign (701...) or list view (00B...) id, a folk group (grp_...) or a Close Smart View (save_...). Find it by name: read_provider_connection_crm_metadata with kind lists and query."
             list_name:
               type: string
               maxLength: 255
-              description: "crm_list: the list's name as picked, shown on the row; the source is named \"<CRM>: <list_name>\" (HubSpot, Pipedrive, Salesforce, folk) unless name is given."
+              description: "crm_list: the list's name as picked, shown on the row; the source is named \"<CRM>: <list_name>\" (HubSpot, Pipedrive, Salesforce, folk, Close) unless name is given."
             linkedin_property:
               type: string
               maxLength: 520
               pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.[^\x00-\x1F\x7F]{1,500})$
-              description: "crm_list: the field holding the LinkedIn link, as the CRM spells it. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; absent = no link. Salesforce: absent = each object's own LinkedIn field. folk: refused, it reads a person's links."
+              description: "crm_list: the CRM field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = no link. Salesforce: none = each object's own. folk: refused, it reads a person's links. Close: a contact cf_ id; none = its URLs."
             properties:
               type: array
               items:
@@ -8976,7 +8976,7 @@ components:
                     type: string
                     maxLength: 520
                     pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.[^\x00-\x1F\x7F]{1,500})$
-                    description: The contact property, as HubSpot spells it (read_provider_connection_crm_metadata kind fields lists them).
+                    description: The contact property, as its CRM spells it (read_provider_connection_crm_metadata kind fields lists them).
                   name:
                     type: string
                     maxLength: 100
@@ -9036,6 +9036,9 @@ components:
         add_tags_to_duplicate:
           type: boolean
           description: Default false - merge tag_sids onto matched duplicates.
+        update_duplicate:
+          type: boolean
+          description: "Default false. People only: a person already in the workspace takes the record's values (LinkedIn, emails, phones, mapped columns) instead of being left as they are; for a webhook that tells about people another source brought."
         qualify:
           type: object
           nullable: true
@@ -9140,19 +9143,19 @@ components:
                       description: "sender_search, post_engagement, crm_list: the rerun interval; absent or null = runs once (a crm_list: hourly)."
                     connection_sid:
                       type: string
-                      description: "crm_list: the HubSpot, Pipedrive, Salesforce or folk connection (in_cn_) the list is read through."
+                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk or Close connection (in_cn_) the list is read through."
                     provider:
                       type: string
-                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk)."
+                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close)."
                     list_id:
                       type: string
-                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group)."
+                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View)."
                     list_name:
                       type: string
                       description: "crm_list: the list's name when it was picked."
                     linkedin_property:
                       type: string
-                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk."
+                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close."
                     last_walk_at:
                       type: string
                       description: "crm_list: ISO 8601 UTC, when the last whole read of the segment ended; absent before the first."
@@ -9344,6 +9347,9 @@ components:
             add_tags_to_duplicate:
               type: boolean
               description: Merge tag_sids onto matched duplicates; default false.
+            update_duplicate:
+              type: boolean
+              description: "People only: a person the dedup ladder finds already in the workspace takes this source's record values (LinkedIn as one identity, emails, phones, and the mapped columns on its row of this table) instead of only a missing slug being filled; default false."
             status:
               type: string
               enum:
@@ -9473,6 +9479,7 @@ components:
             - qualify
             - on_duplicate
             - add_tags_to_duplicate
+            - update_duplicate
             - status
             - status_reason
             - next_collect_at
@@ -9584,6 +9591,9 @@ components:
         add_tags_to_duplicate:
           type: boolean
           description: Merge tag_sids onto a matched duplicate; default false.
+        update_duplicate:
+          type: boolean
+          description: "People in create mode: a person already in the workspace takes the row's values; default false."
       required:
         - playtable_sid
     CreateDataSourceUploadUrlResponse:
@@ -14759,7 +14769,7 @@ components:
                           type: string
                           nullable: true
                           maxLength: 100000
-                          description: "email_send: the version's body template, HTML."
+                          description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                         message:
                           type: string
                           nullable: true
@@ -14848,7 +14858,7 @@ components:
                           type: string
                           nullable: true
                           maxLength: 100000
-                          description: "email_send: the version's body template, HTML."
+                          description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                         message:
                           type: string
                           nullable: true
@@ -14959,7 +14969,7 @@ components:
                           type: string
                           nullable: true
                           maxLength: 100000
-                          description: "email_send: the version's body template, HTML."
+                          description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                         message:
                           type: string
                           nullable: true
@@ -15197,7 +15207,7 @@ components:
                           type: string
                           nullable: true
                           maxLength: 100000
-                          description: "email_send: the version's body template, HTML."
+                          description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                         message:
                           type: string
                           nullable: true
@@ -15218,7 +15228,7 @@ components:
                     type: string
                     minLength: 1
                     maxLength: 100000
-                    description: HTML body template. {{sender.signature}} prints the sender's signature where it stands, here alone. {{unsubscribe_url}} may be the href of a link on the customer's own words; the email then waits until its mailbox has a verified tracking domain.
+                    description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
                   required_fields:
                     type: object
                     nullable: true
@@ -15953,7 +15963,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -16042,7 +16052,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -16153,7 +16163,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -16391,7 +16401,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -16412,7 +16422,7 @@ components:
                         type: string
                         minLength: 1
                         maxLength: 100000
-                        description: HTML body template. {{sender.signature}} prints the sender's signature where it stands, here alone. {{unsubscribe_url}} may be the href of a link on the customer's own words; the email then waits until its mailbox has a verified tracking domain.
+                        description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
                       required_fields:
                         type: object
                         nullable: true
@@ -19510,7 +19520,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -19599,7 +19609,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -19710,7 +19720,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -19948,7 +19958,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -19969,7 +19979,7 @@ components:
                         type: string
                         minLength: 1
                         maxLength: 100000
-                        description: HTML body template. {{sender.signature}} prints the sender's signature where it stands, here alone. {{unsubscribe_url}} may be the href of a link on the customer's own words; the email then waits until its mailbox has a verified tracking domain.
+                        description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
                       required_fields:
                         type: object
                         nullable: true
@@ -21814,19 +21824,19 @@ components:
                       description: "sender_search, post_engagement, crm_list: the rerun interval; absent or null = runs once (a crm_list: hourly)."
                     connection_sid:
                       type: string
-                      description: "crm_list: the HubSpot, Pipedrive, Salesforce or folk connection (in_cn_) the list is read through."
+                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk or Close connection (in_cn_) the list is read through."
                     provider:
                       type: string
-                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk)."
+                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close)."
                     list_id:
                       type: string
-                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group)."
+                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View)."
                     list_name:
                       type: string
                       description: "crm_list: the list's name when it was picked."
                     linkedin_property:
                       type: string
-                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk."
+                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close."
                     last_walk_at:
                       type: string
                       description: "crm_list: ISO 8601 UTC, when the last whole read of the segment ended; absent before the first."
@@ -22018,6 +22028,9 @@ components:
             add_tags_to_duplicate:
               type: boolean
               description: Merge tag_sids onto matched duplicates; default false.
+            update_duplicate:
+              type: boolean
+              description: "People only: a person the dedup ladder finds already in the workspace takes this source's record values (LinkedIn as one identity, emails, phones, and the mapped columns on its row of this table) instead of only a missing slug being filled; default false."
             status:
               type: string
               enum:
@@ -22147,6 +22160,7 @@ components:
             - qualify
             - on_duplicate
             - add_tags_to_duplicate
+            - update_duplicate
             - status
             - status_reason
             - next_collect_at
@@ -26369,7 +26383,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -26458,7 +26472,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -26569,7 +26583,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -26807,7 +26821,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -26828,7 +26842,7 @@ components:
                         type: string
                         minLength: 1
                         maxLength: 100000
-                        description: HTML body template. {{sender.signature}} prints the sender's signature where it stands, here alone. {{unsubscribe_url}} may be the href of a link on the customer's own words; the email then waits until its mailbox has a verified tracking domain.
+                        description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
                       required_fields:
                         type: object
                         nullable: true
@@ -27642,7 +27656,7 @@ components:
                                   type: string
                                   nullable: true
                                   maxLength: 100000
-                                  description: "email_send: the version's body template, HTML."
+                                  description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                 message:
                                   type: string
                                   nullable: true
@@ -27731,7 +27745,7 @@ components:
                                   type: string
                                   nullable: true
                                   maxLength: 100000
-                                  description: "email_send: the version's body template, HTML."
+                                  description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                 message:
                                   type: string
                                   nullable: true
@@ -27842,7 +27856,7 @@ components:
                                   type: string
                                   nullable: true
                                   maxLength: 100000
-                                  description: "email_send: the version's body template, HTML."
+                                  description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                 message:
                                   type: string
                                   nullable: true
@@ -28080,7 +28094,7 @@ components:
                                   type: string
                                   nullable: true
                                   maxLength: 100000
-                                  description: "email_send: the version's body template, HTML."
+                                  description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                 message:
                                   type: string
                                   nullable: true
@@ -28101,7 +28115,7 @@ components:
                             type: string
                             minLength: 1
                             maxLength: 100000
-                            description: HTML body template. {{sender.signature}} prints the sender's signature where it stands, here alone. {{unsubscribe_url}} may be the href of a link on the customer's own words; the email then waits until its mailbox has a verified tracking domain.
+                            description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
                           required_fields:
                             type: object
                             nullable: true
@@ -28922,7 +28936,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -29018,7 +29032,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -29138,7 +29152,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -29418,7 +29432,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -29440,7 +29454,7 @@ components:
                         type: string
                         minLength: 1
                         maxLength: 100000
-                        description: Email body template, HTML, 1..100000. {{unsubscribe_url}} may stand in it as the href of a link on the customer's own words (<a href="{{unsubscribe_url}}">Unsubscribe</a>); the email then waits until its mailbox has a verified tracking domain.
+                        description: Email body template, 1..100000, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). With {{unsubscribe_url}} (a link's href or bare) the email waits until its mailbox has a verified tracking domain.
                       required_fields:
                         type: object
                         nullable: true
@@ -29629,7 +29643,7 @@ components:
                                         type: string
                                         nullable: true
                                         maxLength: 100000
-                                        description: "email_send: the version's body template, HTML."
+                                        description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                       message:
                                         type: string
                                         nullable: true
@@ -29725,7 +29739,7 @@ components:
                                         type: string
                                         nullable: true
                                         maxLength: 100000
-                                        description: "email_send: the version's body template, HTML."
+                                        description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                       message:
                                         type: string
                                         nullable: true
@@ -29845,7 +29859,7 @@ components:
                                         type: string
                                         nullable: true
                                         maxLength: 100000
-                                        description: "email_send: the version's body template, HTML."
+                                        description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                       message:
                                         type: string
                                         nullable: true
@@ -30125,7 +30139,7 @@ components:
                                         type: string
                                         nullable: true
                                         maxLength: 100000
-                                        description: "email_send: the version's body template, HTML."
+                                        description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                       message:
                                         type: string
                                         nullable: true
@@ -30147,7 +30161,7 @@ components:
                                   type: string
                                   minLength: 1
                                   maxLength: 100000
-                                  description: Email body template, HTML, 1..100000. {{unsubscribe_url}} may stand in it as the href of a link on the customer's own words (<a href="{{unsubscribe_url}}">Unsubscribe</a>); the email then waits until its mailbox has a verified tracking domain.
+                                  description: Email body template, 1..100000, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). With {{unsubscribe_url}} (a link's href or bare) the email waits until its mailbox has a verified tracking domain.
                                 required_fields:
                                   type: object
                                   nullable: true
@@ -30839,7 +30853,7 @@ components:
                                             type: string
                                             nullable: true
                                             maxLength: 100000
-                                            description: "email_send: the version's body template, HTML."
+                                            description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                           message:
                                             type: string
                                             nullable: true
@@ -30935,7 +30949,7 @@ components:
                                             type: string
                                             nullable: true
                                             maxLength: 100000
-                                            description: "email_send: the version's body template, HTML."
+                                            description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                           message:
                                             type: string
                                             nullable: true
@@ -31055,7 +31069,7 @@ components:
                                             type: string
                                             nullable: true
                                             maxLength: 100000
-                                            description: "email_send: the version's body template, HTML."
+                                            description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                           message:
                                             type: string
                                             nullable: true
@@ -31335,7 +31349,7 @@ components:
                                             type: string
                                             nullable: true
                                             maxLength: 100000
-                                            description: "email_send: the version's body template, HTML."
+                                            description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                           message:
                                             type: string
                                             nullable: true
@@ -31357,7 +31371,7 @@ components:
                                       type: string
                                       minLength: 1
                                       maxLength: 100000
-                                      description: Email body template, HTML, 1..100000. {{unsubscribe_url}} may stand in it as the href of a link on the customer's own words (<a href="{{unsubscribe_url}}">Unsubscribe</a>); the email then waits until its mailbox has a verified tracking domain.
+                                      description: Email body template, 1..100000, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). With {{unsubscribe_url}} (a link's href or bare) the email waits until its mailbox has a verified tracking domain.
                                     required_fields:
                                       type: object
                                       nullable: true
@@ -32106,7 +32120,7 @@ components:
                                         type: string
                                         nullable: true
                                         maxLength: 100000
-                                        description: "email_send: the version's body template, HTML."
+                                        description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                       message:
                                         type: string
                                         nullable: true
@@ -32202,7 +32216,7 @@ components:
                                         type: string
                                         nullable: true
                                         maxLength: 100000
-                                        description: "email_send: the version's body template, HTML."
+                                        description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                       message:
                                         type: string
                                         nullable: true
@@ -32322,7 +32336,7 @@ components:
                                         type: string
                                         nullable: true
                                         maxLength: 100000
-                                        description: "email_send: the version's body template, HTML."
+                                        description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                       message:
                                         type: string
                                         nullable: true
@@ -32602,7 +32616,7 @@ components:
                                         type: string
                                         nullable: true
                                         maxLength: 100000
-                                        description: "email_send: the version's body template, HTML."
+                                        description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                       message:
                                         type: string
                                         nullable: true
@@ -32624,7 +32638,7 @@ components:
                                   type: string
                                   minLength: 1
                                   maxLength: 100000
-                                  description: Email body template, HTML, 1..100000. {{unsubscribe_url}} may stand in it as the href of a link on the customer's own words (<a href="{{unsubscribe_url}}">Unsubscribe</a>); the email then waits until its mailbox has a verified tracking domain.
+                                  description: Email body template, 1..100000, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). With {{unsubscribe_url}} (a link's href or bare) the email waits until its mailbox has a verified tracking domain.
                                 required_fields:
                                   type: object
                                   nullable: true
@@ -34513,6 +34527,9 @@ components:
         add_tags_to_duplicate:
           type: boolean
           description: "Override before start: merge tag_sids onto matched duplicates; default = the draft's stored policy."
+        update_duplicate:
+          type: boolean
+          description: "Override before start, people in create mode: a person already in the workspace takes the row's values; default = the draft's stored policy."
         qualify:
           type: object
           nullable: true
@@ -34623,19 +34640,19 @@ components:
                       description: "sender_search, post_engagement, crm_list: the rerun interval; absent or null = runs once (a crm_list: hourly)."
                     connection_sid:
                       type: string
-                      description: "crm_list: the HubSpot, Pipedrive, Salesforce or folk connection (in_cn_) the list is read through."
+                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk or Close connection (in_cn_) the list is read through."
                     provider:
                       type: string
-                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk)."
+                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close)."
                     list_id:
                       type: string
-                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group)."
+                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View)."
                     list_name:
                       type: string
                       description: "crm_list: the list's name when it was picked."
                     linkedin_property:
                       type: string
-                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk."
+                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close."
                     last_walk_at:
                       type: string
                       description: "crm_list: ISO 8601 UTC, when the last whole read of the segment ended; absent before the first."
@@ -34827,6 +34844,9 @@ components:
             add_tags_to_duplicate:
               type: boolean
               description: Merge tag_sids onto matched duplicates; default false.
+            update_duplicate:
+              type: boolean
+              description: "People only: a person the dedup ladder finds already in the workspace takes this source's record values (LinkedIn as one identity, emails, phones, and the mapped columns on its row of this table) instead of only a missing slug being filled; default false."
             status:
               type: string
               enum:
@@ -34956,6 +34976,7 @@ components:
             - qualify
             - on_duplicate
             - add_tags_to_duplicate
+            - update_duplicate
             - status
             - status_reason
             - next_collect_at
@@ -37844,7 +37865,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -37933,7 +37954,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -38044,7 +38065,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -38282,7 +38303,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -38303,7 +38324,7 @@ components:
                         type: string
                         minLength: 1
                         maxLength: 100000
-                        description: HTML body template. {{sender.signature}} prints the sender's signature where it stands, here alone. {{unsubscribe_url}} may be the href of a link on the customer's own words; the email then waits until its mailbox has a verified tracking domain.
+                        description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
                       required_fields:
                         type: object
                         nullable: true
@@ -40058,7 +40079,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -40147,7 +40168,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -40258,7 +40279,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -40496,7 +40517,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -40517,7 +40538,7 @@ components:
                         type: string
                         minLength: 1
                         maxLength: 100000
-                        description: HTML body template. {{sender.signature}} prints the sender's signature where it stands, here alone. {{unsubscribe_url}} may be the href of a link on the customer's own words; the email then waits until its mailbox has a verified tracking domain.
+                        description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
                       required_fields:
                         type: object
                         nullable: true
@@ -41330,7 +41351,7 @@ components:
                                   type: string
                                   nullable: true
                                   maxLength: 100000
-                                  description: "email_send: the version's body template, HTML."
+                                  description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                 message:
                                   type: string
                                   nullable: true
@@ -41419,7 +41440,7 @@ components:
                                   type: string
                                   nullable: true
                                   maxLength: 100000
-                                  description: "email_send: the version's body template, HTML."
+                                  description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                 message:
                                   type: string
                                   nullable: true
@@ -41530,7 +41551,7 @@ components:
                                   type: string
                                   nullable: true
                                   maxLength: 100000
-                                  description: "email_send: the version's body template, HTML."
+                                  description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                 message:
                                   type: string
                                   nullable: true
@@ -41768,7 +41789,7 @@ components:
                                   type: string
                                   nullable: true
                                   maxLength: 100000
-                                  description: "email_send: the version's body template, HTML."
+                                  description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                 message:
                                   type: string
                                   nullable: true
@@ -41789,7 +41810,7 @@ components:
                             type: string
                             minLength: 1
                             maxLength: 100000
-                            description: HTML body template. {{sender.signature}} prints the sender's signature where it stands, here alone. {{unsubscribe_url}} may be the href of a link on the customer's own words; the email then waits until its mailbox has a verified tracking domain.
+                            description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
                           required_fields:
                             type: object
                             nullable: true
@@ -43780,7 +43801,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -43869,7 +43890,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -43980,7 +44001,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -44218,7 +44239,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -44239,7 +44260,7 @@ components:
                         type: string
                         minLength: 1
                         maxLength: 100000
-                        description: HTML body template. {{sender.signature}} prints the sender's signature where it stands, here alone. {{unsubscribe_url}} may be the href of a link on the customer's own words; the email then waits until its mailbox has a verified tracking domain.
+                        description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
                       required_fields:
                         type: object
                         nullable: true
@@ -45252,7 +45273,7 @@ components:
               type: object
               nullable: true
               additionalProperties: {}
-              description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for: unsubscribe_link_needs_tracking_domain, an email that holds the unsubscribe link while no mailbox it can go from has a verified tracking domain."
+              description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for, and it goes out by itself once that ends: unsubscribe_link_needs_tracking_domain (the email holds the unsubscribe link and no mailbox it can go from has a verified tracking domain), mailbox_first_sync (the sender's mailbox is still in its first sync), mailbox_sending_paused (sending from that mailbox is paused)."
             error_code:
               type: string
               nullable: true
@@ -45488,19 +45509,19 @@ components:
                       description: "sender_search, post_engagement, crm_list: the rerun interval; absent or null = runs once (a crm_list: hourly)."
                     connection_sid:
                       type: string
-                      description: "crm_list: the HubSpot, Pipedrive, Salesforce or folk connection (in_cn_) the list is read through."
+                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk or Close connection (in_cn_) the list is read through."
                     provider:
                       type: string
-                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk)."
+                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close)."
                     list_id:
                       type: string
-                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group)."
+                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View)."
                     list_name:
                       type: string
                       description: "crm_list: the list's name when it was picked."
                     linkedin_property:
                       type: string
-                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk."
+                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close."
                     last_walk_at:
                       type: string
                       description: "crm_list: ISO 8601 UTC, when the last whole read of the segment ended; absent before the first."
@@ -45692,6 +45713,9 @@ components:
             add_tags_to_duplicate:
               type: boolean
               description: Merge tag_sids onto matched duplicates; default false.
+            update_duplicate:
+              type: boolean
+              description: "People only: a person the dedup ladder finds already in the workspace takes this source's record values (LinkedIn as one identity, emails, phones, and the mapped columns on its row of this table) instead of only a missing slug being filled; default false."
             status:
               type: string
               enum:
@@ -45821,6 +45845,7 @@ components:
             - qualify
             - on_duplicate
             - add_tags_to_duplicate
+            - update_duplicate
             - status
             - status_reason
             - next_collect_at
@@ -53495,19 +53520,19 @@ components:
                             description: "sender_search, post_engagement, crm_list: the rerun interval; absent or null = runs once (a crm_list: hourly)."
                           connection_sid:
                             type: string
-                            description: "crm_list: the HubSpot, Pipedrive, Salesforce or folk connection (in_cn_) the list is read through."
+                            description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk or Close connection (in_cn_) the list is read through."
                           provider:
                             type: string
-                            description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk)."
+                            description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close)."
                           list_id:
                             type: string
-                            description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group)."
+                            description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View)."
                           list_name:
                             type: string
                             description: "crm_list: the list's name when it was picked."
                           linkedin_property:
                             type: string
-                            description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk."
+                            description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close."
                           last_walk_at:
                             type: string
                             description: "crm_list: ISO 8601 UTC, when the last whole read of the segment ended; absent before the first."
@@ -53699,6 +53724,9 @@ components:
                   add_tags_to_duplicate:
                     type: boolean
                     description: Merge tag_sids onto matched duplicates; default false.
+                  update_duplicate:
+                    type: boolean
+                    description: "People only: a person the dedup ladder finds already in the workspace takes this source's record values (LinkedIn as one identity, emails, phones, and the mapped columns on its row of this table) instead of only a missing slug being filled; default false."
                   status:
                     type: string
                     enum:
@@ -53828,6 +53856,7 @@ components:
                   - qualify
                   - on_duplicate
                   - add_tags_to_duplicate
+                  - update_duplicate
                   - status
                   - status_reason
                   - next_collect_at
@@ -63159,7 +63188,7 @@ components:
                     type: object
                     nullable: true
                     additionalProperties: {}
-                    description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for: unsubscribe_link_needs_tracking_domain, an email that holds the unsubscribe link while no mailbox it can go from has a verified tracking domain."
+                    description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for, and it goes out by itself once that ends: unsubscribe_link_needs_tracking_domain (the email holds the unsubscribe link and no mailbox it can go from has a verified tracking domain), mailbox_first_sync (the sender's mailbox is still in its first sync), mailbox_sending_paused (sending from that mailbox is paused)."
                   error_code:
                     type: string
                     nullable: true
@@ -63653,7 +63682,7 @@ components:
                                     type: string
                                     nullable: true
                                     maxLength: 100000
-                                    description: "email_send: the version's body template, HTML."
+                                    description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                   message:
                                     type: string
                                     nullable: true
@@ -63749,7 +63778,7 @@ components:
                                     type: string
                                     nullable: true
                                     maxLength: 100000
-                                    description: "email_send: the version's body template, HTML."
+                                    description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                   message:
                                     type: string
                                     nullable: true
@@ -63869,7 +63898,7 @@ components:
                                     type: string
                                     nullable: true
                                     maxLength: 100000
-                                    description: "email_send: the version's body template, HTML."
+                                    description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                   message:
                                     type: string
                                     nullable: true
@@ -64149,7 +64178,7 @@ components:
                                     type: string
                                     nullable: true
                                     maxLength: 100000
-                                    description: "email_send: the version's body template, HTML."
+                                    description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                   message:
                                     type: string
                                     nullable: true
@@ -64171,7 +64200,7 @@ components:
                               type: string
                               minLength: 1
                               maxLength: 100000
-                              description: Email body template, HTML, 1..100000. {{unsubscribe_url}} may stand in it as the href of a link on the customer's own words (<a href="{{unsubscribe_url}}">Unsubscribe</a>); the email then waits until its mailbox has a verified tracking domain.
+                              description: Email body template, 1..100000, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). With {{unsubscribe_url}} (a link's href or bare) the email waits until its mailbox has a verified tracking domain.
                             required_fields:
                               type: object
                               nullable: true
@@ -64360,7 +64389,7 @@ components:
                                               type: string
                                               nullable: true
                                               maxLength: 100000
-                                              description: "email_send: the version's body template, HTML."
+                                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                             message:
                                               type: string
                                               nullable: true
@@ -64456,7 +64485,7 @@ components:
                                               type: string
                                               nullable: true
                                               maxLength: 100000
-                                              description: "email_send: the version's body template, HTML."
+                                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                             message:
                                               type: string
                                               nullable: true
@@ -64576,7 +64605,7 @@ components:
                                               type: string
                                               nullable: true
                                               maxLength: 100000
-                                              description: "email_send: the version's body template, HTML."
+                                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                             message:
                                               type: string
                                               nullable: true
@@ -64856,7 +64885,7 @@ components:
                                               type: string
                                               nullable: true
                                               maxLength: 100000
-                                              description: "email_send: the version's body template, HTML."
+                                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                             message:
                                               type: string
                                               nullable: true
@@ -64878,7 +64907,7 @@ components:
                                         type: string
                                         minLength: 1
                                         maxLength: 100000
-                                        description: Email body template, HTML, 1..100000. {{unsubscribe_url}} may stand in it as the href of a link on the customer's own words (<a href="{{unsubscribe_url}}">Unsubscribe</a>); the email then waits until its mailbox has a verified tracking domain.
+                                        description: Email body template, 1..100000, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). With {{unsubscribe_url}} (a link's href or bare) the email waits until its mailbox has a verified tracking domain.
                                       required_fields:
                                         type: object
                                         nullable: true
@@ -65570,7 +65599,7 @@ components:
                                                   type: string
                                                   nullable: true
                                                   maxLength: 100000
-                                                  description: "email_send: the version's body template, HTML."
+                                                  description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                                 message:
                                                   type: string
                                                   nullable: true
@@ -65666,7 +65695,7 @@ components:
                                                   type: string
                                                   nullable: true
                                                   maxLength: 100000
-                                                  description: "email_send: the version's body template, HTML."
+                                                  description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                                 message:
                                                   type: string
                                                   nullable: true
@@ -65786,7 +65815,7 @@ components:
                                                   type: string
                                                   nullable: true
                                                   maxLength: 100000
-                                                  description: "email_send: the version's body template, HTML."
+                                                  description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                                 message:
                                                   type: string
                                                   nullable: true
@@ -66066,7 +66095,7 @@ components:
                                                   type: string
                                                   nullable: true
                                                   maxLength: 100000
-                                                  description: "email_send: the version's body template, HTML."
+                                                  description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                                 message:
                                                   type: string
                                                   nullable: true
@@ -66088,7 +66117,7 @@ components:
                                             type: string
                                             minLength: 1
                                             maxLength: 100000
-                                            description: Email body template, HTML, 1..100000. {{unsubscribe_url}} may stand in it as the href of a link on the customer's own words (<a href="{{unsubscribe_url}}">Unsubscribe</a>); the email then waits until its mailbox has a verified tracking domain.
+                                            description: Email body template, 1..100000, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). With {{unsubscribe_url}} (a link's href or bare) the email waits until its mailbox has a verified tracking domain.
                                           required_fields:
                                             type: object
                                             nullable: true
@@ -66837,7 +66866,7 @@ components:
                                               type: string
                                               nullable: true
                                               maxLength: 100000
-                                              description: "email_send: the version's body template, HTML."
+                                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                             message:
                                               type: string
                                               nullable: true
@@ -66933,7 +66962,7 @@ components:
                                               type: string
                                               nullable: true
                                               maxLength: 100000
-                                              description: "email_send: the version's body template, HTML."
+                                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                             message:
                                               type: string
                                               nullable: true
@@ -67053,7 +67082,7 @@ components:
                                               type: string
                                               nullable: true
                                               maxLength: 100000
-                                              description: "email_send: the version's body template, HTML."
+                                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                             message:
                                               type: string
                                               nullable: true
@@ -67333,7 +67362,7 @@ components:
                                               type: string
                                               nullable: true
                                               maxLength: 100000
-                                              description: "email_send: the version's body template, HTML."
+                                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                             message:
                                               type: string
                                               nullable: true
@@ -67355,7 +67384,7 @@ components:
                                         type: string
                                         minLength: 1
                                         maxLength: 100000
-                                        description: Email body template, HTML, 1..100000. {{unsubscribe_url}} may stand in it as the href of a link on the customer's own words (<a href="{{unsubscribe_url}}">Unsubscribe</a>); the email then waits until its mailbox has a verified tracking domain.
+                                        description: Email body template, 1..100000, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). With {{unsubscribe_url}} (a link's href or bare) the email waits until its mailbox has a verified tracking domain.
                                       required_fields:
                                         type: object
                                         nullable: true
@@ -68927,7 +68956,7 @@ components:
                                     type: string
                                     nullable: true
                                     maxLength: 100000
-                                    description: "email_send: the version's body template, HTML."
+                                    description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                   message:
                                     type: string
                                     nullable: true
@@ -69016,7 +69045,7 @@ components:
                                     type: string
                                     nullable: true
                                     maxLength: 100000
-                                    description: "email_send: the version's body template, HTML."
+                                    description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                   message:
                                     type: string
                                     nullable: true
@@ -69127,7 +69156,7 @@ components:
                                     type: string
                                     nullable: true
                                     maxLength: 100000
-                                    description: "email_send: the version's body template, HTML."
+                                    description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                   message:
                                     type: string
                                     nullable: true
@@ -69365,7 +69394,7 @@ components:
                                     type: string
                                     nullable: true
                                     maxLength: 100000
-                                    description: "email_send: the version's body template, HTML."
+                                    description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                   message:
                                     type: string
                                     nullable: true
@@ -69386,7 +69415,7 @@ components:
                               type: string
                               minLength: 1
                               maxLength: 100000
-                              description: HTML body template. {{sender.signature}} prints the sender's signature where it stands, here alone. {{unsubscribe_url}} may be the href of a link on the customer's own words; the email then waits until its mailbox has a verified tracking domain.
+                              description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
                             required_fields:
                               type: object
                               nullable: true
@@ -70200,7 +70229,7 @@ components:
                                         type: string
                                         nullable: true
                                         maxLength: 100000
-                                        description: "email_send: the version's body template, HTML."
+                                        description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                       message:
                                         type: string
                                         nullable: true
@@ -70289,7 +70318,7 @@ components:
                                         type: string
                                         nullable: true
                                         maxLength: 100000
-                                        description: "email_send: the version's body template, HTML."
+                                        description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                       message:
                                         type: string
                                         nullable: true
@@ -70400,7 +70429,7 @@ components:
                                         type: string
                                         nullable: true
                                         maxLength: 100000
-                                        description: "email_send: the version's body template, HTML."
+                                        description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                       message:
                                         type: string
                                         nullable: true
@@ -70638,7 +70667,7 @@ components:
                                         type: string
                                         nullable: true
                                         maxLength: 100000
-                                        description: "email_send: the version's body template, HTML."
+                                        description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                                       message:
                                         type: string
                                         nullable: true
@@ -70659,7 +70688,7 @@ components:
                                   type: string
                                   minLength: 1
                                   maxLength: 100000
-                                  description: HTML body template. {{sender.signature}} prints the sender's signature where it stands, here alone. {{unsubscribe_url}} may be the href of a link on the customer's own words; the email then waits until its mailbox has a verified tracking domain.
+                                  description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
                                 required_fields:
                                   type: object
                                   nullable: true
@@ -71629,19 +71658,19 @@ components:
                       description: "sender_search, post_engagement, crm_list: the rerun interval; absent or null = runs once (a crm_list: hourly)."
                     connection_sid:
                       type: string
-                      description: "crm_list: the HubSpot, Pipedrive, Salesforce or folk connection (in_cn_) the list is read through."
+                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk or Close connection (in_cn_) the list is read through."
                     provider:
                       type: string
-                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk)."
+                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close)."
                     list_id:
                       type: string
-                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group)."
+                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View)."
                     list_name:
                       type: string
                       description: "crm_list: the list's name when it was picked."
                     linkedin_property:
                       type: string
-                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk."
+                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close."
                     last_walk_at:
                       type: string
                       description: "crm_list: ISO 8601 UTC, when the last whole read of the segment ended; absent before the first."
@@ -71833,6 +71862,9 @@ components:
             add_tags_to_duplicate:
               type: boolean
               description: Merge tag_sids onto matched duplicates; default false.
+            update_duplicate:
+              type: boolean
+              description: "People only: a person the dedup ladder finds already in the workspace takes this source's record values (LinkedIn as one identity, emails, phones, and the mapped columns on its row of this table) instead of only a missing slug being filled; default false."
             status:
               type: string
               enum:
@@ -71962,6 +71994,7 @@ components:
             - qualify
             - on_duplicate
             - add_tags_to_duplicate
+            - update_duplicate
             - status
             - status_reason
             - next_collect_at
@@ -72070,7 +72103,7 @@ components:
                         type: string
                         nullable: true
                         maxLength: 100000
-                        description: "email_send: the version's body template, HTML."
+                        description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                       message:
                         type: string
                         nullable: true
@@ -72159,7 +72192,7 @@ components:
                         type: string
                         nullable: true
                         maxLength: 100000
-                        description: "email_send: the version's body template, HTML."
+                        description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                       message:
                         type: string
                         nullable: true
@@ -72270,7 +72303,7 @@ components:
                         type: string
                         nullable: true
                         maxLength: 100000
-                        description: "email_send: the version's body template, HTML."
+                        description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                       message:
                         type: string
                         nullable: true
@@ -72508,7 +72541,7 @@ components:
                         type: string
                         nullable: true
                         maxLength: 100000
-                        description: "email_send: the version's body template, HTML."
+                        description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                       message:
                         type: string
                         nullable: true
@@ -72529,7 +72562,7 @@ components:
                   type: string
                   minLength: 1
                   maxLength: 100000
-                  description: HTML body template. {{sender.signature}} prints the sender's signature where it stands, here alone. {{unsubscribe_url}} may be the href of a link on the customer's own words; the email then waits until its mailbox has a verified tracking domain.
+                  description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
                 required_fields:
                   type: object
                   nullable: true
@@ -73851,7 +73884,7 @@ components:
                     type: string
                     maxLength: 520
                     pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.[^\x00-\x1F\x7F]{1,500})$
-                    description: The contact property, as HubSpot spells it (read_provider_connection_crm_metadata kind fields lists them).
+                    description: The contact property, as its CRM spells it (read_provider_connection_crm_metadata kind fields lists them).
                   name:
                     type: string
                     maxLength: 100
@@ -73938,6 +73971,9 @@ components:
         add_tags_to_duplicate:
           type: boolean
           description: Merge tag_sids onto matched duplicates from now on.
+        update_duplicate:
+          type: boolean
+          description: "People only: from now on a person already in the workspace takes the record's values (LinkedIn, emails, phones, mapped columns)."
         qualify:
           type: object
           nullable: true
@@ -74046,19 +74082,19 @@ components:
                       description: "sender_search, post_engagement, crm_list: the rerun interval; absent or null = runs once (a crm_list: hourly)."
                     connection_sid:
                       type: string
-                      description: "crm_list: the HubSpot, Pipedrive, Salesforce or folk connection (in_cn_) the list is read through."
+                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk or Close connection (in_cn_) the list is read through."
                     provider:
                       type: string
-                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk)."
+                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close)."
                     list_id:
                       type: string
-                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group)."
+                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View)."
                     list_name:
                       type: string
                       description: "crm_list: the list's name when it was picked."
                     linkedin_property:
                       type: string
-                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk."
+                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close."
                     last_walk_at:
                       type: string
                       description: "crm_list: ISO 8601 UTC, when the last whole read of the segment ended; absent before the first."
@@ -74250,6 +74286,9 @@ components:
             add_tags_to_duplicate:
               type: boolean
               description: Merge tag_sids onto matched duplicates; default false.
+            update_duplicate:
+              type: boolean
+              description: "People only: a person the dedup ladder finds already in the workspace takes this source's record values (LinkedIn as one identity, emails, phones, and the mapped columns on its row of this table) instead of only a missing slug being filled; default false."
             status:
               type: string
               enum:
@@ -74379,6 +74418,7 @@ components:
             - qualify
             - on_duplicate
             - add_tags_to_duplicate
+            - update_duplicate
             - status
             - status_reason
             - next_collect_at
@@ -78538,7 +78578,7 @@ components:
                           type: string
                           nullable: true
                           maxLength: 100000
-                          description: "email_send: the version's body template, HTML."
+                          description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                         message:
                           type: string
                           nullable: true
@@ -78627,7 +78667,7 @@ components:
                           type: string
                           nullable: true
                           maxLength: 100000
-                          description: "email_send: the version's body template, HTML."
+                          description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                         message:
                           type: string
                           nullable: true
@@ -78738,7 +78778,7 @@ components:
                           type: string
                           nullable: true
                           maxLength: 100000
-                          description: "email_send: the version's body template, HTML."
+                          description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                         message:
                           type: string
                           nullable: true
@@ -78976,7 +79016,7 @@ components:
                           type: string
                           nullable: true
                           maxLength: 100000
-                          description: "email_send: the version's body template, HTML."
+                          description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                         message:
                           type: string
                           nullable: true
@@ -78997,7 +79037,7 @@ components:
                     type: string
                     minLength: 1
                     maxLength: 100000
-                    description: HTML body template. {{sender.signature}} prints the sender's signature where it stands, here alone. {{unsubscribe_url}} may be the href of a link on the customer's own words; the email then waits until its mailbox has a verified tracking domain.
+                    description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
                   required_fields:
                     type: object
                     nullable: true
@@ -79736,7 +79776,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -79825,7 +79865,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -79936,7 +79976,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -80174,7 +80214,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -80195,7 +80235,7 @@ components:
                         type: string
                         minLength: 1
                         maxLength: 100000
-                        description: HTML body template. {{sender.signature}} prints the sender's signature where it stands, here alone. {{unsubscribe_url}} may be the href of a link on the customer's own words; the email then waits until its mailbox has a verified tracking domain.
+                        description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
                       required_fields:
                         type: object
                         nullable: true
@@ -81829,7 +81869,7 @@ components:
               type: object
               nullable: true
               additionalProperties: {}
-              description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for: unsubscribe_link_needs_tracking_domain, an email that holds the unsubscribe link while no mailbox it can go from has a verified tracking domain."
+              description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for, and it goes out by itself once that ends: unsubscribe_link_needs_tracking_domain (the email holds the unsubscribe link and no mailbox it can go from has a verified tracking domain), mailbox_first_sync (the sender's mailbox is still in its first sync), mailbox_sending_paused (sending from that mailbox is paused)."
             error_code:
               type: string
               nullable: true
@@ -82035,7 +82075,7 @@ components:
                           type: string
                           nullable: true
                           maxLength: 100000
-                          description: "email_send: the version's body template, HTML."
+                          description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                         message:
                           type: string
                           nullable: true
@@ -82124,7 +82164,7 @@ components:
                           type: string
                           nullable: true
                           maxLength: 100000
-                          description: "email_send: the version's body template, HTML."
+                          description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                         message:
                           type: string
                           nullable: true
@@ -82235,7 +82275,7 @@ components:
                           type: string
                           nullable: true
                           maxLength: 100000
-                          description: "email_send: the version's body template, HTML."
+                          description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                         message:
                           type: string
                           nullable: true
@@ -82473,7 +82513,7 @@ components:
                           type: string
                           nullable: true
                           maxLength: 100000
-                          description: "email_send: the version's body template, HTML."
+                          description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                         message:
                           type: string
                           nullable: true
@@ -82494,7 +82534,7 @@ components:
                     type: string
                     minLength: 1
                     maxLength: 100000
-                    description: HTML body template. {{sender.signature}} prints the sender's signature where it stands, here alone. {{unsubscribe_url}} may be the href of a link on the customer's own words; the email then waits until its mailbox has a verified tracking domain.
+                    description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
                   required_fields:
                     type: object
                     nullable: true
@@ -83156,7 +83196,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -83245,7 +83285,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -83356,7 +83396,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -83594,7 +83634,7 @@ components:
                               type: string
                               nullable: true
                               maxLength: 100000
-                              description: "email_send: the version's body template, HTML."
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
                             message:
                               type: string
                               nullable: true
@@ -83615,7 +83655,7 @@ components:
                         type: string
                         minLength: 1
                         maxLength: 100000
-                        description: HTML body template. {{sender.signature}} prints the sender's signature where it stands, here alone. {{unsubscribe_url}} may be the href of a link on the customer's own words; the email then waits until its mailbox has a verified tracking domain.
+                        description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
                       required_fields:
                         type: object
                         nullable: true

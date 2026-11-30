@@ -1,9 +1,9 @@
 ---
 title: "Connect a mailbox"
-description: "A Google Workspace or Microsoft 365 mailbox connects to a sender profile in the app by signing in with Google or Microsoft (Google Workspace needs a one-time admin trust, and the sign-in lasts 15 minutes), and any other mailbox connects from its own IMAP and SMTP settings, on the IMAP and SMTP tab of Add mailbox or through the API (connect_sender_profile_imap_mailbox). Every mailbox lands on a dedicated email server of the workspace: one email package of a paid plan (100, 500, 2,000 or 10,000 inboxes) is one server, usually ready within minutes of the purchase, and no mailbox connects on the trial or the Free plan. The Add mailbox dialog's Email server field picks the oldest server with an inbox free and says what stands in the way: No email in your plan yet (Buy email), a server still setting up (step by step), full (Add inboxes), paused or failed. Over the API a connect is refused with 402 email_inboxes_full or email_server_full, 409 email_server_missing, email_server_not_ready, email_server_suspended or email_server_failed, or 422 email_server_unknown. The Import line's default, People in playtables only, also keeps new mail from anyone outside your tables out of Unibox. Each mailbox takes one of the plan's email inboxes and has its own daily send limit (1 to 2,000), shortest interval (10 to 3,600 seconds, 20% either way), warmup ramp (off by default), From name, BCC and tracking domain, with switches for open and click tracking. The signature belongs to the sender profile, not to a mailbox. A mailbox card's Domain health row shows how the MX, SPF, DKIM and DMARC records of its sending domain read, and a mailbox whose domain has a problem wears an amber mark, DNS needs fixing, which never holds a send. An email step sends each new email from the sender profile's least recently used active mailbox, waits while its mailboxes are paused or still in their first sync, and fails with sender_profile_has_no_mailbox when none can send again by itself. A mailbox moves to another sender profile with its conversations (Move to another sender profile, or Move it here in Add mailbox)."
+description: "A Google Workspace or Microsoft 365 mailbox connects to a sender profile in the app by signing in with Google or Microsoft (Google Workspace needs a one-time admin trust, and the sign-in can be finished within a day of the click), and any other mailbox connects from its own IMAP and SMTP settings, on the IMAP and SMTP tab of Add mailbox or through the API (connect_sender_profile_imap_mailbox). When someone else holds the mailbox, Add mailbox makes a connect link for its owner, who needs no GetSales account: it works 1, 3, 7 (the default), 14 or 30 days, can be emailed to them, and waits on the sender profile's Email tab as a card with Copy, Extend (the same link, for longer), New link (the old one stops working) and Cancel. The mailbox lands on that sender profile when the owner finishes, even days later. Every mailbox lands on a dedicated email server of the workspace: one email package of a paid plan (100, 500, 2,000 or 10,000 inboxes) is one server, usually ready within minutes of the purchase, and no mailbox connects on the trial or in a workspace with no subscription. The Add mailbox dialog's Email server field picks the oldest server with an inbox free and says what stands in the way: No email in your plan yet (Buy email), a server still setting up (step by step), full (Add inboxes), paused or failed. Over the API a connect is refused with 402 email_inboxes_full or email_server_full, 409 email_server_missing, email_server_not_ready, email_server_suspended or email_server_failed, or 422 email_server_unknown. The Import line's default, People in playtables only, also keeps new mail from anyone outside your tables out of Unibox. Each mailbox takes one of the plan's email inboxes and has its own daily send limit (1 to 2,000), shortest interval (10 to 3,600 seconds, 20% either way), warmup ramp (off by default), From name, BCC and tracking domain, with switches for open and click tracking. The signature belongs to the sender profile, not to a mailbox. A mailbox card's Domain health row shows how the MX, SPF, DKIM and DMARC records of its sending domain read, and a mailbox whose domain has a problem wears an amber mark, DNS needs fixing, which never holds a send. An email step sends each new email from the sender profile's least recently used active mailbox, waits while its mailboxes are paused or still in their first sync, and fails with sender_profile_has_no_mailbox when none can send again by itself. A mailbox moves to another sender profile with its conversations (Move to another sender profile, or Move it here in Add mailbox)."
 ---
 
-A sender profile sends email from its mailboxes, and an email step sends from the ones that are active, in turn. A Google Workspace or Microsoft 365 mailbox connects in the app by signing in with Google or Microsoft. Any other mailbox connects from its own IMAP and SMTP settings, in the app or through the API. Every mailbox lands on a dedicated email server of your workspace, which comes with an email package of a paid plan.
+A sender profile sends email from its mailboxes, and an email step sends from the ones that are active, in turn. A Google Workspace or Microsoft 365 mailbox connects in the app by signing in with Google or Microsoft. Any other mailbox connects from its own IMAP and SMTP settings, in the app or through the API. When someone else holds the mailbox, the app makes a connect link for its owner. Every mailbox lands on a dedicated email server of your workspace, which comes with an email package of a paid plan.
 
 <Tip>
 **Give this to Creator**, the assistant inside the app, after the mailbox is connected. An assistant connected at the public address ([Connect your AI assistant](/kb/ai/connect-your-ai-assistant)) cannot change a mailbox's settings: it leaves them to the app.
@@ -16,7 +16,7 @@ A sender profile sends email from its mailboxes, and an email step sends from th
 Every mailbox a GetSales workspace connects lands on a dedicated email server for that workspace. One email package of the plan is one server of the package's size: 100, 500, 2,000 or 10,000 inboxes. GetSales sets the server up after the purchase, usually within minutes, and the workspace's owner gets an email when it is ready. A mailbox connects only to a server that is ready and has an inbox free.
 
 - **The trial** carries no email, so it has no server: **Add mailbox** reads **No email in your plan yet**.
-- **The Free plan** holds no inboxes, so no mailbox connects on it. A workspace that never had email reads **No email in your plan yet**, and a server left from an ended plan reads as paused.
+- **A workspace with no subscription** is frozen and holds no inboxes, so no mailbox connects in it. A server left from an ended plan reads as paused.
 - **A paid plan** holds one email package, so one server. A package is bought with **Buy email** in **Add mailbox** or in **Settings**, **Subscription**: [Plans, credits and billing](/kb/workspace/plans-credits-and-billing).
 - **Over the API**, `POST https://api2.getsales.io/unibox/v1/api/sender-profiles/{sid}/mailboxes/servers` ([`list_sender_profile_mailbox_servers`](/api-reference/unibox/sender_profiles/list-the-email-servers-for-a-new-mailbox), REST only, with the sender profile's sid in the path) lists the servers a new mailbox of that sender profile can land on, oldest first: each with its `sid` (`em_bx_...`), `name`, `plan` (`starter` for 100 inboxes, `growth` 500, `agency` 2,000, `dedicated` 10,000), `status` (`provisioning`, `resizing`, `active`, `suspended`, `failed`), `suspended_reason` (`payment_failed`, `unpaid`), `destroy_at` (the moment a server paused for billing is deleted with its mailboxes unless it is paid for again: [the unpaid server's week](/kb/workspace/plans-credits-and-billing#what-happens-to-an-email-server-nobody-pays-for), null otherwise), `inbox_capacity`, `inboxes_used`, and `setup` (`step` of `steps`) while it is being set up or changing its plan. A mailbox lands only on an `active` server with an inbox free, and an empty `servers` list is a workspace with no email server. Beside the list, `default_server_sid` is the server a connect that names none lands on, and `inboxes_paid` is the number of inboxes the plan pays for: above zero with an empty list, the paid server is on its way.
 
@@ -47,7 +47,7 @@ The **Microsoft** tab of the **Add mailbox** dialog (shown once the workspace ha
 
 ## How do you connect a Google or Microsoft mailbox?
 
-A Google Workspace or Microsoft 365 mailbox connects from the sender profile's **Email** tab: click **Add mailbox**, check the **Email server** it lands on, pick **Google** or **Microsoft**, click **Sign in with Google** or **Sign in with Microsoft**, and allow access in the provider's tab within 15 minutes. It connects in the app only. No MCP tool starts a Google or Microsoft sign-in, Creator's included, and the API reference has no call that does: over the API, only an IMAP and SMTP mailbox connects ([`connect_sender_profile_imap_mailbox`](/api-reference/unibox/sender_profiles/connect-an-imap-mailbox-to-a-sender-profile)).
+A Google Workspace or Microsoft 365 mailbox connects from the sender profile's **Email** tab: click **Add mailbox**, check the **Email server** it lands on, pick **Google** or **Microsoft**, click **Sign in with Google** or **Sign in with Microsoft**, and allow access in the provider's tab, within a day of the click. It connects in the app only. No MCP tool starts a Google or Microsoft sign-in, Creator's included, and the API reference has no call that does: over the API, only an IMAP and SMTP mailbox connects ([`connect_sender_profile_imap_mailbox`](/api-reference/unibox/sender_profiles/connect-an-imap-mailbox-to-a-sender-profile)). When someone else holds the mailbox, [send them a connect link](#how-does-someone-else-connect-a-mailbox-with-a-link) instead.
 
 <Steps>
 <Step title="Open Add mailbox">
@@ -77,12 +77,38 @@ Click **Sign in with Google** or **Sign in with Microsoft**. The provider's cons
 </Step>
 <Step title="Wait for the mailbox to land">
 
-Back in GetSales, the dialog's button reads **Waiting for the sign-in**, and the line over the form offers **Open the sign-in page**, which opens the same page again, and **Start again**, which makes a new sign-in. The mailbox lands on the sender profile the moment you sign in: the dialog closes with **Mailbox added. Its mail is being imported now.**, and the mailbox shows on the **Email** tab reading **Syncing** until its first sync ends, then **Active**. After 15 minutes with no sign-in the dialog keeps waiting and says so: "Still waiting for the sign-in. If its tab was closed, open the page again; if it showed an error, start again." The provider's consent itself lasts 15 minutes: one finished later ends on a **Mailbox not connected** page ("This connection request took too long.") and lands nothing, so click **Start again**.
+Back in GetSales, the dialog's button reads **Waiting for the sign-in**, and the line over the form offers **Open the sign-in page**, which opens the same page again, and **Start again**, which makes a new sign-in. The mailbox lands on the sender profile the moment you sign in: the dialog closes with **Mailbox added. Its mail is being imported now.**, and the mailbox shows on the **Email** tab reading **Syncing** until its first sync ends, then **Active**. After 15 minutes with no sign-in the dialog keeps waiting and says so: "Still waiting for the sign-in. If its tab was closed, open the page again; if it showed an error, start again." The sign-in itself can be finished for a day after the click: one finished later ends on a **Mailbox not connected** page ("This sign-in was not completed in time, so no mailbox was connected.") and lands nothing, so click **Start again**.
 
 When the account you signed in with is a mailbox another sender profile of the workspace already holds, nothing is moved: the dialog says where it is ("maya@acme.example is already on Daniel Okafor. Nothing was moved.") and offers **Move it here** and **Sign in with another account**.
 
 </Step>
 </Steps>
+
+## How does someone else connect a mailbox with a link?
+
+When a colleague or a client holds the mailbox, they connect it themselves on a connect link made for them, with no GetSales account of their own, and the mailbox lands on the sender profile the link was made for:
+
+1. On the sender profile's **Email** tab, click **Add mailbox** and check the **Email server** the mailbox lands on.
+2. Pick the option to create a link for the mailbox owner, and how long the link works: 1, 3, 7, 14 or 30 days (7 by default).
+3. To have GetSales email the link, type the owner's address, or leave it empty to copy the link yourself. The email carries the link and the date it works until.
+4. The owner opens the link and signs in with Google or Microsoft, or types the mailbox's IMAP and SMTP settings. The mailbox lands on the sender profile, on the email server picked in step 1, when they finish, even days after the link was made.
+
+<Warning>
+**Whoever opens the link can connect a mailbox to this sender profile** until the link ends or a mailbox comes through it. Send it only to the mailbox's owner, and cancel it when nobody needs it.
+</Warning>
+
+The owner's sign-in needs what any sign-in needs: for Google Workspace, the admin's [one-time trust](#what-must-a-google-workspace-admin-do-before-a-mailbox-connects), and for Microsoft 365, [a user allowed to approve outside apps](#what-does-a-microsoft-365-mailbox-need-before-it-connects). When the email server or the plan cannot take a mailbox, no link is made and **Add mailbox** says why, as it does for a sign-in: [Why does a mailbox not connect?](#why-does-a-mailbox-not-connect). The link is made in the app only: no MCP tool makes one, Creator's included, and the API reference has no call that does.
+
+## What does the Email tab show while a connect link waits?
+
+Until the owner finishes, the sender profile's **Email** tab shows a card for the link, with the link itself and the date it works until. The card is kept with the sender profile, so it is there after a reload:
+
+- **Copy** copies the link. It stays the same link until **New link** replaces it.
+- **Extend** makes the same link work for longer, its new end counted from now. Its address does not change, so the link already sent keeps working.
+- **New link** replaces the link with a new one: the old link stops working, and so does a sign-in started through it. Send the owner the new one.
+- **Cancel** stops the link at once and takes the card away. A link a mailbox already came through is not cancelled: that mailbox is on its way to the sender profile.
+
+A link that ended with no sign-in stays on its card for 14 days, and **Extend** or **New link** makes it work again. Once the owner finishes, the card goes and the mailbox shows on the **Email** tab, reading **Syncing** until its first sync ends, then **Active**. A sign-in started on your own screen with **Sign in with Google** or **Sign in with Microsoft** gets no card: the dialog follows it.
 
 ## What does the Email server field of Add mailbox show?
 
@@ -104,7 +130,7 @@ When the account you signed in with is a mailbox another sender profile of the w
 
 **Buy email** opens the purchase window the plan already uses, with one email package of 100 inboxes in it, the smallest. Change the size in the window. A workspace holds one email package.
 
-- **On the trial, the Free plan or with no plan:** **Buy resources** opens with the package and as many LinkedIn sender profiles as the workspace has LinkedIn accounts connected, beside the data subscription every new plan holds, since the purchase replaces the trial with what it holds. A trial with a card on it buys nothing else: **Settings**, **Subscription** opens, which says when the card's plan starts.
+- **On the trial or with no subscription:** **Buy resources** opens with the package and as many LinkedIn sender profiles as the workspace has LinkedIn accounts connected, beside the data subscription every new plan holds, since the purchase replaces the trial with what it holds. A trial with a card on it buys nothing else: **Settings**, **Subscription** opens, which says when the card's plan starts.
 - **On a paid plan with no email package:** **Change plan** opens with one package of 100 inboxes added to the plan.
 - **On a paid plan that already holds its package:** **Change plan** opens only where a larger size can be taken in the package's place. Where none can, no window opens and the dialog says to write to support, who move your mailboxes to a larger package.
 - **Without the Billing Manage permission, on a share of a subscription its buyer manages, on a plan with a change already scheduled, or on a plan that is not active** (a failed payment, a pause): the dialog closes and **Settings**, **Subscription** opens, which says who can buy.
@@ -192,7 +218,7 @@ A sender profile with several mailboxes sends each new email from its active mai
 
 ## Why does a mailbox not connect?
 
-A mailbox does not connect when the workspace has no email server or its server cannot take one (setting up, full, paused, failed or gone), when every inbox of the plan is in use, when a Google Workspace admin has not trusted the app or a Microsoft 365 organisation wants an admin's approval, or when the consent tab was closed before it finished or the consent took longer than 15 minutes.
+A mailbox does not connect when the workspace has no email server or its server cannot take one (setting up, full, paused, failed or gone), when every inbox of the plan is in use, when a Google Workspace admin has not trusted the app or a Microsoft 365 organisation wants an admin's approval, or when the consent tab was closed before it finished or the sign-in came after its link stopped: a day after the click in **Add mailbox**, at the end of a connect link's term, or when a connect link was cancelled or replaced.
 
 When the server cannot take the mailbox, a click on **Sign in with Google** or **Sign in with Microsoft** opens nothing and a line under **Email server** says why. A refusal from GetSales after the click puts its line there too, and the dialog reads the servers again.
 
@@ -209,10 +235,15 @@ When the server cannot take the mailbox, a click on **Sign in with Google** or *
 | Google says the app is blocked or not allowed | The Workspace admin has not trusted the app, or gave a level other than **Trusted**: [the Google setup](#what-must-a-google-workspace-admin-do-before-a-mailbox-connects) |
 | Microsoft refuses the sign-in or asks for an admin's approval | The organisation lets only admins approve outside apps: a Microsoft 365 admin approves it, then click **Start again** and sign in |
 | The consent tab was closed before it finished | Click **Open the sign-in page** in the dialog, or **Start again** for a new sign-in |
-| The dialog reads **Still waiting for the sign-in**, or the tab ends on **Mailbox not connected** with "This connection request took too long." | The provider's consent lasts 15 minutes, so one finished later lands nothing: click **Start again** and sign in again |
+| The dialog reads **Still waiting for the sign-in** | No sign-in has landed yet, and one can still be finished within the day: finish it in the provider's tab, or click **Open the sign-in page** if the tab was closed |
+| The tab ends on **Mailbox not connected** with "This sign-in was not completed in time, so no mailbox was connected." | The sign-in came after its link ended, a day after the click, so it landed nothing: click **Start again** and sign in again |
+| The link opens a page that reads "This connection link has expired. Ask for a new one and try again." | The connect link's term ended before the owner signed in: click **Extend** or **New link** on its card on the **Email** tab, and send it again |
+| The link opens a page that reads "This connection link was replaced by a newer one. Use the newest link you were sent." or "This connection link is not valid." | **New link** replaced the link the owner opened: **Copy** the one on the card and send it |
+| The link opens a page that reads "This connection link was cancelled. Ask for a new one." | The link was cancelled: make a new one in **Add mailbox** |
+| The link opens a page that reads "This connection link has already been used. Ask for a new one to connect another mailbox." | A mailbox already came through the link: for another mailbox, make another link |
 | "maya@acme.example is already on Daniel Okafor. Nothing was moved." | The account you signed in with is a mailbox another sender profile holds: click **Move it here** and confirm, or **Sign in with another account** |
 | "This sign-in link expired before anyone signed in. Get a new one." or "This sign-in link was already used. Get a new one." | Click **Start again** |
-| "This sender profile has too many sign-in links open. Finish one of them, or try again tomorrow." | Finish a sign-in that is waiting, or come back the next day |
+| "This sender profile has too many sign-in links open. Finish one of them, or try again tomorrow." | Twenty sign-ins and connect links can wait on one sender profile at once: finish one, cancel a connect link nobody needs on the **Email** tab, or come back once one has ended (a sign-in from the dialog ends a day after the click) |
 | "The sign-in's progress cannot be read right now. A finished sign-in still puts the mailbox on this profile." | Click **Try again**: a sign-in that finished has landed the mailbox anyway |
 | **Mailbox added, on hold: the email server has no free inbox.** | The mailbox landed and waits for an inbox: detach a mailbox you no longer need, or take a larger package |
 | **Mailbox added, but its sign-in did not hold. Sign it in again from its card.** | Click **Reconnect** on the mailbox's card |
@@ -221,7 +252,7 @@ A mailbox that was connected and stops working: [Why a mailbox says Reconnect ne
 
 ## Which refusals does a mailbox connect answer over the API?
 
-A mailbox connect, over the API ([`connect_sender_profile_imap_mailbox`](/api-reference/unibox/sender_profiles/connect-an-imap-mailbox-to-a-sender-profile)) or from **Sign in with Google** or **Sign in with Microsoft** in the app, checks the plan's inboxes first, then the email server, and a refusal creates nothing: no mailbox and no sign-in link. With no `email_server_sid`, the connect takes the oldest active server with an inbox free. When none can take the mailbox, the refusal is the closest server's: one being set up or changing its plan first, then a full one, a suspended one, a failed one.
+A mailbox connect, over the API ([`connect_sender_profile_imap_mailbox`](/api-reference/unibox/sender_profiles/connect-an-imap-mailbox-to-a-sender-profile)) or from **Sign in with Google**, **Sign in with Microsoft** or a connect link for the mailbox's owner in the app, checks the plan's inboxes first, then the email server, and a refusal creates nothing: no mailbox and no sign-in link. With no `email_server_sid`, the connect takes the oldest active server with an inbox free. When none can take the mailbox, the refusal is the closest server's: one being set up or changing its plan first, then a full one, a suspended one, a failed one.
 
 | Refusal | Sentence | When |
 |---|---|---|
@@ -235,8 +266,8 @@ A mailbox connect, over the API ([`connect_sender_profile_imap_mailbox`](/api-re
 
 ## What does a mailbox connect not do?
 
-- **No Google or Microsoft connect in the API reference or the MCP tools:** their sign-in starts only from **Add mailbox** in the app.
-- **No email on the trial or the Free plan:** no mailbox connects on either until the workspace has a paid plan with an email package.
+- **No Google or Microsoft connect in the API reference or the MCP tools:** their sign-in, and a connect link for a mailbox's owner, start only from **Add mailbox** in the app.
+- **No email on the trial or with no subscription:** no mailbox connects on either until the workspace has a paid plan with an email package.
 - **No move between servers:** a connected mailbox stays on the email server it landed on, and GetSales has no step that moves it to another one.
 - **No warm-up emails:** a mailbox's **Warmup** is a sending ramp on its own daily sends. It exchanges no emails with other inboxes.
 - **No tracking without a tracking domain:** opens, clicks and the unsubscribe link of a mailbox need a verified tracking domain set on it: [Set up a tracking domain](/kb/sender-profiles/tracking-domains). Without one, a workflow whose **Send email** step asks for any of them is not published (`tracking_domain_required`), and a due email that holds the unsubscribe link waits until a domain is verified.

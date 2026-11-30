@@ -39,18 +39,16 @@ The assistant never does more than you can: in each workspace it holds at most t
 - An assistant that takes a remote MCP server by its URL: claude.ai, the Claude desktop app, Claude Code, ChatGPT,
   Cursor, VS Code, Codex or another MCP client.
 
-The connection itself costs nothing: what the assistant runs spends credits as the same work does in the app. In a
-suspended workspace, the work tools answer `payment_required` (reason `subscription_required`) until a plan covers
-it, the plan resumes or the payment lands. A workspace is suspended when no plan covers it (a workspace you created
-later, or one whose share was taken back under **Settings**, **Subscription**), when its plan is paused, or when its
-renewal is still unpaid 3 days after it failed. Over a sign-in, a suspended workspace's billing, General and
-Teammates settings, API keys, connected apps, white label, integrations and webhooks still answer, while its website
-tracking, pipeline stages, stoplist and per-step credit receipts
-([`search_credit_ledger_entries`](/api-reference/playtables/credit_ledger_entries/search-credit-ledger-entries))
-answer `payment_required` too, and an API key is refused on every call. A workspace that moved to the Free plan when
-its trial or its plan ended is not suspended: its tables and workflows keep working, while their LinkedIn and email
-steps fail as they come due until a plan covers the accounts, and a failed step goes out only when it is run again
-([the Free plan](/kb/workspace/plans-credits-and-billing#what-is-the-free-plan)).
+The connection itself costs nothing: what the assistant runs spends credits as the same work does in the app. A
+suspended workspace is frozen: over a sign-in its tools that read still answer, so its data can be read and exported,
+and every tool that changes something answers `payment_required` (reason `subscription_required`) until a plan covers
+it, the plan resumes or the payment lands. A workspace is suspended when no plan covers it (one whose trial or plan
+ended with no new subscription, one you created later, or one whose share was taken back under **Settings**,
+**Subscription**), when its plan is paused, or when its renewal is still unpaid 3 days after it failed. Over a sign-in,
+a suspended workspace's billing, General and Teammates settings, API keys, connected apps, white label, integrations
+and webhooks still answer in full, and an API key is refused on every call. There is no free plan: a workspace with no
+subscription keeps its data two months
+([a workspace with no subscription](/kb/workspace/plans-credits-and-billing#what-happens-to-a-workspace-with-no-subscription)).
 
 ## How do I add GetSales to Claude, ChatGPT, Cursor or another assistant?
 
@@ -204,7 +202,7 @@ and if it looks in the wrong place, name the group: "look in playtables.crm".
 | `workspace.whitelabel` | Brands on your own domain, their certificate and email domain, who registered (white label accounts only) | "Why is the partnerco.example certificate not live yet?" |
 | `knowledge-base` | Search these docs and read a page whole: how the product works, the guides and the API reference. It holds no workspace data | "How do sync hours work?" |
 
-A plan change ([`change_billing_subscription`](/api-reference/id/billing_subscriptions/change-the-plan:-data-subscription-linkedin-inboxes-ai-sdr-credits))
+A plan change ([`change_billing_subscription`](/api-reference/id/billing_subscriptions/change-the-plan:-data-subscription-linkedin-inboxes-ai-sdr-data-line))
 is open to the subscription's buyer and to a member holding Billing Manage in the workspace the plan feeds. A CSV file does not travel through the chat: the assistant gets a
 single-use upload link that works for 15 minutes, the file goes to it as one plain HTTP `PUT`, and
 [`import_data_source`](/api-reference/playtables/data_sources/import-data-source) then confirms the column mapping

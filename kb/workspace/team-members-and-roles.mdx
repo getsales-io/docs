@@ -40,7 +40,7 @@ themselves. An AI assistant or Creator acting for a member never does more than 
 further: it cannot change the sign-in address of the account it acts for or delete that account, answer a consent,
 or change its own permissions. Each of those takes your own sign-in in the app.
 
-Members cost nothing. No plan, trial or Free plan caps the number of members, and the workspace's plan and credits
+Members cost nothing. No plan or trial caps the number of members, and the workspace's plan and credits
 are shared by all of them: a LinkedIn account a member connects takes one of the plan's LinkedIn sender profiles,
 and a mailbox one of its email inboxes, like anyone else's.
 
@@ -104,7 +104,7 @@ under its name, a box you can tick shows its token on hover, and **Search permis
 | API keys | View, Manage | `can_view_api_keys`, `can_manage_api_keys` | View: the API keys panel. Manage: create, rotate and revoke keys. A member adds to a key only permissions they hold, and takes a rotated secret only for a key that carries nothing they lack ("This key carries permissions you don't hold, so its new secret isn't yours to take.") |
 | OAuth apps | View, Manage | `can_view_oauth_clients`, `can_manage_oauth_clients` | The OAuth apps a developer registers |
 | Sessions | View, Manage | `can_view_sessions`, `can_manage_sessions` | Your own sign-ins and connected apps |
-| Billing | View, Manage | `can_view_billing`, `can_manage_billing` | View: Subscription and Invoices. Manage: buy a plan or vendor credits, add or update the card, and change, pause or cancel the plan this workspace runs on, as its buyer does. A subscription a partner splits across workspaces is changed by its buyer alone |
+| Billing | View, Manage | `can_view_billing`, `can_manage_billing` | View: Subscription and Invoices. Manage: buy a plan or Premium data & AI credits, add or update the card, and change, pause or cancel the plan this workspace runs on, as its buyer does. A subscription a partner splits across workspaces is changed by its buyer alone |
 | SSL certificates | View, Manage | `can_view_ssl_certificates`, `can_manage_ssl_certificates` | The certificates of a white label brand's domains |
 | Notifications | View, Manage | `can_view_notifications`, `can_manage_notifications` | The notification feed and email log |
 | White label | View, Manage | `can_view_whitelabels`, `can_manage_whitelabels` | The white label brands of a partner account |
@@ -247,7 +247,7 @@ members and billing, with you as its owner.
 - Creating a workspace needs Workspace Manage in the workspace you are in (the owner and Superadmin hold it). The
   item shows for everyone and refuses anyone else: switch to a workspace you own first.
 - A new workspace starts no trial: an account has one trial, used by its first workspace. The new workspace is
-  suspended ("No subscription covers this workspace, so nothing in it can run") until it gets a plan of its own.
+  frozen until it gets a plan of its own: its data can be read and exported, and nothing in it runs.
 - Your name and picture are shared across all your workspaces. Joining a workspace bills you nothing and leaves your
   own trial as it was.
 

@@ -2705,7 +2705,7 @@ paths:
 
         It leaves behind result.group (the new thread), result.message (the queued introduction; a failed one is sent again with retry_messages) and result.task (who goes on). The one-to-one thread (item) is closed; both get a handed_over pill naming the other; the AI SDR is off on every live thread of the lead (plans superseded, runs, drafts and queued sends canceled). A message in result.group goes out as the handing sender profile. Hand back: reopen the thread and clear agent_mode_override (update_conversation).
 
-        Refusals write nothing: 409 already_a_group (people are added to a group in the app), stoplisted, no_linkedin_channel, lead_not_on_linkedin, lead_unresolvable, already_handed_over (context.group_conversation_sid), sender_profile_unknown, sender_unavailable; 422 on the field that named the teammate (teammate_is_lead, teammate_is_sender, teammate_has_no_linkedin, teammate_unresolvable, not_a_linkedin_profile, profile_unresolvable) or gtm_connection_not_active; 403 account_not_allowed, gtm_scope_missing; 429 gtm_busy or bucket_saturated, 503 gtm_unavailable or playtables_unavailable: try later.
+        Refusals write nothing: 409 already_a_group (people are added to a group in the app), stoplisted, no_linkedin_channel, lead_not_on_linkedin, lead_unresolvable, already_handed_over (context.group_conversation_sid), sender_profile_unknown, sender_unavailable; 422 on the field that named the teammate (teammate_is_lead, teammate_is_sender, teammate_has_no_linkedin, teammate_unresolvable, not_a_linkedin_profile, profile_unresolvable) or gtm_connection_not_active; 403 gtm_scope_missing; 429 gtm_busy or bucket_saturated, 503 gtm_unavailable or playtables_unavailable: try later.
 
         Contract:
         - MCP tool `hand_over_conversation`, registry package `mcp.unibox/conversations`, mount `inbox`.
@@ -3119,7 +3119,7 @@ paths:
       operationId: list_gtm_api_toolsets
       summary: List gtm-api.com toolsets
       description: |-
-        The toolsets of gtm-api.com this workspace can call through its direct integration with gtm-api.com: each a group of related tools with a one-line job and a tool count. Start here when a task needs a gtm-api.com tool and GetSales has none of its own for it. Then list_gtm_api_tools reads one toolset and call_gtm_api_tool runs a tool. Every call acts in GetSales Managed Workspace with your own rights. A member narrowed to some sender profiles or tables is refused.
+        The toolsets of gtm-api.com this workspace can call through its direct integration with gtm-api.com: each a group of related tools with a one-line job and a tool count. Start here when a task needs a gtm-api.com tool and GetSales has none of its own for it. Then list_gtm_api_tools reads one toolset and call_gtm_api_tool runs a tool. Every call acts in GetSales Managed Workspace with your own rights.
 
         Contract:
         - MCP tool `list_gtm_api_toolsets`, registry package `mcp.unibox/gtm_api`, mount `gtm-api`.
@@ -6578,7 +6578,7 @@ components:
             author_participant_sid:
               type: string
               nullable: true
-              description: On a group thread, the participant (ub_pt_...) who wrote an inbound row (2026-09-24); null on a one-to-one thread (the primary counterpart wrote it) and on every outbound row (the sender profile did). Read the thread's participants include to name them.
+              description: "The participant (ub_pt_...) who wrote an inbound row: a group's member, or a one-to-one email's writer, the lead's own row or a person in copy's. Null on outbound rows; null on a one-to-one thread reads as the lead's. The participants include names them."
             reactions:
               type: array
               nullable: true
@@ -6752,7 +6752,7 @@ components:
               nullable: true
               items:
                 type: string
-              description: "An email of ours: its Cc, as named until it goes and as it went after (never an address the mail went to already); [] = none. Null on inbound rows and on rows sent before the field."
+              description: "An email of ours: its Cc, as named until it goes and as it went after (never an address the mail went to already); [] = none. The send door names an AI SDR mail's. Null on inbound rows and on rows sent before the field."
             bcc:
               type: array
               nullable: true
@@ -8453,7 +8453,7 @@ components:
             author_participant_sid:
               type: string
               nullable: true
-              description: On a group thread, the participant (ub_pt_...) who wrote an inbound row (2026-09-24); null on a one-to-one thread (the primary counterpart wrote it) and on every outbound row (the sender profile did). Read the thread's participants include to name them.
+              description: "The participant (ub_pt_...) who wrote an inbound row: a group's member, or a one-to-one email's writer, the lead's own row or a person in copy's. Null on outbound rows; null on a one-to-one thread reads as the lead's. The participants include names them."
             reactions:
               type: array
               nullable: true
@@ -8627,7 +8627,7 @@ components:
               nullable: true
               items:
                 type: string
-              description: "An email of ours: its Cc, as named until it goes and as it went after (never an address the mail went to already); [] = none. Null on inbound rows and on rows sent before the field."
+              description: "An email of ours: its Cc, as named until it goes and as it went after (never an address the mail went to already); [] = none. The send door names an AI SDR mail's. Null on inbound rows and on rows sent before the field."
             bcc:
               type: array
               nullable: true
@@ -22005,7 +22005,7 @@ components:
             author_participant_sid:
               type: string
               nullable: true
-              description: On a group thread, the participant (ub_pt_...) who wrote an inbound row (2026-09-24); null on a one-to-one thread (the primary counterpart wrote it) and on every outbound row (the sender profile did). Read the thread's participants include to name them.
+              description: "The participant (ub_pt_...) who wrote an inbound row: a group's member, or a one-to-one email's writer, the lead's own row or a person in copy's. Null on outbound rows; null on a one-to-one thread reads as the lead's. The participants include names them."
             reactions:
               type: array
               nullable: true
@@ -22179,7 +22179,7 @@ components:
               nullable: true
               items:
                 type: string
-              description: "An email of ours: its Cc, as named until it goes and as it went after (never an address the mail went to already); [] = none. Null on inbound rows and on rows sent before the field."
+              description: "An email of ours: its Cc, as named until it goes and as it went after (never an address the mail went to already); [] = none. The send door names an AI SDR mail's. Null on inbound rows and on rows sent before the field."
             bcc:
               type: array
               nullable: true
@@ -29101,7 +29101,7 @@ components:
             author_participant_sid:
               type: string
               nullable: true
-              description: On a group thread, the participant (ub_pt_...) who wrote an inbound row (2026-09-24); null on a one-to-one thread (the primary counterpart wrote it) and on every outbound row (the sender profile did). Read the thread's participants include to name them.
+              description: "The participant (ub_pt_...) who wrote an inbound row: a group's member, or a one-to-one email's writer, the lead's own row or a person in copy's. Null on outbound rows; null on a one-to-one thread reads as the lead's. The participants include names them."
             reactions:
               type: array
               nullable: true
@@ -29275,7 +29275,7 @@ components:
               nullable: true
               items:
                 type: string
-              description: "An email of ours: its Cc, as named until it goes and as it went after (never an address the mail went to already); [] = none. Null on inbound rows and on rows sent before the field."
+              description: "An email of ours: its Cc, as named until it goes and as it went after (never an address the mail went to already); [] = none. The send door names an AI SDR mail's. Null on inbound rows and on rows sent before the field."
             bcc:
               type: array
               nullable: true
@@ -31747,7 +31747,7 @@ components:
             author_participant_sid:
               type: string
               nullable: true
-              description: On a group thread, the participant (ub_pt_...) who wrote an inbound row (2026-09-24); null on a one-to-one thread (the primary counterpart wrote it) and on every outbound row (the sender profile did). Read the thread's participants include to name them.
+              description: "The participant (ub_pt_...) who wrote an inbound row: a group's member, or a one-to-one email's writer, the lead's own row or a person in copy's. Null on outbound rows; null on a one-to-one thread reads as the lead's. The participants include names them."
             reactions:
               type: array
               nullable: true
@@ -31921,7 +31921,7 @@ components:
               nullable: true
               items:
                 type: string
-              description: "An email of ours: its Cc, as named until it goes and as it went after (never an address the mail went to already); [] = none. Null on inbound rows and on rows sent before the field."
+              description: "An email of ours: its Cc, as named until it goes and as it went after (never an address the mail went to already); [] = none. The send door names an AI SDR mail's. Null on inbound rows and on rows sent before the field."
             bcc:
               type: array
               nullable: true
@@ -41934,7 +41934,7 @@ components:
                   author_participant_sid:
                     type: string
                     nullable: true
-                    description: On a group thread, the participant (ub_pt_...) who wrote an inbound row (2026-09-24); null on a one-to-one thread (the primary counterpart wrote it) and on every outbound row (the sender profile did). Read the thread's participants include to name them.
+                    description: "The participant (ub_pt_...) who wrote an inbound row: a group's member, or a one-to-one email's writer, the lead's own row or a person in copy's. Null on outbound rows; null on a one-to-one thread reads as the lead's. The participants include names them."
                   reactions:
                     type: array
                     nullable: true
@@ -42108,7 +42108,7 @@ components:
                     nullable: true
                     items:
                       type: string
-                    description: "An email of ours: its Cc, as named until it goes and as it went after (never an address the mail went to already); [] = none. Null on inbound rows and on rows sent before the field."
+                    description: "An email of ours: its Cc, as named until it goes and as it went after (never an address the mail went to already); [] = none. The send door names an AI SDR mail's. Null on inbound rows and on rows sent before the field."
                   bcc:
                     type: array
                     nullable: true
@@ -44306,7 +44306,7 @@ components:
             maxLength: 320
             format: email
           maxItems: 5
-          description: "Email only: up to 5 addresses in copy; once the mail is out they join the thread as its people in copy. 422 on the field: a bad address, one on the stoplist, a LinkedIn send, an AI SDR turn (it names no copies)."
+          description: "Email only: up to 5 addresses in copy; once out they join the thread as its people in copy. 422 on the field: a bad address, one on the stoplist, a LinkedIn send, an AI SDR turn (the door copies who wrote on the thread and whom the team copied)."
         bcc:
           type: array
           nullable: true
@@ -44540,7 +44540,7 @@ components:
             author_participant_sid:
               type: string
               nullable: true
-              description: On a group thread, the participant (ub_pt_...) who wrote an inbound row (2026-09-24); null on a one-to-one thread (the primary counterpart wrote it) and on every outbound row (the sender profile did). Read the thread's participants include to name them.
+              description: "The participant (ub_pt_...) who wrote an inbound row: a group's member, or a one-to-one email's writer, the lead's own row or a person in copy's. Null on outbound rows; null on a one-to-one thread reads as the lead's. The participants include names them."
             reactions:
               type: array
               nullable: true
@@ -44714,7 +44714,7 @@ components:
               nullable: true
               items:
                 type: string
-              description: "An email of ours: its Cc, as named until it goes and as it went after (never an address the mail went to already); [] = none. Null on inbound rows and on rows sent before the field."
+              description: "An email of ours: its Cc, as named until it goes and as it went after (never an address the mail went to already); [] = none. The send door names an AI SDR mail's. Null on inbound rows and on rows sent before the field."
             bcc:
               type: array
               nullable: true
@@ -52833,7 +52833,7 @@ components:
             author_participant_sid:
               type: string
               nullable: true
-              description: On a group thread, the participant (ub_pt_...) who wrote an inbound row (2026-09-24); null on a one-to-one thread (the primary counterpart wrote it) and on every outbound row (the sender profile did). Read the thread's participants include to name them.
+              description: "The participant (ub_pt_...) who wrote an inbound row: a group's member, or a one-to-one email's writer, the lead's own row or a person in copy's. Null on outbound rows; null on a one-to-one thread reads as the lead's. The participants include names them."
             reactions:
               type: array
               nullable: true
@@ -53007,7 +53007,7 @@ components:
               nullable: true
               items:
                 type: string
-              description: "An email of ours: its Cc, as named until it goes and as it went after (never an address the mail went to already); [] = none. Null on inbound rows and on rows sent before the field."
+              description: "An email of ours: its Cc, as named until it goes and as it went after (never an address the mail went to already); [] = none. The send door names an AI SDR mail's. Null on inbound rows and on rows sent before the field."
             bcc:
               type: array
               nullable: true

@@ -142,7 +142,7 @@ Workflows, Unibox, the AI SDR and teammates send as a sender profile:
 A plan holds any number of sender profiles: creating one never takes a place. It sets two numbers for the whole workspace, and connecting a channel is what takes a place:
 
 - **LinkedIn sender profiles:** how many LinkedIn accounts can be connected at once. Each sender profile with a LinkedIn account takes one.
-- **Email inboxes:** how many mailboxes can be connected at once, across all sender profiles. Each email package of the plan is one dedicated email server for the workspace, and a new mailbox lands on a server that is ready and has an inbox free, so a workspace with no email package (the trial, the Free plan) connects no mailbox: [Connect a mailbox](/kb/sender-profiles/connect-a-mailbox#where-does-a-new-mailbox-land).
+- **Email inboxes:** how many mailboxes can be connected at once, across all sender profiles. Each email package of the plan is one dedicated email server for the workspace, and a new mailbox lands on a server that is ready and has an inbox free, so a workspace with no email package (the trial, a workspace with no subscription) connects no mailbox: [Connect a mailbox](/kb/sender-profiles/connect-a-mailbox#where-does-a-new-mailbox-land).
 
 A new connect beyond them is refused with `402` and the reason `linkedin_sender_profiles_full` (**All 10 LinkedIn sender profiles of this workspace's plan are in use. Detach a LinkedIn account you no longer need, or add LinkedIn sender profiles in Settings, Billing.**) or `email_inboxes_full` (**All 100 inboxes of this workspace's plan are in use. Detach a mailbox you no longer need, or add inboxes in Settings, Billing.**), with the plan's own numbers. In **Add mailbox**, the email refusal reads **Every inbox your plan holds is in use. Add inboxes, or detach a mailbox you no longer need.**
 
@@ -152,7 +152,7 @@ No. A LinkedIn account or mailbox that was connected through GetSales is removed
 
 ## What happens to sender profiles when a trial ends without a plan?
 
-When a trial ends without a paid plan, the workspace moves to [the Free plan](/kb/workspace/plans-credits-and-billing#what-is-the-free-plan), which holds no LinkedIn sender profiles and no inboxes. Its sender profiles stay, and nothing goes out from them: a workflow's LinkedIn steps fail as they come due (`subscription_required`), and so do its email steps (`sender_profile_has_no_mailbox`). A failed step stops that person's journey and does not wait for a plan: it goes out only when you **Retry** it once a plan covers the accounts. A LinkedIn connect is refused with **This workspace's plan has no LinkedIn sender profiles. Pick a plan in Settings, Billing.**, **Add mailbox** connects no mailbox, and tables and workflows keep running. The same happens when a paid plan ends. Plans, the trial and prices: [Plans, credits and billing](/kb/workspace/plans-credits-and-billing).
+When a trial ends without a paid plan, the workspace is frozen ([a workspace with no subscription](/kb/workspace/plans-credits-and-billing#what-happens-to-a-workspace-with-no-subscription)): it holds no LinkedIn sender profiles and no inboxes, its sender profiles stay, and nothing goes out from them or connects to them until it has a subscription. Its data can be read and exported for two months, then it is deleted. The same happens when a paid plan ends. Plans, the trial and prices: [Plans, credits and billing](/kb/workspace/plans-credits-and-billing).
 
 ## What happens when you detach a channel or delete a sender profile?
 

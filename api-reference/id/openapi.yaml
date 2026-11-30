@@ -527,7 +527,7 @@ paths:
       operationId: quote_billing_subscription_order
       summary: Quote a billing order
       description: |-
-        Price an order before buying: the data subscription (the plan, one a bill, by tier), LinkedIn accounts, inbox packages, AI SDR licenses (one workspace's AI SDR each), vendor credits (one-time dollars, bought only by a checkout in the app) and data credits, in USD, EUR or GBP, monthly or 12 + 2 months. Answers the server's figures in minor units: each line, the month, what is due now, the level, the entitlements and the three tiers priced. No side effects; the order is then bought in the app.
+        Price an order before buying: the data subscription every plan holds (Startup, Sales team or Agency, one a bill), LinkedIn accounts, inbox packages, the AI SDR line (Startup's alone: Sales team and Agency include it) and Premium data & AI credits (one-time, bought only in the app), in USD, EUR or GBP, monthly or 12 + 2 months; data credits are retired. Answers the server's figures in minor units: each line, what is due now, the level, the entitlements, the three tiers priced. No side effects.
 
         Contract:
         - MCP tool `quote_billing_subscription_order`, registry package `mcp.id/billing_subscriptions`, mount `workspace.billing`.
@@ -569,7 +569,7 @@ paths:
       operationId: search_billing_subscriptions
       summary: Search billing subscriptions
       description: |-
-        The caller's subscriptions, the orders they bought. status for dunning or canceled ones, paddle_subscription_id.is_null true for the trial sentinel, current_period_ends_at for expiry windows. include lines, entitlements (the data subscription and AI SDR licenses held now), card (a trial's card, what it holds, the offers), management, price, product, latest_transactions; team is null. The split across workspaces is search_subscription_allocations. page_size 0 returns the counts only.
+        The caller's subscriptions, the orders they bought. status for dunning or canceled ones, paddle_subscription_id.is_null true for the trial sentinel, current_period_ends_at for expiry windows. include lines, entitlements (the data subscription now, how many workspaces hold the AI SDR), card (a trial's card, what it holds, the offers), management, price, product, latest_transactions; team is null. The split across workspaces is search_subscription_allocations. page_size 0 returns the counts only.
 
         Contract:
         - MCP tool `search_billing_subscriptions`, registry package `mcp.id/billing_subscriptions`, mount `workspace.billing`.
@@ -667,9 +667,9 @@ paths:
   /api/billing-subscriptions/{sid}/change:
     post:
       operationId: change_billing_subscription
-      summary: "Change the plan: data subscription, LinkedIn, inboxes, AI SDR, credits"
+      summary: "Change the plan: data subscription, LinkedIn, inboxes, AI SDR, data line"
       description: |-
-        Change the plan's data subscription (one a bill), LinkedIn accounts (sender profiles), inbox packages, AI SDR licenses (one workspace's AI SDR each) or credits a month; each part is the whole new value, an omitted part stays. Never vendor credits (422 vendor_credits_by_checkout: a checkout in the app buys them). One email package per workspace (a second: 409 email_single_package_only); its size changes only in a direction the email_resize_directions include lists (409 email_resize_closed), only if the mailboxes fit (409 email_package_does_not_fit, context.over: detach that many; 503 email_mailboxes_unknown: retry), and a package taken off until its period ends returns at its own size first (409 email_package_size_fixed). DANGEROUS: up to three Paddle calls (free decreases and restorations, the credits top-up, then the prorated part with any change of size); a refused card stops only the last (409 payment_declined). The first call, without commit_token, previews: nothing charged; preview_result names the steps, what is due now, the next payment and the pool after; say the money, then send the commit_token on the person's word. Removing every line is a cancel (409 use_cancel); a pool below its shares is 409 allocated_exceeds_pool (lower the shares first); an invoiced subscription is not re-priced here. The renewal date never moves. Who may: the buyer, or can_manage_billing in the workspace it feeds (a partner's pool: its buyer alone, else 403 not_subscription_owner).
+        Change the plan: data subscription, LinkedIn accounts (sender profiles), inbox packages, the AI SDR line, a running data line; each part its whole new value, an omitted one stays. DANGEROUS: up to two Paddle calls (free decreases and restorations, then the prorated part, which a refused card stops: 409 payment_declined). The first call, without commit_token, previews (nothing charged): preview_result names the steps, the charge now, the next payment, the pool after; say the money, then send commit_token on the person's word. Refused before Paddle: data_subscription null or no line left, 409 use_cancel; a plan with none changing without one, 422 data_subscription_required; a tier serving fewer workspaces than draw on it, 409 workspaces_limit (context.upgrade_to); a data raise, 422 data_credits_retired; ai_sdr, 422 ai_sdr_one_on_startup or ai_sdr_included_in_plan; Premium data & AI credits, 422 vendor_credits_by_checkout; a second email package, 409 email_single_package_only; a size change not in email_resize_directions, 409 email_resize_closed; mailboxes over the size, 409 email_package_does_not_fit (context.over: detach that many; 503 email_mailboxes_unknown: retry); a package leaving at its period's end resized, 409 email_package_size_fixed; a pool below its shares, 409 allocated_exceeds_pool. Never on an invoiced plan; the renewal date never moves. Who may: the buyer, or can_manage_billing where it feeds (a partner's pool: its buyer alone, else 403 not_subscription_owner).
 
         Contract:
         - MCP tool `change_billing_subscription`, registry package `mcp.id/billing_subscriptions`, mount `workspace.billing`.
@@ -1803,7 +1803,7 @@ paths:
       operationId: create_subscription_allocation
       summary: Create subscription allocation
       description: |-
-        Hand a workspace a share of a subscription's pool: the workspace turns active with these quantities as its limits, the credits due so far this period are issued, and a lapsed trial share is superseded. The caller must be the buyer (403 not_subscription_owner) and a partner account (403 partner_only; a standard account's one share follows its plan on its own); the workspace must be the buyer's own or a client workspace of a brand the buyer's team owns (403 team_not_reachable). For every key the shares may not exceed the pool (409 pool_exceeded with key, pool, allocated_elsewhere, requested). ai_sdr 1 hands the workspace one of the bill's AI SDR licenses so its agents run (a partner's paid pool places none by itself), and is 409 pool_exceeded with key ai_sdr when every license is out. A workspace already on a live share is 409 team_already_allocated; a canceled subscription takes no share. Quantities omitted are 0.
+        Hand a workspace a share of a subscription's pool: the workspace turns active with these quantities as its limits, the credits due so far this period are issued, and a lapsed trial share is superseded. The caller must be the buyer (403 not_subscription_owner) and a partner account (403 partner_only; a standard account's one share follows its plan on its own); the workspace must be the buyer's own or a client workspace of a brand the buyer's team owns (403 team_not_reachable). A plan's tier serves 1 workspace (Startup), 10 (Sales team) or any (Agency): one share more is 409 workspaces_limit (context: tier, workspaces, live_workspaces and upgrade_to, the tier that serves them all, which change_billing_subscription moves the plan to). For every key the shares may not exceed the pool (409 pool_exceeded with key, pool, allocated_elsewhere, requested). The AI SDR follows the plan, never the share: no ai_sdr here (the REST body's is 422 ai_sdr_follows_the_plan), include ai_sdr reads it. A workspace already on a live share is 409 team_already_allocated; a canceled subscription takes no share. Quantities omitted are 0.
 
         Contract:
         - MCP tool `create_subscription_allocation`, registry package `mcp.id/subscription_allocations`, mount `workspace.billing`.
@@ -1845,7 +1845,7 @@ paths:
       operationId: search_subscription_allocations
       summary: Search subscription allocations
       description: |-
-        How a subscription's pool is split across workspaces, or what one workspace draws from: subscription_sid.eq for the split of one pool, team_sid.eq for a workspace's share (its capacity: sender profiles, credits per period, the White label). Scope: the pools the caller bought, plus the current workspace's own share. include team for the workspace with its status, ai_sdr for the AI SDR license each share holds (1 or 0). Oldest share first by default. page_size 0 returns the count only.
+        How a subscription's pool is split across workspaces, or what one workspace draws from: subscription_sid.eq for the split of one pool, team_sid.eq for a workspace's share (its capacity: sender profiles, credits per period, the White label). Scope: the pools the caller bought, plus the current workspace's own share. include team for the workspace with its status, ai_sdr for the AI SDR each share holds by its plan (1 or 0). Oldest share first by default. page_size 0 returns the count only.
 
         Contract:
         - MCP tool `search_subscription_allocations`, registry package `mcp.id/subscription_allocations`, mount `workspace.billing`.
@@ -1947,7 +1947,7 @@ paths:
       operationId: update_subscription_allocation
       summary: Update subscription allocation
       description: |-
-        Change a workspace's share: any of the four quantities, or ai_sdr (1 hands it one of the bill's AI SDR licenses, 0 takes it back; updated_fields names it). The workspace's limits follow at once; a raised credits_per_month issues the difference into the current month's grant, a lowered one claws nothing back. Buyer and partner only; the pool guard applies (409 pool_exceeded, key ai_sdr when every license is out). At least one field, else 422 nothing_to_update.
+        Change a workspace's share: any of the four quantities. The workspace's limits follow at once; a raised credits_per_month issues the difference into the current month's grant, a lowered one claws nothing back. Buyer and partner only; the pool guard applies (409 pool_exceeded). No ai_sdr: the AI SDR follows the plan (the REST body's is 422 ai_sdr_follows_the_plan). At least one field, else 422 nothing_to_update.
 
         Contract:
         - MCP tool `update_subscription_allocation`, registry package `mcp.id/subscription_allocations`, mount `workspace.billing`.
@@ -1999,7 +1999,7 @@ paths:
       operationId: delete_subscription_allocation
       summary: Delete subscription allocation
       description: |-
-        Take a workspace's share back (soft-delete): the workspace turns suspended with zero limits, its automation is held and its data retention clock arms; the pool is free for another workspace. DESTRUCTIVE for the workspace, reversible by a new share. Buyer and partner only. Idempotent.
+        Take a workspace's share back (soft-delete): the workspace turns suspended with zero limits, its automation is held and its data retention clock arms (erased in 60 days); the pool is free for another workspace. DESTRUCTIVE for the workspace, reversible by a new share. Buyer and partner only. Idempotent.
 
         Contract:
         - MCP tool `delete_subscription_allocation`, registry package `mcp.id/subscription_allocations`, mount `workspace.billing`.
@@ -2046,7 +2046,7 @@ paths:
       operationId: create_team_member
       summary: Invite team member
       description: |-
-        Invite a person by email: status invited, a one-time code (a week), the invite email goes out. The grant is preset (operator: works the product, no admin; view_only: reads it), or permissions, the token list stored as sent, exactly one, inside the CALLER's own grant (403 insufficient_permission). account_sids narrows the member to some sender identities (null = all; beyond the caller's own slice, 403 account_not_allowed; [] is 422). A live member answers already_exists true.
+        Invite a person by email: status invited, a one-time code (a week), the invite email goes out. The grant is preset (operator: works the product, no admin; view_only: reads it), or permissions, the token list stored as sent, exactly one, inside the CALLER's own grant (403 insufficient_permission). The member reaches the whole workspace within those permissions. A live member answers already_exists true.
 
         Contract:
         - MCP tool `create_team_member`, registry package `mcp.id/team_members`, mount `workspace.team`.
@@ -2130,7 +2130,7 @@ paths:
       operationId: update_team_member
       summary: Update team member
       description: |-
-        Re-scope a member: replace permissions and/or account_sids (each in full). A narrowing revokes the member's live sessions in this workspace (the peers follow in five minutes; they sign in again); a widening waits for their next refresh. Inside the caller's own grant (403 insufficient_permission / account_not_allowed). The owner's row patches like any other (ownership moves by the owner's own transfer in the app). Empty body: 422 nothing_to_update; a value-identical patch is accepted.
+        Re-scope a member: replace permissions in full. A narrowing revokes the member's live sessions in this workspace (the peers follow in five minutes; they sign in again); a widening waits for their next refresh. Inside the caller's own grant (403 insufficient_permission). The owner's row patches like any other (ownership moves by the owner's own transfer in the app). Empty body: 422 nothing_to_update; a value-identical patch is accepted.
 
         Contract:
         - MCP tool `update_team_member`, registry package `mcp.id/team_members`, mount `workspace.team`.
@@ -2354,7 +2354,7 @@ paths:
       operationId: search_teams
       summary: Search teams
       description: |-
-        The caller's workspaces: the ones they own plus their active memberships. status.eq suspended finds the workspaces with no live share, subscription_sid.is_null the ones nothing pays for, q matches the name. include owner / members_counts / entitlements (its data subscription and AI SDR license now). page_size 0 returns the counts only. The capacity a workspace holds is its allocation (search_subscription_allocations on /mcp/workspace/billing); limits here is its snapshot.
+        The caller's workspaces: the ones they own plus their active memberships. status.eq suspended: those held still (no live share, or a plan ended, paused or unpaid), subscription_sid.is_null the ones nothing pays for, q matches the name. include owner / members_counts / entitlements (its data subscription and AI SDR now). page_size 0 returns the counts only. The capacity a workspace holds is its allocation (search_subscription_allocations on /mcp/workspace/billing); limits here is its snapshot.
 
         Contract:
         - MCP tool `search_teams`, registry package `mcp.id/teams`, mount `workspace.team`.
@@ -2396,7 +2396,7 @@ paths:
       operationId: get_team
       summary: Get team
       description: |-
-        One workspace by sid, visible to its owner and active members, with optional includes (owner, members_counts, entitlements: its data subscription and AI SDR license now).
+        One workspace by sid, visible to its owner and active members, with optional includes (owner, members_counts, entitlements: its data subscription and AI SDR now).
 
         Contract:
         - MCP tool `get_team`, registry package `mcp.id/teams`, mount `workspace.team`.
@@ -2677,7 +2677,7 @@ paths:
       operationId: create_whitelabel
       summary: Create whitelabel
       description: |-
-        Register a brand on a custom domain, born pending_domain: nothing serves until activate_whitelabel has made the brand's own endpoint at the cloud edge (ssl_certificate.cname_target), the reseller has created the record <domain> CNAME <cname_target> (DNS only, not proxied) and the edge serves the host with its certificate. Needs the White label entitlement on the workspace's share (403 whitelabel_not_enabled). domain is a bare lowercase FQDN, unique across the platform (409 domain_already_taken, or 409 domain_held_by_deleted_whitelabel while a deleted brand still holds it: support releases it). The artwork is given as https URLs (the files are uploaded in the app), the palette as #rrggbb per slot, config as the reseller's own terms and privacy links for the brand host's sign-in and sign-up pages and its Google Tag Manager container (gtm_container_id), which the brand's host loads with custom code refused. email_from_name and email_reply_to sign the clients' mail at once, email_from_address only after verify_whitelabel_email_domain proves its domain. The setup chain: create, activate, read cname_target from get_whitelabel with include ssl_certificate and hand the reseller the record, then poll the same read until active.
+        Register a brand on a custom domain, born pending_domain: nothing serves until activate_whitelabel has made the brand's own endpoint at the cloud edge (ssl_certificate.cname_target), the reseller has created the record <domain> CNAME <cname_target> (DNS only, not proxied) and the edge serves the host with its certificate. Needs the White label entitlement on the workspace's share, which the Agency tier brings (403 whitelabel_not_enabled). domain is a bare lowercase FQDN, unique across the platform (409 domain_already_taken, or 409 domain_held_by_deleted_whitelabel while a deleted brand still holds it: support releases it). The artwork is given as https URLs (the files are uploaded in the app), the palette as #rrggbb per slot, config as the reseller's own terms and privacy links for the brand host's sign-in and sign-up pages and its Google Tag Manager container (gtm_container_id), which the brand's host loads with custom code refused. email_from_name and email_reply_to sign the clients' mail at once, email_from_address only after verify_whitelabel_email_domain proves its domain. The setup chain: create, activate, read cname_target from get_whitelabel with include ssl_certificate and hand the reseller the record, then poll the same read until active.
 
         Contract:
         - MCP tool `create_whitelabel`, registry package `mcp.id/whitelabels`, mount `workspace.whitelabel`.
@@ -3396,10 +3396,10 @@ components:
                 - startup
                 - sales_team
                 - agency
-              description: "The tier to move to: startup, sales_team or agency, the smallest first."
+              description: "The tier to move to: startup (1 workspace), sales_team (10) or agency (any); one serving fewer than draw on the plan is 409 workspaces_limit, context.upgrade_to the tier that serves them."
           required:
             - tier
-          description: "The data subscription's target, the plan (one a bill): a bigger tier prorated now, a smaller one from the next period; null takes it off from the next period. Omit to keep it."
+          description: "The data subscription's target (one a bill): a bigger tier prorated now, a smaller one from the next period; null is 409 use_cancel, a plan keeps one. A plan with none takes one with its first change (else 422 data_subscription_required). Omit to keep it."
         linkedin:
           type: object
           properties:
@@ -3447,11 +3447,11 @@ components:
             licenses:
               type: integer
               minimum: 0
-              maximum: 1000
-              description: "The new count of AI SDR licenses, 0 to 1,000: one for each workspace whose agents should run."
+              maximum: 1
+              description: "0 or 1 (more: 422 ai_sdr_one_on_startup). Added on a move down from Sales team or Agency it is free to the period's end; a move up into them drops a running line by itself."
           required:
             - licenses
-          description: "The AI SDR line's target: licenses added are prorated now, removed ones leave at the period's end. Omit to keep it."
+          description: "The AI SDR line's target, Startup's alone ($99 a month): added prorated now, removed at the period's end. Sales team and Agency include the AI SDR: a line there is 422 ai_sdr_included_in_plan. Omit to keep it."
         data:
           type: object
           properties:
@@ -3459,10 +3459,10 @@ components:
               type: integer
               minimum: 0
               maximum: 1000000
-              description: "The new credits a month: 0, or from 1,000."
+              description: "The new credits a month: 0, or from 1,000, never above the running line or the paid term."
           required:
             - credits
-          description: "The data line's target: credits raised now against a top-up (free back up to the paid term), lowered from the next period; a change while a top-up is unpaid is 409 change_pending. Omit to keep it."
+          description: "A running data line's target: lowered from the next period (0 included), or back up to what the period was paid for, free; above that is 422 data_credits_retired (Premium data & AI credits replace the line). Omit to keep it."
     ChangeBillingSubscriptionResponse:
       type: object
       properties:
@@ -3701,7 +3701,7 @@ components:
                   charge_minor:
                     type: integer
                     nullable: true
-                    description: 0 on a free or next_period step; the exact top-up of a data raise; in the preview Paddle's figure on the one prorated step; null on each prorated step when several share it and on every prorated step of a change made.
+                    description: 0 on a free or next_period step; in the preview Paddle's figure on the one prorated step; null on each prorated step when several share it and on every prorated step of a change made.
                   charge_exact:
                     type: boolean
                     description: false = prorated by Paddle (Paddle's proration preview).
@@ -3716,7 +3716,7 @@ components:
                       - type: number
                       - type: string
                       - {}
-                    description: "After the step: a count (package counts on an email step), or a tier (null = no data subscription)."
+                    description: "After the step: a count (package counts on an email step), or a tier."
                   size:
                     type: string
                     description: An email step's package size (100 | 500 | 2000 | 10000); on a resize step, the size it takes.
@@ -3726,12 +3726,6 @@ components:
                   to_size:
                     type: string
                     description: "A resize step: the package's size after the change."
-                  credits_now:
-                    type: integer
-                    description: "A paid data raise: the credits granted now."
-                  remaining_grants:
-                    type: integer
-                    description: "A paid data raise: the grants left in the period, the current one included."
                 required:
                   - line
                   - kind
@@ -3747,7 +3741,7 @@ components:
               description: The preview's one Paddle figure for every prorated step, carried on a step only when one step is prorated; null when nothing is prorated. Absent from the answer of a change that was made.
             due_now_minor:
               type: integer
-              description: "What the card is charged now, before tax: in a preview the exact charges plus Paddle's prorated figure; in the answer of a change that was made, the exact part alone."
+              description: "What the card is charged now, before tax: in a preview Paddle's prorated figure (0 when nothing is prorated); 0 in the answer of a change that was made, whose prorated part Paddle bills itself."
             next_payment:
               type: object
               additionalProperties: {}
@@ -3756,7 +3750,7 @@ components:
               type: object
               additionalProperties:
                 type: number
-              description: "The pool after the change: linkedin_sender_profiles, email_inboxes, credits_per_month, whitelabel."
+              description: "The pool after the change: linkedin_sender_profiles, email_inboxes, credits_per_month, whitelabel (1 with the Agency tier, as quote_after.capacity says)."
             quote_after:
               type: object
               properties:
@@ -3774,7 +3768,7 @@ components:
                   items:
                     type: object
                     additionalProperties: {}
-                  description: "One per line ordered: line (data_subscription | linkedin | email | ai_sdr | data | vendor_credits), its tier and limits, accounts, packages, licenses, credits or usd, rate_minor, monthly_minor and invoice_minor (the amount a billing period)."
+                  description: "One per line ordered: line (data_subscription | linkedin | email | ai_sdr | vendor_credits; data only as a running plan's, in a change's quote_after), its tier and limits, accounts, packages, licenses, credits or usd, rate_minor, monthly_minor and invoice_minor."
                 monthly_minor:
                   type: integer
                   description: The recurring lines a month, before 12 + 2.
@@ -3783,13 +3777,13 @@ components:
                   description: "The recurring invoice: the monthly sum, times 12 on annual."
                 one_time_minor:
                   type: integer
-                  description: "The one-time lines, paid once: one-time data credits and vendor credits."
+                  description: "The one-time line, paid once: Premium data & AI credits (vendor_credits)."
                 due_now_minor:
                   type: integer
-                  description: "The first payment before tax and coupons: the recurring invoice plus the one-time lines."
+                  description: "The first payment before tax and coupons: the recurring invoice plus the one-time line."
                 has_recurring:
                   type: boolean
-                  description: false = nothing renews (one-time data credits or vendor credits alone), which makes no subscription.
+                  description: false = nothing renews (Premium data & AI credits alone), which makes no subscription.
                 service_months:
                   type: integer
                   nullable: true
@@ -3805,7 +3799,7 @@ components:
                   type: object
                   additionalProperties:
                     type: number
-                  description: "What the order grants a workspace: linkedin_sender_profiles, email_inboxes, credits_per_month, whitelabel."
+                  description: "What the order grants a workspace: linkedin_sender_profiles, email_inboxes, credits_per_month, whitelabel (1 with the Agency tier alone; with no tier 0 on a new order, the Business level's rule on a plan sold before the tiers)."
                 entitlements:
                   type: object
                   properties:
@@ -3815,15 +3809,19 @@ components:
                       description: The tier the order holds (startup | sales_team | agency); null for none.
                     ai_sdr_licenses:
                       type: integer
-                      description: The AI SDR licenses the order holds, one workspace's AI SDR each.
+                      description: The AI SDR line's licenses, 0 or 1 (Startup's); 0 where the tier includes the AI SDR.
+                    ai_sdr_included:
+                      type: boolean
+                      description: true = the tier includes the AI SDR in every workspace (Sales team, Agency); false on Startup and with no tier.
                   required:
                     - data_subscription
                     - ai_sdr_licenses
-                  description: "What the order entitles to beside capacity: the data subscription and the AI SDR licenses."
+                    - ai_sdr_included
+                  description: "What the order entitles to beside capacity: the data subscription and the AI SDR."
                 service:
                   type: object
                   additionalProperties: {}
-                  description: level (free | paid | business | enterprise), next_level, next_threshold_minor and gap_minor a month to it; White label is part of Business.
+                  description: level (free | paid | business | enterprise), next_level, next_threshold_minor and gap_minor a month to it.
                 linkedin_next_tier:
                   type: object
                   nullable: true
@@ -3870,10 +3868,19 @@ components:
                           - rows_per_table
                           - workspaces
                         description: The tier's day.
+                      ai_sdr_included:
+                        type: boolean
+                        description: true = the tier includes the AI SDR in every workspace it serves (Sales team, Agency).
+                      ai_sdr_monthly_minor:
+                        type: integer
+                        nullable: true
+                        description: The AI SDR line's month beside the tier where it is sold (Startup), in the order's currency; null where the tier includes the AI SDR.
                     required:
                       - tier
                       - monthly_minor
                       - limits
+                      - ai_sdr_included
+                      - ai_sdr_monthly_minor
                   description: "The three tiers, the smallest first, priced in the order's currency whatever the order holds: what a data subscription is chosen from."
               required:
                 - currency
@@ -4045,18 +4052,6 @@ components:
               - "*"
             description: A permission token of the gs catalog (can_view_teams, can_manage_webhooks, ...); * only from an unrestricted issuer. The product objects carry their own families since 2026-11-02.
           description: The explicit token list the key gets; inside the issuer's own grant.
-        account_sids:
-          type: array
-          nullable: true
-          items:
-            type: string
-            minLength: 18
-            maxLength: 18
-            pattern: ^(ub_sp|pt_tb)_
-            description: "A sender profile sid (ub_sp_...) or a playtable sid (pt_tb_...): one object of the key's slice. The kind's nil sid (ub_sp_000000000000, pt_tb_000000000000) is none of that kind, never beside a real entry of it."
-          minItems: 1
-          maxItems: 100
-          description: The sender profiles (ub_sp_...) and playtables (pt_tb_...) the key may act on, inside the issuer's own slice; a kind named nowhere reads the issuer's; a kind's nil sid is none of it, within any ceiling; omitted or null = the issuer's whole slice.
         expires_at:
           type: string
           nullable: true
@@ -4103,7 +4098,7 @@ components:
               nullable: true
               items:
                 type: string
-              description: "The key's slice: sender profiles (ub_sp_...) and playtables (pt_tb_...), clamped to its issuer's per kind (a kind with nothing in common reads the kind's nil sid: none of it); null = the issuer's own slice."
+              description: "Always null: GetSales does not narrow a key to particular sender profiles or playtables (the field belongs to the contract shared with gtm-api.com)."
             status:
               type: string
               enum:
@@ -4491,12 +4486,7 @@ components:
           type: integer
           minimum: 0
           maximum: 1
-          description: 1 to let the workspace register brands; default 0.
-        ai_sdr:
-          type: integer
-          minimum: 0
-          maximum: 1
-          description: "1 to hand the workspace one of the bill's AI SDR licenses, its AI SDR; default 0. Within the bill's licenses, else 409 pool_exceeded with key ai_sdr. A trial places its license by itself: 409 ai_sdr_placed_automatically."
+          description: 1 to let the workspace register brands, within the pool (white label comes with the Agency tier); default 0.
       required:
         - subscription_sid
         - team_sid
@@ -4747,18 +4737,6 @@ components:
               - "*"
             description: A permission token of the gs catalog (can_view_billing, can_manage_webhooks, ...); * is the owner's wildcard.
           description: The tokens the member gets instead of a preset, stored as sent; may be empty. Each must be held by the caller.
-        account_sids:
-          type: array
-          nullable: true
-          items:
-            type: string
-            minLength: 18
-            maxLength: 18
-            pattern: ^(ub_sp|pt_tb)_
-            description: "A sender profile sid (ub_sp_...) or a playtable sid (pt_tb_...): one object of the member's slice. The kind's nil sid (ub_sp_000000000000, pt_tb_000000000000) is none of that kind, never beside a real entry of it."
-          minItems: 1
-          maxItems: 100
-          description: The sender profiles (ub_sp_...) and playtables (pt_tb_...) the member may see; a kind named nowhere stays open; a kind's nil sid is none of it; null or omitted = every one. An empty list is refused (422).
       required:
         - email
     CreateTeamMemberResponse:
@@ -4805,7 +4783,7 @@ components:
               nullable: true
               items:
                 type: string
-              description: The sender profiles (ub_sp_...) and playtables (pt_tb_...) the member may see and use, each kind an axis of its own (a kind the list names nowhere is open); null = every one of the workspace.
+              description: "Always null: GetSales does not narrow a member to particular sender profiles or playtables (the field belongs to the contract shared with gtm-api.com)."
             created_by:
               type: object
               properties:
@@ -4965,7 +4943,7 @@ components:
               enum:
                 - active
                 - suspended
-              description: active while its allocation draws from a live subscription; suspended otherwise (settings and billing stay reachable).
+              description: "active while its allocation draws from a live subscription; suspended otherwise (no share, or an ended, paused or unpaid plan): people sign in, read and export, nothing runs and its API keys answer 402."
             plan:
               type: string
               nullable: true
@@ -4974,7 +4952,7 @@ components:
                 - free
                 - paid
                 - partner
-              description: none | free (the trial) | paid | partner (a reseller's share).
+              description: none (no share, or one on an ended plan) | free (the running trial) | paid (a plan, or a comp) | partner (a reseller's share).
             limits:
               type: object
               properties:
@@ -5086,11 +5064,11 @@ components:
             data_deletion_at:
               type: string
               nullable: true
-              description: When a workspace that lost its coverage is erased (8 weeks after the loss); null while covered.
+              description: "When a frozen workspace is erased: 60 days after it lost its share or its plan ended; null while covered."
             deletion_warned_at:
               type: string
               nullable: true
-              description: When the owner was warned two weeks ahead of data_deletion_at; null when not yet.
+              description: When the owner was told data_deletion_at (the mail of the freeze, or the scheduled notice of a lost share); null when not yet. The final notice goes a week before.
             deleted_at:
               type: string
               nullable: true
@@ -5915,7 +5893,7 @@ components:
               nullable: true
               items:
                 type: string
-              description: "The key's slice: sender profiles (ub_sp_...) and playtables (pt_tb_...), clamped to its issuer's per kind (a kind with nothing in common reads the kind's nil sid: none of it); null = the issuer's own slice."
+              description: "Always null: GetSales does not narrow a key to particular sender profiles or playtables (the field belongs to the contract shared with gtm-api.com)."
             status:
               type: string
               enum:
@@ -6633,7 +6611,7 @@ components:
                   properties:
                     vendor_credits_usd:
                       type: number
-                      description: Vendor credits in US dollars.
+                      description: Premium data & AI credits (vendor_credits) in US dollars.
                     lifetime_enrichments:
                       type: integer
                       description: Enrichments for the whole trial.
@@ -6649,7 +6627,7 @@ components:
                       properties:
                         vendor_credits_usd:
                           type: number
-                          description: Vendor credits in US dollars.
+                          description: Premium data & AI credits (vendor_credits) in US dollars.
                         lifetime_enrichments:
                           type: integer
                           description: Enrichments for the whole trial.
@@ -6662,7 +6640,7 @@ components:
                       properties:
                         vendor_credits_usd:
                           type: number
-                          description: Vendor credits in US dollars.
+                          description: Premium data & AI credits (vendor_credits) in US dollars.
                         lifetime_enrichments:
                           type: integer
                           description: Enrichments for the whole trial.
@@ -6739,18 +6717,22 @@ components:
                         - rows_per_table
                         - workspaces
                       description: The tier's day.
+                    ai_sdr_included:
+                      type: boolean
+                      description: true = the tier includes the AI SDR in every workspace (Sales team, Agency); false on Startup and the trial's tier.
                   required:
                     - tier
                     - source
                     - limits
+                    - ai_sdr_included
                   description: The data subscription the bill holds now; null when it grants nothing (paused, canceled, past its grace).
                 ai_sdr_licenses:
                   type: integer
-                  description: The AI SDR licenses the bill holds now, the paid term counted; 0 when it grants nothing.
+                  description: How many of the bill's live workspaces hold the AI SDR now, as its plan places it (every one on Sales team and Agency, the line's one on Startup, the trial's one); 0 when it grants nothing.
               required:
                 - data_subscription
                 - ai_sdr_licenses
-              description: What the bill holds now, read by the data allowance's and the license placement's own rules.
+              description: What the bill holds now, read by the data allowance's rule and the AI SDR the plan placed.
             email_server_after_end:
               type: string
               nullable: true
@@ -9200,7 +9182,7 @@ components:
               description: The workspace row (TeamDomain) with the derived status and limits.
             ai_sdr:
               type: integer
-              description: "The AI SDR license the share holds: 1, the workspace's agents run; 0, they stand still."
+              description: "The AI SDR the share holds, placed by its plan (every workspace of Sales team and Agency, the line's one on Startup, the trial's one): 1, its agents run; 0, they stand still."
         includes:
           type: array
           items:
@@ -9274,7 +9256,7 @@ components:
               enum:
                 - active
                 - suspended
-              description: active while its allocation draws from a live subscription; suspended otherwise (settings and billing stay reachable).
+              description: "active while its allocation draws from a live subscription; suspended otherwise (no share, or an ended, paused or unpaid plan): people sign in, read and export, nothing runs and its API keys answer 402."
             plan:
               type: string
               nullable: true
@@ -9283,7 +9265,7 @@ components:
                 - free
                 - paid
                 - partner
-              description: none | free (the trial) | paid | partner (a reseller's share).
+              description: none (no share, or one on an ended plan) | free (the running trial) | paid (a plan, or a comp) | partner (a reseller's share).
             limits:
               type: object
               properties:
@@ -9395,11 +9377,11 @@ components:
             data_deletion_at:
               type: string
               nullable: true
-              description: When a workspace that lost its coverage is erased (8 weeks after the loss); null while covered.
+              description: "When a frozen workspace is erased: 60 days after it lost its share or its plan ended; null while covered."
             deletion_warned_at:
               type: string
               nullable: true
-              description: When the owner was warned two weeks ahead of data_deletion_at; null when not yet.
+              description: When the owner was told data_deletion_at (the mail of the freeze, or the scheduled notice of a lost share); null when not yet. The final notice goes a week before.
             deleted_at:
               type: string
               nullable: true
@@ -9431,7 +9413,7 @@ components:
                   description: "startup | sales_team | agency | trial | none: the data subscription the workspace draws on, as the data allowance names it."
                 ai_sdr:
                   type: integer
-                  description: 1 = the workspace holds an AI SDR license and its agents run; 0 = its agents stand still (replies are still labelled).
+                  description: 1 = the workspace holds the AI SDR and its agents run (every workspace of Sales team and Agency, Startup's with its AI SDR line, the trial's); 0 = its agents stand still (replies are still labelled).
               required:
                 - data_subscription
                 - ai_sdr
@@ -10624,10 +10606,10 @@ components:
                 - startup
                 - sales_team
                 - agency
-              description: startup, sales_team or agency, the smallest first.
+              description: startup ($29 a month, 1 workspace), sales_team ($199, 10 workspaces, the AI SDR included) or agency ($499, any number, the AI SDR and white label included).
           required:
             - tier
-          description: "The data subscription, the plan: one a bill, its tier sets the day's enrichments, searches and results (data_subscription_tiers prices all three). Omit for none."
+          description: "The data subscription, the plan: one a bill, every plan holds one (a checkout without it: 422 data_subscription_required). The tier sets the day, the workspaces, the AI SDR and white label; data_subscription_tiers prices all three. Omit for a preview."
         data:
           type: object
           properties:
@@ -10635,16 +10617,16 @@ components:
               type: integer
               minimum: 0
               maximum: 1000000
-              description: "Credits: 0, or a whole number from 1,000."
+              description: "0 alone passes: any credits are 422 data_credits_retired."
             mode:
               type: string
               enum:
                 - recurring
                 - one_time
-              description: recurring (granted every month, the default) or one_time (paid once in the first transaction). Under a plan the credits live with it; see credit_expiry_days.
+              description: recurring or one_time; both retired with the data line.
           required:
             - credits
-          description: The data credits line; omit for none. Never beside vendor credits (422 vendor_credits_with_data_credits).
+          description: "Retired since 2026-11-29: data credits are no longer sold (422 data_credits_retired), and Premium data & AI credits (vendor_credits) replace them. Omit."
         linkedin:
           type: object
           properties:
@@ -10692,11 +10674,11 @@ components:
             licenses:
               type: integer
               minimum: 0
-              maximum: 1000
-              description: "AI SDR licenses, 0 to 1,000: one for each workspace whose agents should run."
+              maximum: 1
+              description: "0 or 1: the AI SDR of Startup's one workspace, whose agents stand still without it."
           required:
             - licenses
-          description: "The AI SDR line, monthly: a license is the AI SDR of one workspace, whose agents stand still without one. Omit for none."
+          description: "The AI SDR line, $99 a month, Startup's alone: one license for its one workspace (more: 422 ai_sdr_one_on_startup). Sales team and Agency include the AI SDR in every workspace (a line beside them: 422 ai_sdr_included_in_plan). Omit for none."
         vendor_credits:
           type: object
           properties:
@@ -10707,7 +10689,7 @@ components:
               description: "Whole US dollars: 0, or from 50 to 100,000. In EUR and GBP the order pays the localized figure and the balance takes the dollars."
           required:
             - usd
-          description: "Vendor credits: one-time dollars on the balance, bought only by a checkout in the app, beside a line that renews or for a workspace on a running plan (else 422 vendor_credits_without_subscription); no promo code covers them. Omit for none."
+          description: "Premium data & AI credits: one-time dollars on the balance, bought only by a checkout in the app, with a data subscription or for a workspace on a running plan (else 422 vendor_credits_without_subscription); no promo code covers them. Omit for none."
         promo_code:
           type: string
           nullable: true
@@ -10748,7 +10730,7 @@ components:
               items:
                 type: object
                 additionalProperties: {}
-              description: "One per line ordered: line (data_subscription | linkedin | email | ai_sdr | data | vendor_credits), its tier and limits, accounts, packages, licenses, credits or usd, rate_minor, monthly_minor and invoice_minor (the amount a billing period)."
+              description: "One per line ordered: line (data_subscription | linkedin | email | ai_sdr | vendor_credits; data only as a running plan's, in a change's quote_after), its tier and limits, accounts, packages, licenses, credits or usd, rate_minor, monthly_minor and invoice_minor."
             monthly_minor:
               type: integer
               description: The recurring lines a month, before 12 + 2.
@@ -10757,13 +10739,13 @@ components:
               description: "The recurring invoice: the monthly sum, times 12 on annual."
             one_time_minor:
               type: integer
-              description: "The one-time lines, paid once: one-time data credits and vendor credits."
+              description: "The one-time line, paid once: Premium data & AI credits (vendor_credits)."
             due_now_minor:
               type: integer
-              description: "The first payment before tax and coupons: the recurring invoice plus the one-time lines."
+              description: "The first payment before tax and coupons: the recurring invoice plus the one-time line."
             has_recurring:
               type: boolean
-              description: false = nothing renews (one-time data credits or vendor credits alone), which makes no subscription.
+              description: false = nothing renews (Premium data & AI credits alone), which makes no subscription.
             service_months:
               type: integer
               nullable: true
@@ -10779,7 +10761,7 @@ components:
               type: object
               additionalProperties:
                 type: number
-              description: "What the order grants a workspace: linkedin_sender_profiles, email_inboxes, credits_per_month, whitelabel."
+              description: "What the order grants a workspace: linkedin_sender_profiles, email_inboxes, credits_per_month, whitelabel (1 with the Agency tier alone; with no tier 0 on a new order, the Business level's rule on a plan sold before the tiers)."
             entitlements:
               type: object
               properties:
@@ -10789,15 +10771,19 @@ components:
                   description: The tier the order holds (startup | sales_team | agency); null for none.
                 ai_sdr_licenses:
                   type: integer
-                  description: The AI SDR licenses the order holds, one workspace's AI SDR each.
+                  description: The AI SDR line's licenses, 0 or 1 (Startup's); 0 where the tier includes the AI SDR.
+                ai_sdr_included:
+                  type: boolean
+                  description: true = the tier includes the AI SDR in every workspace (Sales team, Agency); false on Startup and with no tier.
               required:
                 - data_subscription
                 - ai_sdr_licenses
-              description: "What the order entitles to beside capacity: the data subscription and the AI SDR licenses."
+                - ai_sdr_included
+              description: "What the order entitles to beside capacity: the data subscription and the AI SDR."
             service:
               type: object
               additionalProperties: {}
-              description: level (free | paid | business | enterprise), next_level, next_threshold_minor and gap_minor a month to it; White label is part of Business.
+              description: level (free | paid | business | enterprise), next_level, next_threshold_minor and gap_minor a month to it.
             linkedin_next_tier:
               type: object
               nullable: true
@@ -10844,10 +10830,19 @@ components:
                       - rows_per_table
                       - workspaces
                     description: The tier's day.
+                  ai_sdr_included:
+                    type: boolean
+                    description: true = the tier includes the AI SDR in every workspace it serves (Sales team, Agency).
+                  ai_sdr_monthly_minor:
+                    type: integer
+                    nullable: true
+                    description: The AI SDR line's month beside the tier where it is sold (Startup), in the order's currency; null where the tier includes the AI SDR.
                 required:
                   - tier
                   - monthly_minor
                   - limits
+                  - ai_sdr_included
+                  - ai_sdr_monthly_minor
               description: "The three tiers, the smallest first, priced in the order's currency whatever the order holds: what a data subscription is chosen from."
           required:
             - currency
@@ -10952,7 +10947,7 @@ components:
               nullable: true
               items:
                 type: string
-              description: The sender profiles (ub_sp_...) and playtables (pt_tb_...) the member may see and use, each kind an axis of its own (a kind the list names nowhere is open); null = every one of the workspace.
+              description: "Always null: GetSales does not narrow a member to particular sender profiles or playtables (the field belongs to the contract shared with gtm-api.com)."
             created_by:
               type: object
               properties:
@@ -11362,7 +11357,7 @@ components:
               nullable: true
               items:
                 type: string
-              description: "The key's slice: sender profiles (ub_sp_...) and playtables (pt_tb_...), clamped to its issuer's per kind (a kind with nothing in common reads the kind's nil sid: none of it); null = the issuer's own slice."
+              description: "Always null: GetSales does not narrow a key to particular sender profiles or playtables (the field belongs to the contract shared with gtm-api.com)."
             status:
               type: string
               enum:
@@ -11696,7 +11691,7 @@ components:
                     nullable: true
                     items:
                       type: string
-                    description: "The key's slice: sender profiles (ub_sp_...) and playtables (pt_tb_...), clamped to its issuer's per kind (a kind with nothing in common reads the kind's nil sid: none of it); null = the issuer's own slice."
+                    description: "Always null: GetSales does not narrow a key to particular sender profiles or playtables (the field belongs to the contract shared with gtm-api.com)."
                   status:
                     type: string
                     enum:
@@ -12083,7 +12078,7 @@ components:
                         description: Retired on 2026-10-25, 0.
                       whitelabel:
                         type: integer
-                        description: "0: White label is part of the Business service level, not a line."
+                        description: "0: white label comes with the Agency data subscription (billing stage 8), not a line."
                       accounts:
                         type: integer
                         description: "Not used on GetSales: always 0."
@@ -12716,7 +12711,7 @@ components:
                         properties:
                           vendor_credits_usd:
                             type: number
-                            description: Vendor credits in US dollars.
+                            description: Premium data & AI credits (vendor_credits) in US dollars.
                           lifetime_enrichments:
                             type: integer
                             description: Enrichments for the whole trial.
@@ -12732,7 +12727,7 @@ components:
                             properties:
                               vendor_credits_usd:
                                 type: number
-                                description: Vendor credits in US dollars.
+                                description: Premium data & AI credits (vendor_credits) in US dollars.
                               lifetime_enrichments:
                                 type: integer
                                 description: Enrichments for the whole trial.
@@ -12745,7 +12740,7 @@ components:
                             properties:
                               vendor_credits_usd:
                                 type: number
-                                description: Vendor credits in US dollars.
+                                description: Premium data & AI credits (vendor_credits) in US dollars.
                               lifetime_enrichments:
                                 type: integer
                                 description: Enrichments for the whole trial.
@@ -12822,18 +12817,22 @@ components:
                               - rows_per_table
                               - workspaces
                             description: The tier's day.
+                          ai_sdr_included:
+                            type: boolean
+                            description: true = the tier includes the AI SDR in every workspace (Sales team, Agency); false on Startup and the trial's tier.
                         required:
                           - tier
                           - source
                           - limits
+                          - ai_sdr_included
                         description: The data subscription the bill holds now; null when it grants nothing (paused, canceled, past its grace).
                       ai_sdr_licenses:
                         type: integer
-                        description: The AI SDR licenses the bill holds now, the paid term counted; 0 when it grants nothing.
+                        description: How many of the bill's live workspaces hold the AI SDR now, as its plan places it (every one on Sales team and Agency, the line's one on Startup, the trial's one); 0 when it grants nothing.
                     required:
                       - data_subscription
                       - ai_sdr_licenses
-                    description: What the bill holds now, read by the data allowance's and the license placement's own rules.
+                    description: What the bill holds now, read by the data allowance's rule and the AI SDR the plan placed.
                   email_server_after_end:
                     type: string
                     nullable: true
@@ -14795,7 +14794,7 @@ components:
                     description: The workspace row (TeamDomain) with the derived status and limits.
                   ai_sdr:
                     type: integer
-                    description: "The AI SDR license the share holds: 1, the workspace's agents run; 0, they stand still."
+                    description: "The AI SDR the share holds, placed by its plan (every workspace of Sales team and Agency, the line's one on Startup, the trial's one): 1, its agents run; 0, they stand still."
             required:
               - item
               - included
@@ -15055,7 +15054,7 @@ components:
                     nullable: true
                     items:
                       type: string
-                    description: The sender profiles (ub_sp_...) and playtables (pt_tb_...) the member may see and use, each kind an axis of its own (a kind the list names nowhere is open); null = every one of the workspace.
+                    description: "Always null: GetSales does not narrow a member to particular sender profiles or playtables (the field belongs to the contract shared with gtm-api.com)."
                   created_by:
                     type: object
                     properties:
@@ -15370,7 +15369,7 @@ components:
                     enum:
                       - active
                       - suspended
-                    description: active while its allocation draws from a live subscription; suspended otherwise (settings and billing stay reachable).
+                    description: "active while its allocation draws from a live subscription; suspended otherwise (no share, or an ended, paused or unpaid plan): people sign in, read and export, nothing runs and its API keys answer 402."
                   plan:
                     type: string
                     nullable: true
@@ -15379,7 +15378,7 @@ components:
                       - free
                       - paid
                       - partner
-                    description: none | free (the trial) | paid | partner (a reseller's share).
+                    description: none (no share, or one on an ended plan) | free (the running trial) | paid (a plan, or a comp) | partner (a reseller's share).
                   limits:
                     type: object
                     properties:
@@ -15491,11 +15490,11 @@ components:
                   data_deletion_at:
                     type: string
                     nullable: true
-                    description: When a workspace that lost its coverage is erased (8 weeks after the loss); null while covered.
+                    description: "When a frozen workspace is erased: 60 days after it lost its share or its plan ended; null while covered."
                   deletion_warned_at:
                     type: string
                     nullable: true
-                    description: When the owner was warned two weeks ahead of data_deletion_at; null when not yet.
+                    description: When the owner was told data_deletion_at (the mail of the freeze, or the scheduled notice of a lost share); null when not yet. The final notice goes a week before.
                   deleted_at:
                     type: string
                     nullable: true
@@ -15527,7 +15526,7 @@ components:
                         description: "startup | sales_team | agency | trial | none: the data subscription the workspace draws on, as the data allowance names it."
                       ai_sdr:
                         type: integer
-                        description: 1 = the workspace holds an AI SDR license and its agents run; 0 = its agents stand still (replies are still labelled).
+                        description: 1 = the workspace holds the AI SDR and its agents run (every workspace of Sales team and Agency, Startup's with its AI SDR line, the trial's); 0 = its agents stand still (replies are still labelled).
                     required:
                       - data_subscription
                       - ai_sdr
@@ -16451,18 +16450,6 @@ components:
               - "*"
             description: A permission token of the gs catalog (can_view_teams, can_manage_webhooks, ...); * only from an unrestricted issuer. The product objects carry their own families since 2026-11-02.
           description: FULL replacement of the key's permission list.
-        account_sids:
-          type: array
-          nullable: true
-          items:
-            type: string
-            minLength: 18
-            maxLength: 18
-            pattern: ^(ub_sp|pt_tb)_
-            description: "A sender profile sid (ub_sp_...) or a playtable sid (pt_tb_...): one object of the key's slice. The kind's nil sid (ub_sp_000000000000, pt_tb_000000000000) is none of that kind, never beside a real entry of it."
-          minItems: 1
-          maxItems: 100
-          description: FULL replacement of the key's slice (ub_sp_... and pt_tb_...; a kind's nil sid is none of it), inside the issuer's own; null = the issuer's whole slice.
     UpdateApiKeyResponse:
       type: object
       properties:
@@ -16502,7 +16489,7 @@ components:
               nullable: true
               items:
                 type: string
-              description: "The key's slice: sender profiles (ub_sp_...) and playtables (pt_tb_...), clamped to its issuer's per kind (a kind with nothing in common reads the kind's nil sid: none of it); null = the issuer's own slice."
+              description: "Always null: GetSales does not narrow a key to particular sender profiles or playtables (the field belongs to the contract shared with gtm-api.com)."
             status:
               type: string
               enum:
@@ -17008,12 +16995,7 @@ components:
           type: integer
           minimum: 0
           maximum: 1
-          description: "1 or 0: the White label entitlement."
-        ai_sdr:
-          type: integer
-          minimum: 0
-          maximum: 1
-          description: "1 hands the workspace one of the bill's AI SDR licenses, 0 takes it back. Within the bill's licenses, else 409 pool_exceeded with key ai_sdr. A trial places its license by itself: 409 ai_sdr_placed_automatically."
+          description: "1 or 0: the White label entitlement, within the pool (it comes with the Agency tier)."
     UpdateSubscriptionAllocationResponse:
       type: object
       properties:
@@ -17261,18 +17243,6 @@ components:
               - "*"
             description: A permission token of the gs catalog (can_view_billing, can_manage_webhooks, ...); * is the owner's wildcard.
           description: Full replacement, stored as sent; each token must be held by the caller.
-        account_sids:
-          type: array
-          nullable: true
-          items:
-            type: string
-            minLength: 18
-            maxLength: 18
-            pattern: ^(ub_sp|pt_tb)_
-            description: "A sender profile sid (ub_sp_...) or a playtable sid (pt_tb_...): one object of the member's slice. The kind's nil sid (ub_sp_000000000000, pt_tb_000000000000) is none of that kind, never beside a real entry of it."
-          minItems: 1
-          maxItems: 100
-          description: Full replacement of the slice; null resets to every sender profile and every playtable; a kind's nil sid is none of it. An empty list is refused (422).
     UpdateTeamMemberResponse:
       type: object
       properties:
@@ -17317,7 +17287,7 @@ components:
               nullable: true
               items:
                 type: string
-              description: The sender profiles (ub_sp_...) and playtables (pt_tb_...) the member may see and use, each kind an axis of its own (a kind the list names nowhere is open); null = every one of the workspace.
+              description: "Always null: GetSales does not narrow a member to particular sender profiles or playtables (the field belongs to the contract shared with gtm-api.com)."
             created_by:
               type: object
               properties:
@@ -17486,7 +17456,7 @@ components:
               enum:
                 - active
                 - suspended
-              description: active while its allocation draws from a live subscription; suspended otherwise (settings and billing stay reachable).
+              description: "active while its allocation draws from a live subscription; suspended otherwise (no share, or an ended, paused or unpaid plan): people sign in, read and export, nothing runs and its API keys answer 402."
             plan:
               type: string
               nullable: true
@@ -17495,7 +17465,7 @@ components:
                 - free
                 - paid
                 - partner
-              description: none | free (the trial) | paid | partner (a reseller's share).
+              description: none (no share, or one on an ended plan) | free (the running trial) | paid (a plan, or a comp) | partner (a reseller's share).
             limits:
               type: object
               properties:
@@ -17607,11 +17577,11 @@ components:
             data_deletion_at:
               type: string
               nullable: true
-              description: When a workspace that lost its coverage is erased (8 weeks after the loss); null while covered.
+              description: "When a frozen workspace is erased: 60 days after it lost its share or its plan ended; null while covered."
             deletion_warned_at:
               type: string
               nullable: true
-              description: When the owner was warned two weeks ahead of data_deletion_at; null when not yet.
+              description: When the owner was told data_deletion_at (the mail of the freeze, or the scheduled notice of a lost share); null when not yet. The final notice goes a week before.
             deleted_at:
               type: string
               nullable: true
