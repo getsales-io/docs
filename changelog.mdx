@@ -3,6 +3,29 @@ title: "Changelog"
 description: "What's new in the GetSales platform and this documentation."
 ---
 
+<Update label="2026-11-30" description="Members and API keys reach every sender profile, Close joins the CRMs, and an email row names who wrote it and who was in copy">
+  **No account slice on members and API keys.** Creating or updating a team member or an API key takes no
+  `account_sids` any more, and a request that still sends a list is refused with `422`, whose message says that
+  GetSales does not limit a member or an API key to particular sender profiles or playtables. A member or a key that
+  held a list reaches every sender profile of the workspace; what it may do is set by its permissions alone.
+
+  **Close is a CRM provider.** `close` joins `hubspot`, `pipedrive` and `salesforce` on the connect flow, a Close
+  grant is revoked at Close when its connection is deleted, and a Close Smart View can feed a table as a `crm_list`
+  source.
+
+  **An email row names who wrote it and who was in copy.** An inbound row carries `author_participant_sid`: the
+  lead's own participant or the person in copy who wrote it. An email of ours carries `cc`, as named before it goes
+  and as it went. A new mail from an address that was only in copy opens a conversation of its own.
+
+  **Workflow email in plain text.** An Email step's body may be plain text: it goes out as paragraphs, and a bare
+  address becomes a link that click tracking follows. A step held for its mailbox's first sync, or for a paused
+  mailbox, says why in its task's `result.held`.
+
+  **Two more reasons a mailbox connect is refused.** A mailbox connect from IMAP and SMTP settings names two more ways
+  an address is taken, in `error.context.reason` of its `409`: `mailbox_held_needs_sign_in` and
+  `mailbox_on_another_server`.
+</Update>
+
 <Update label="2026-11-26" description="A mailbox moves between sender profiles, a workspace sets its own tracking domain, and the signature belongs to the sender profile">
   **A mailbox moves with its conversations.** `POST /api/sender-profiles/{sid}/mailboxes/{emailAccountSid}/move`
   with `to_sender_profile_sid` hands a mailbox to another sender profile of the workspace. It stays connected,
