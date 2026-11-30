@@ -1,6 +1,6 @@
 ---
 title: "Unibox"
-description: "Unibox is a GetSales workspace's one inbox (Messages in the sidebar, https://app.getsales.io/messages): every reply to every sender profile, LinkedIn and email, as threads (one person and one account of a sender profile) whose status (Needs you, AI SDR handling, Waiting on lead, Stalled, Snoozed, Closed, in the API needs_you, agent, waiting, stalled, later, done) is set again after every message, draft or task. Its views are All replies, Sent, Snoozed and Tasks, with four saved filters kept in your browser and Agent scenarios counting the replied threads by the classification of their reply. The person's card beside a thread shows the AI SDR Summary, Conversations, Workflows (each with its state and step, such as Paused on reply #3), their Playtable row, CRM when the team has one connected, and Tags. A reply goes out as the thread's sender profile and spends no credits, an email picks the mailbox it leaves from and takes Cc, Bcc, files and the sender profile's signature, Send later holds a message until a time and pauses it if the lead answers first, Mark done and Snooze sit under the composer, and Return to orchestration resumes the workflows a reply paused. A LinkedIn reply arrives on the account's Messages sync, every 180 minutes by default or real-time at 15 minutes, inside its sync hours (Monday to Friday, 08:00 to 20:00 by default), and an email reply, once a mailbox is connected, on the mailbox's sync, every 15 minutes. A mailbox connects once the plan has an email package (one dedicated email server for the workspace), so on the trial, which has no email, only LinkedIn replies reach Unibox. API: search_conversations, update_conversation, send_message, retry_messages, return_conversation_to_orchestration."
+description: "Unibox is a GetSales workspace's one inbox (Messages in the sidebar, https://app.getsales.io/messages): every reply to every sender profile, LinkedIn and email, as threads (one person and one account of a sender profile) whose status (Needs you, AI SDR handling, Waiting on lead, Stalled, Snoozed, Closed, in the API needs_you, agent, waiting, stalled, later, done) is set again after every message, draft or task. Its views are All replies, Sent, Snoozed and Tasks, with four saved filters kept in your browser and Agent scenarios counting the replied threads by the classification of their reply. The person's card beside a thread shows the AI SDR Summary, Conversations, Workflows (each with its state and step, such as Paused on reply #3), their Playtable row, CRM when the team has one connected, and Tags. A reply goes out as the thread's sender profile and costs nothing, an email picks the mailbox it leaves from and takes Cc, Bcc, files and the sender profile's signature, Send later holds a message until a time and pauses it if the lead answers first, Mark done and Snooze sit under the composer, and Return to orchestration resumes the workflows a reply paused. A LinkedIn reply arrives on the account's Messages sync, every 180 minutes by default or real-time at 15 minutes, inside its sync hours (Monday to Friday, 08:00 to 20:00 by default), and an email reply, once a mailbox is connected, on the mailbox's sync, every 15 minutes. A mailbox connects once the plan has an email package (one dedicated email server for the workspace), so on the trial, which has no email, only LinkedIn replies reach Unibox. API: search_conversations, update_conversation, send_message, retry_messages, return_conversation_to_orchestration."
 ---
 
 Unibox is your GetSales workspace's one inbox. Every reply that reaches one of your sender profiles, on LinkedIn or
@@ -291,16 +291,16 @@ group thread is never worked by the AI SDR.
 
 ## What does Unibox spend?
 
-Unibox has no price of its own, and sending a message spends no credits. AI work and the card's **Find** do, from
-the workspace's credits:
+Unibox has no price of its own, and sending a message costs nothing. AI work and the card's **Find** do, paid from
+the workspace's balance in US dollars:
 
-| Work | Credits |
+| Work | Cost |
 |---|---|
 | A message you send, a reply or a **New message**, LinkedIn or email | None |
 | The AI SDR's labels, drafts and answers | The model's rate, capped per thread: see [AI SDR](/kb/inbox/ai-sdr) |
 | A lead's voice message turned into text, made when it arrives (an imported one's when you press **Play**), whether or not the AI SDR works the thread | The model's rate |
 | Dictation into the composer | The model's rate |
-| A work email found from the card, on a table with a Find work email column | The finder's price for the address found (0.4 to 1.46 credits). If the column has a verifier, each check it runs costs the verifier's rate too (0.064 or 0.4 credit), even for an address it rejects. A miss costs nothing |
+| A work email found from the card, on a table with a Find work email column | The finder's price for the address found ($0.02 to $0.073). If the column has a verifier, each check it runs costs the verifier's price too ($3.20 per 1,000 checks with EmailListVerify, $0.02 a check with Findymail), even for an address it rejects. A miss costs nothing |
 
 ## What does Unibox not do?
 

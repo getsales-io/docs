@@ -11,7 +11,7 @@ info:
 
     GENERATED. This document is projected from the Zod MCP tool registry in `product/mcp/gs.mcp` (one tool per public endpoint, 1:1). Do not edit it by hand; edit the tool definition and regenerate with `pnpm openapi:public`.
 
-    Surface: the public `/api` contract of `gs.service.playtables`, 123 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
+    Surface: the public `/api` contract of `gs.service.playtables`, 126 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
 
     Conventions:
     - Auth is a bearer JWT, optionally narrowed by the `Team-SID` header.
@@ -79,6 +79,8 @@ tags:
     description: Registry package `mcp.playtables/workflow_sources`, served on MCP mount `playtables.workflows`.
   - name: workflow_tasks
     description: Registry package `mcp.playtables/workflow_tasks`, served on MCP mount `playtables.workflow-records`.
+  - name: workflow_tests
+    description: Registry package `mcp.playtables/workflow_tests`, served on MCP mount `playtables.workflows`.
   - name: workflow_versions
     description: Registry package `mcp.playtables/workflow_versions`, served on MCP mount `playtables.workflows`.
   - name: workflows
@@ -219,7 +221,7 @@ paths:
       operationId: read_linkedin_company
       summary: Read LinkedIn company
       description: |-
-        Read one LinkedIn company page by slug or link, numeric id, or website domain, for the company card: name, tagline, about, industry, people_count, founded_year, location, website, the axes; nothing written. The corpus answers free; a pool read is comped for a workspace's first three, then 2 credits. found false with reason company_not_resolvable (the domain maps to no page), company_not_found, company_unreadable or pool_unavailable (retry_after). A company row is update_company.
+        Read one LinkedIn company page by slug or link, numeric id, or website domain, for the company card: name, tagline, about, industry, people_count, founded_year, location, website, the axes; nothing written. The corpus answers free; a pool read is comped for a workspace's first three, then $0.005. found false with reason company_not_resolvable (the domain maps to no page), company_not_found, company_unreadable or pool_unavailable (retry_after). A company row is update_company.
 
         Contract:
         - MCP tool `read_linkedin_company`, registry package `mcp.playtables/companies`, mount `playtables.rows`.
@@ -632,7 +634,7 @@ paths:
       operationId: search_credit_ledger_entries
       summary: Search credit ledger entries
       description: |-
-        Paid-call receipts - append-only: one row per billable waterfall step (failed paid steps too) with cost, tool, run/step, cell coordinates, spender. Use for: receipts of a run/cell/day/actor, "why was this cell charged twice". Requires a scope: playtable_sid/run_sid/object_sid/playtable_field_sid/created_at.gte/sid.in (else 422). Local mirror - the gtm-api ledger is authoritative billing; receipts hard-purge after 12 months. Spend sums: get_credit_transactions_metrics.
+        Paid-call receipts - append-only: one row per billable waterfall step (failed paid steps too) with cost (credits of $0.05: say dollars), tool, run/step, cell coordinates, spender. Use for: receipts of a run/cell/day/actor, "why was this cell charged twice". Requires a scope: playtable_sid/run_sid/object_sid/playtable_field_sid/created_at.gte/sid.in (else 422). Columns alone (no Creator, AI SDR or AI search); spend sums: get_credit_transactions_metrics. Receipts hard-purge after 12 months.
 
         Contract:
         - MCP tool `search_credit_ledger_entries`, registry package `mcp.playtables/credit_ledger_entries`, mount `workspace.billing`.
@@ -760,7 +762,7 @@ paths:
       description: |-
         Create an ingestion source into a table. `type` is required: one Sales Navigator link is a valid ai_search and a valid sender_search, so the link never decides.
 
-        ai_search: exactly one of url, payload.prompt or payload.filters; the pool runs it for credits. sender_search: sender_profile_sid with url, or payload.surface my_network, messenger or my_invitations; payload.repeat reruns it. post_engagement: a post, profile or company page link, or payload.keyword (target keyword); an own account reads free, else the pool for credits; preview_post_engagement reads it back first. find_people: payload.company_sids and/or company_filter, plus a prompt or filters. webhook: payload.records_path; the answer carries ingest_url (the credential: rotate to revoke). crm_list: a HubSpot segment by payload.connection_sid and list_id (read_provider_connection_crm_metadata kind lists finds it by name), read hourly unless payload.repeat. Only sender_search takes a sender.
+        ai_search: exactly one of url, payload.prompt or payload.filters; the pool runs it, $0.025 a page of 25. sender_search: sender_profile_sid with url, or payload.surface my_network, messenger or my_invitations; payload.repeat reruns it. post_engagement: a post, profile or company page link, or payload.keyword (target keyword); an own account reads free, else the pool, paid; preview_post_engagement reads it back first. find_people: payload.company_sids and/or company_filter, plus a prompt or filters. webhook: payload.records_path; the answer carries ingest_url (the credential: rotate to revoke). crm_list: a HubSpot segment by payload.connection_sid and list_id (read_provider_connection_crm_metadata kind lists finds it by name), read hourly unless payload.repeat. Only sender_search takes a sender.
 
         422 refusals, by field_errors[field][0].rule: url needs_sender, post_engagement (a post link in a search kind) or link_not_recognized; object_type or payload.target agreement; payload in; payload.collect required; sender_profile_sid linkedin_account_missing, sales_nav_required, recruiter_required or recruiter_signed_out; payload.connection_sid connection_not_found, connection_off or provider. No dedup. When NOT: blocking identifiers (create_stoplist_entry); feeding people into outreach (workflow sources).
 
@@ -804,7 +806,7 @@ paths:
       operationId: plan_data_source_filters
       summary: Plan data source filters
       description: |-
-        Turn a description of who to find into a wire-ready filter set without creating anything: the step before create_data_source when the user should see or edit what will be searched. Paid: the AI parse costs one credit per call. It reads the words into facets (location, industry, current and past company, school, seniority, job function, company headcount, titles as free text) and the platform pool resolves every id-bearing term; a term with no id lands in result.unresolved, never faked. Facets are ANDed and the values inside one facet ORed; there are no exclusion filters, so describe who to find, never who to leave out. A facet keeps at most 10 values: the first ten stay, the dropped terms are named in result.warnings.
+        Turn a description of who to find into a wire-ready filter set without creating anything: the step before create_data_source when the user should see or edit what will be searched. Paid: one AI call at the model's price reads the words into facets (location, industry, current and past company, school, seniority, job function, company headcount, titles as free text) and the platform pool looks up every id-bearing term at $0.005; a term with no id lands in result.unresolved, never faked. Facets are ANDed and the values inside one facet ORed; there are no exclusion filters, so describe who to find, never who to leave out. A facet keeps at most 10 values: the first ten stay, the dropped terms are named in result.warnings.
 
         Hand the answer to create_data_source as is: type and object_type from the result, name = suggested_name, payload = {filters, prompt: <the description>} (find_people adds payload.company_sids). create_data_source with payload.prompt alone plans the same way at its first collect step, so call this only when the plan must be seen first.
 
@@ -934,7 +936,7 @@ paths:
       operationId: preview_post_engagement
       summary: Preview post engagement
       description: |-
-        A post, profile or page link, or a keyword, read back before a post_engagement exists: the post's card, or the posts of the person, page or keyword with dates and counts. Free; nothing created.
+        A post, profile or page link, or a keyword, read back before a post_engagement exists: the post's card, or the posts of the person, page or keyword with dates and counts. Pool reads paid; none made.
 
         Contract:
         - MCP tool `preview_post_engagement`, registry package `mcp.playtables/data_sources`, mount `playtables.sources`.
@@ -976,7 +978,7 @@ paths:
       operationId: preview_company_search
       summary: Preview company search
       description: |-
-        Companies that fit a description, before any source exists: the description is planned as plan_data_source_filters plans it, and one page of that search comes back, up to limit companies with name, industry, size, tagline and id, plus the filters to create the source with. Nothing is created. Paid: the plan, and a page that finds companies. 422 ai_empty_filter: rephrase. 409 preview_unavailable: retry after context.retry_after_seconds, or go on without.
+        Companies that fit a description, before any source exists: the description is planned as plan_data_source_filters plans it, and one page of that search comes back, up to limit companies with name, industry, size, tagline and id, plus the filters to create the source with. Nothing is created. Paid: the plan, and a page that finds companies ($0.025). 422 ai_empty_filter: rephrase. 409 preview_unavailable: retry after context.retry_after_seconds, or go on without.
 
         Contract:
         - MCP tool `preview_company_search`, registry package `mcp.playtables/data_sources`, mount `playtables.sources`.
@@ -1018,7 +1020,7 @@ paths:
       operationId: search_data_sources
       summary: Search data sources
       description: |-
-        The team's ingestion sources, one per pipeline into a table: ai_search (the pool, for credits), sender_search (a sender profile's account), post_engagement (who engaged with posts), find_people, csv, webhook, crm_list (a CRM list). Filter by type, status, playtable_sid, sender_profile_sid; q matches names; include data_source_items_counts (the funnel, with the duplicates left elsewhere) or indexed_counts (rows the grids show). Rows that failed or duplicated: search_data_source_items.
+        The team's ingestion sources, one per pipeline into a table: ai_search (the pool, paid), sender_search (a sender profile's account), post_engagement (who engaged with posts), find_people, csv, webhook, crm_list (a CRM list). Filter by type, status, playtable_sid, sender_profile_sid; q matches names; include data_source_items_counts (the funnel, with the duplicates left elsewhere) or indexed_counts (rows the grids show). Rows that failed or duplicated: search_data_source_items.
 
         Contract:
         - MCP tool `search_data_sources`, registry package `mcp.playtables/data_sources`, mount `playtables.sources`.
@@ -1281,7 +1283,7 @@ paths:
 
         The mapping is a column preset, not an ingestion filter: it decides which grid columns the import materializes and nothing else, so it may be [] entirely; every row is staged whole, and the identifiers the upload found join it (see auto_identifiers). mode=update needs match (the existing-row lookup key and the CSV column carrying it); a row that matches nothing fails match_not_found, update never creates.
 
-        Async: the parser streams the file in 1k-row batches, each row becoming a pending data_source_items row promoted on its own. The async ref rides result.pending (expected_completion_seconds, webhook_events, polling_hint), not a top-level pending[]: poll get_data_source with include data_source_items_counts until status is completed or failed, then report the funnel. Not idempotent: a repeat on the now-active source is 409 invalid_transition, a non-csv source 422 on sid; an exhausted contact or credit allowance is 402 payment_required. When NOT: the search and webhook kinds (born active at create); re-running failed rows (an import playtable run).
+        Async: the parser streams the file in 1k-row batches, each row becoming a pending data_source_items row promoted on its own. The async ref rides result.pending (expected_completion_seconds, webhook_events, polling_hint), not a top-level pending[]: poll get_data_source with include data_source_items_counts until status is completed or failed, then report the funnel. Not idempotent: a repeat on the now-active source is 409 invalid_transition, a non-csv source 422 on sid; an exhausted contact allowance or balance is 402 payment_required. When NOT: the search and webhook kinds (born active at create); re-running failed rows (an import playtable run).
 
         Contract:
         - MCP tool `import_data_source`, registry package `mcp.playtables/data_sources`, mount `playtables.sources`.
@@ -1659,7 +1661,7 @@ paths:
       operationId: read_linkedin_person
       summary: Read LinkedIn person
       description: |-
-        Read one LinkedIn profile by its slug, link or profile id, for the person's own card: name, photo (avatar_url), headline, the current role and company (its slug or company_ln_id for read_linkedin_company), location, positions, languages, the identity axes; nothing written. The corpus answers free; a pool read is comped for a workspace's first three, then 3 credits. alive false with reason profile_not_found, profile_unreadable or pool_unavailable (retry_after). A person row is update_person.
+        Read one LinkedIn profile by its slug, link or profile id, for the person's own card: name, photo (avatar_url), headline, the current role and company (its slug or company_ln_id for read_linkedin_company), location, positions, languages, the identity axes; nothing written. The corpus answers free; a pool read is comped for a workspace's first three, then $0.025. alive false with reason profile_not_found, profile_unreadable or pool_unavailable (retry_after). A person row is update_person.
 
         Contract:
         - MCP tool `read_linkedin_person`, registry package `mcp.playtables/people`, mount `playtables.rows`.
@@ -2353,7 +2355,7 @@ paths:
       operationId: create_play
       summary: Create play
       description: |-
-        Create a play. The usual way: catalog_key alone (plus action.workflow_sid for a people play), which births the playbook's entry on the table as it is, once (a second create answers the existing row); then estimate_credits with a play action, one sentence with the count and the credits, and run_play or the switch. The other way, a play saved from a view: an audience of one tab (the same filter AST a saved view carries), one action and a cadence. find_people over a company audience: the play owns a find_people source born at the first run; add_to_workflow over a people audience: the play owns a manual source born when the workflow is named (here, or later with update_play). A manual play runs on run_play (the click is the consent); a daily play runs by itself while enabled, and switching it on is the consent: estimate_credits (a play action) first, then say what one run does and what a day may spend (daily_credit_limit) in one sentence, and switch it on only after the yes. Refusals: an action that does not fit the object, a switch or a ceiling where it does not apply, a people play switched on with no workflow (422), an archived workflow (409 conflict), a workflow with no published version (409 invalid_transition), an audience the tab refuses (422 under audience).
+        Create a play. The usual way: catalog_key alone (plus action.workflow_sid for a people play), which births the playbook's entry on the table as it is, once (a second create answers the existing row); then estimate_credits with a play action, one sentence with the count and the dollars, and run_play or the switch. The other way, a play saved from a view: an audience of one tab (the same filter AST a saved view carries), one action and a cadence. find_people over a company audience: the play owns a find_people source born at the first run; add_to_workflow over a people audience: the play owns a manual source born when the workflow is named (here, or later with update_play). A manual play runs on run_play (the click is the consent); a daily play runs by itself while enabled, and switching it on is the consent: estimate_credits (a play action) first, then say what one run does and what a day may spend (daily_credit_limit) in one sentence, and switch it on only after the yes. Refusals: an action that does not fit the object, a switch or a ceiling where it does not apply, a people play switched on with no workflow (422), an archived workflow (409 conflict), a workflow with no published version (409 invalid_transition), an audience the tab refuses (422 under audience).
 
         Contract:
         - MCP tool `create_play`, registry package `mcp.playtables/plays`, mount `signals`.
@@ -2578,7 +2580,7 @@ paths:
       operationId: run_play
       summary: Run play
       description: |-
-        Run the play now: the audience resolved, the action taking what it does not already hold (at most 500 rows, within the queue's room and the day's ceiling). The click is the consent of a manual play: estimate_credits (a play action) first, then name the count and the credits in one sentence. Refusals: a people play with no workflow yet (422), a find_people source paused by a structural refusal (409 source_paused), a workflow without its published version (409), an archived one (409).
+        Run the play now: the audience resolved, the action taking what it does not already hold (at most 500 rows, within the queue's room and the day's ceiling). The click is the consent of a manual play: estimate_credits (a play action) first, then name the count and the dollars in one sentence. Refusals: a people play with no workflow yet (422), a find_people source paused by a structural refusal (409 source_paused), a workflow without its published version (409), an archived one (409).
 
         Contract:
         - MCP tool `run_play`, registry package `mcp.playtables/plays`, mount `signals`.
@@ -2771,7 +2773,7 @@ paths:
       description: |-
         Add a column to a playtable.
 
-        Find people (a company grid): type action_find_people with payload.prompt saying who to find at each company (1 credit per company searched, a miss free; 1 more, once, to read a LinkedIn id the row lacks); config.auto_run on with config.run_condition {field: company.people_count, op: {eq: 0}} (never set for you) searches each company that lands, and a playtable run the companies already there. LinkedIn reads: type action_gtm_tool, payload.tool_sid from the catalog: a person's profile (get_full_profile: about, experience, education, skills), newest posts (get_person_posts), a company page (about, industry), a place's timezone (reads and prices: tool_sid). Add as column: a scalar whose payload.template is one lone variable ({{record.enrich.company.employees}}): rows backfill free, each later run re-derives it. Composed text: a template with {{people.first_name}}, {{company.name}} and {{record.<slug>}} (this tab's columns), each refused unless it exists. action_waterfall: config.preset_sid or hand-built payload.steps, never both.
+        Find people (a company grid): type action_find_people with payload.prompt saying who to find at each company ($0.005 per company searched, a miss free; $0.005 more, once, to read a missing LinkedIn id); config.auto_run on with config.run_condition {field: company.people_count, op: {eq: 0}} (never set for you) searches each company that lands, and a playtable run the companies already there. LinkedIn reads: type action_gtm_tool, payload.tool_sid from the catalog: a person's profile (get_full_profile: about, experience, education, skills), newest posts (get_person_posts), a company page (about, industry), a place's timezone (reads and prices: tool_sid). Add as column: a scalar whose payload.template is one lone variable ({{record.enrich.company.employees}}): rows backfill free, each later run re-derives it. Composed text: a template with {{people.first_name}}, {{company.name}} and {{record.<slug>}} (this tab's columns), each refused unless it exists. action_waterfall: config.preset_sid or hand-built payload.steps, never both.
 
         A dependency cycle is 422 (context.cycle_path). Idempotent: a widget the grid already shows (same type and settings) or a taken slug answers already_exists true with that column as it is (read its slug and type). Nothing paid runs on create (a playtable run, estimate first, or auto_run does); a scalar formula backfill is free. At most 100 live columns per object_type: the 101st is 422 (context.limit).
 
@@ -2813,9 +2815,9 @@ paths:
   /api/playtable-fields/estimate-credits:
     post:
       operationId: estimate_credits
-      summary: Estimate credits
+      summary: Estimate the price of paid work
       description: |-
-        What anything that spends credits would cost BEFORE it spends them, in one answer: the money-honesty gate (call it, tell the user the range, then act). actions[] carries 1..20 of: column (a saved action column run over the rows: field_sid, force_rerun, cells not_run | error; the columns of one table are priced as ONE run: the registry's per-step ranges, an email lane by outcome, a Use AI column on a sample); column_draft (a Use AI column before it exists: field_type action_ai_research and the draft payload, on the grid playtable_sid + object_type name; one action per model compares models); unit (one call of one tool times the rows: tool_sid, a column catalog read such as get_person_posts, or in:{provider}.{operation}); semantic_index (a column's Semantic search switched on or to another embed model: field_sid, provider, model; the backfill now, a later value as a range in per_row); play (one run of a play now: play_sid; matched, acted, skipped, the ceiling and the month in detail). rows is a count (0..1000000) or the run's scope (object_sids XOR view_sid / filter); omitted, a column prices the whole table, a unit one call. Answers min, expected and max in credits (pass max as max_budget to create_playtable_run, never expected), the basis and each action's numbers, rows, per_row and detail. No writes, no charges. What was spent is the credit ledger.
+        What anything paid would cost BEFORE it spends, in one answer: the money-honesty gate (call it, tell the user the range in dollars, then act). actions[] carries 1..20 of: column (a saved action column run over the rows: field_sid, force_rerun, cells not_run | error; the columns of one table are priced as ONE run: the registry's per-step ranges, an email lane by outcome, a Use AI column on a sample); column_draft (a Use AI column before it exists: field_type action_ai_research and the draft payload, on the grid playtable_sid + object_type name; one action per model compares models); unit (one call of one tool times the rows: tool_sid, a column catalog read such as get_person_posts, or in:{provider}.{operation}); semantic_index (a column's Semantic search switched on or to another embed model: field_sid, provider, model; the backfill now, a later value as a range in per_row); play (one run of a play now: play_sid; matched, acted, skipped, the ceiling and the month in detail). rows is a count (0..1000000) or the run's scope (object_sids XOR view_sid / filter); omitted, a column prices the whole table, a unit one call. Answers min, expected and max in credits of $0.05, 20 to the dollar (max 200 is $10; pass max as max_budget to create_playtable_run, never expected), the basis and each action's numbers, rows, per_row and detail. No writes, no charges. What was spent is the credit ledger.
 
         Contract:
         - MCP tool `estimate_credits`, registry package `mcp.playtables/playtable_fields`, mount `playtables.columns`.
@@ -2857,7 +2859,7 @@ paths:
       operationId: preview_playtable_field_run
       summary: Preview playtable field run
       description: |-
-        Run an unsaved action_ai_research column against ONE row and answer what its cell would hold: before the column exists, or with the edited prompt of one that does (the drawer's per-row Preview). The same gate, model resolution and output coercion as the paid run, so a preview never promises what the run refuses. PRICED AS ONE ROW: the platform's charge comes back in credits_charged; a row the gate skips (will_run false, skip_reason run_condition_not_met or empty_context) costs nothing. Writes nothing: no cell, no run, no ledger receipt. Every call asks the model again with a fresh key, so a repeat may answer differently and is charged again. Read value, reasoning and confidence; error_code names a refusal before any charge (model_not_in_catalog, web_search_not_supported), a failed call, or an answer that could not be coerced to payload.output (the model ran and was paid). Show the user the sample and its cost; the whole column is create_playtable_run after estimate_credits.
+        Run an unsaved action_ai_research column against ONE row and answer what its cell would hold: before the column exists, or with the edited prompt of one that does (the drawer's per-row Preview). The same gate, model resolution and output coercion as the paid run, so a preview never promises what the run refuses. PRICED AS ONE ROW: the platform's charge comes back in credits_charged (credits of $0.05: say dollars); a row the gate skips (will_run false, skip_reason run_condition_not_met or empty_context) costs nothing. Writes nothing: no cell, no run, no ledger receipt. Every call asks the model again with a fresh key, so a repeat may answer differently and is charged again. Read value, reasoning and confidence; error_code names a refusal before any charge (model_not_in_catalog, web_search_not_supported), a failed call, or an answer that could not be coerced to payload.output (the model ran and was paid). Show the user the sample and its cost; the whole column is create_playtable_run after estimate_credits.
 
         Contract:
         - MCP tool `preview_playtable_field_run`, registry package `mcp.playtables/playtable_fields`, mount `playtables.columns`.
@@ -3165,7 +3167,7 @@ paths:
       description: |-
         Every job over a table's rows: run columns, export, import, bulk edits. Async: poll get_playtable_run (include progress, every ~5s) until progress.state is finished or cancelled.
 
-        type branches the body. enrich is the only paid type (action columns; a formula column fills through backfill_playtable_field): always estimate_credits first (a column action per field, the same scope), say the range, set max_budget to its max (exhausted: auto-cancel, reason budget_exhausted); force_rerun re-queues done cells (re-charge consent); cells not_run | error narrows. export writes the scope to CSV (params format csv, a file_url) or an external tool (write_tool_sid). import batch-promotes a data source (params data_source_sid, no scope). bulk runs params.operation on every row: tag or untag (add_tags, remove_tags, replace_tags), write one value into a column (set_field_value), add the people to a workflow (add_to_workflow) or exit them from workflows (cancel_from_workflows), move them to another table (move_to_playtable), delete them (delete_objects); each op's keys are on params.
+        type branches the body. enrich is the only paid type (action columns; a formula column fills through backfill_playtable_field): always estimate_credits first (a column action per field, the same scope), say the range in dollars, set max_budget to its max (exhausted: cancelled, budget_exhausted); force_rerun re-queues done cells (re-charge consent); cells not_run | error narrows. export writes the scope to CSV (params format csv, a file_url) or an external tool (write_tool_sid). import batch-promotes a data source (params data_source_sid, no scope). bulk runs params.operation on every row: tag or untag (add_tags, remove_tags, replace_tags), write one value in a column (set_field_value), add the people to a workflow (add_to_workflow) or exit them from workflows (cancel_from_workflows), move them to another table (move_to_playtable), delete them (delete_objects); each op's keys are on params.
 
         scope, required for enrich, export and bulk: one form, object_sids or view_sid/filter (an empty filter is 422), snapshotted at create; object_sids and exclude_object_sids cap at 10 000 each (422 scope_too_large). 409 when a column already has an active run (its sid in error.context), 429 at the team concurrency cap. When NOT: one cell (write_playtable_field_value); a source that keeps syncing (data sources).
 
@@ -3293,7 +3295,7 @@ paths:
       operationId: get_playtable_run
       summary: Get playtable run
       description: |-
-        Poll one run after create: include progress for derived state, job counters and spent_credits; file_url lands when an export finishes (presigned, 15-min TTL - re-get for a fresh link).
+        Poll one run after create: include progress for state, job counters, spent_credits and why a cancelled run stopped (cancel_reason); an export's file_url lands when it finishes (presigned 15 min).
 
         Contract:
         - MCP tool `get_playtable_run`, registry package `mcp.playtables/playtable_runs`, mount `playtables.columns`.
@@ -5318,6 +5320,143 @@ paths:
       x-gs-mcp-tool: retry_workflow_task
       x-gs-mcp-mount: playtables.workflow-records
       x-gs-entity: workflow_tasks
+      x-gs-operation: action
+      x-gs-envelope: action
+      x-gs-availability: ga
+      x-gs-surface: both
+      x-gs-dangerous: true
+      x-gs-mass-action: false
+      x-gs-step-eligible: false
+      x-gs-schedule-required: false
+      x-gs-tool-class: typical
+  /api/workflow-tests:
+    post:
+      operationId: create_workflow_test
+      summary: Create workflow test
+      description: |-
+        Make an A/B test of two workflows over one table's people. The first test_size people both workflows' audiences hold alternate, one workflow each; a person only one audience holds waits while it runs. Once both are published and active the clock runs test_days, then the workflow with more people on a positive stage takes everyone new (tie: more who replied; tie of both: they share). Call it right after making the two workflows and their sources, before they go live.
+
+        Contract:
+        - MCP tool `create_workflow_test`, registry package `mcp.playtables/workflow_tests`, mount `playtables.workflows`.
+        - Operation `create`, response envelope `create`.
+        - Flags: none.
+      tags:
+        - workflow_tests
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWorkflowTestRequest"
+      responses:
+        "200":
+          description: "`create` success envelope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateWorkflowTestResponse"
+        4XX:
+          $ref: "#/components/responses/McpClientError"
+        5XX:
+          $ref: "#/components/responses/McpServerError"
+      x-gs-mcp-tool: create_workflow_test
+      x-gs-mcp-mount: playtables.workflows
+      x-gs-entity: workflow_tests
+      x-gs-operation: create
+      x-gs-envelope: create
+      x-gs-availability: ga
+      x-gs-surface: both
+      x-gs-dangerous: false
+      x-gs-mass-action: false
+      x-gs-step-eligible: false
+      x-gs-schedule-required: false
+      x-gs-tool-class: typical
+  /api/workflow-tests/search:
+    post:
+      operationId: search_workflow_tests
+      summary: Search workflow tests
+      description: |-
+        The A/B tests of two workflows: each test's flows, size, days, status, when its clock started and decides, the winner and why. include=["flows"] adds each flow's test people, entered, replied and positive counts, what the clock decides on. filter.workflow_sid finds the test of a workflow. Read it to tell a person how a test is doing before deciding it.
+
+        Contract:
+        - MCP tool `search_workflow_tests`, registry package `mcp.playtables/workflow_tests`, mount `playtables.workflows`.
+        - Operation `search`, response envelope `search`.
+        - Flags: read only.
+      tags:
+        - workflow_tests
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchWorkflowTestsRequest"
+      responses:
+        "200":
+          description: "`search` success envelope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchWorkflowTestsResponse"
+        4XX:
+          $ref: "#/components/responses/McpClientError"
+        5XX:
+          $ref: "#/components/responses/McpServerError"
+      x-gs-mcp-tool: search_workflow_tests
+      x-gs-mcp-mount: playtables.workflows
+      x-gs-entity: workflow_tests
+      x-gs-operation: search
+      x-gs-envelope: search
+      x-gs-availability: ga
+      x-gs-surface: both
+      x-gs-dangerous: false
+      x-gs-mass-action: false
+      x-gs-step-eligible: false
+      x-gs-schedule-required: false
+      x-gs-tool-class: typical
+  /api/workflow-tests/{sid}/decide:
+    post:
+      operationId: decide_workflow_test
+      summary: Decide workflow test
+      description: |-
+        End a running A/B test early, as the person asks: winner_workflow_sid takes everyone new its audience holds and the other workflow takes nobody new (its test people finish their journeys), or "none" lets the two share everyone new. The counts of the moment are kept on the test, and the people who waited enter at once. Read search_workflow_tests with include flows first and tell the person the numbers.
+
+        Contract:
+        - MCP tool `decide_workflow_test`, registry package `mcp.playtables/workflow_tests`, mount `playtables.workflows`.
+        - Operation `action`, response envelope `action`.
+        - Flags: dangerous: the MCP layer gates it behind a preview/commit token, and the effect cannot be undone through this API.
+      tags:
+        - workflow_tests
+      parameters:
+        - name: sid
+          in: path
+          required: true
+          description: A/B test sid (wf_ts_…).
+          schema:
+            type: string
+            minLength: 18
+            maxLength: 18
+            pattern: ^wf_ts_
+            description: A/B test sid (wf_ts_…).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DecideWorkflowTestRequest"
+      responses:
+        "200":
+          description: "`action` success envelope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DecideWorkflowTestResponse"
+        4XX:
+          $ref: "#/components/responses/McpClientError"
+        5XX:
+          $ref: "#/components/responses/McpServerError"
+      x-gs-mcp-tool: decide_workflow_test
+      x-gs-mcp-mount: playtables.workflows
+      x-gs-entity: workflow_tests
       x-gs-operation: action
       x-gs-envelope: action
       x-gs-availability: ga
@@ -7486,7 +7625,7 @@ components:
                     tool_sid:
                       type: string
                       minLength: 1
-                      description: "People grid: get_lite_profile (name, headline, photo, location, country, premium/verified/Top Voice, LinkedIn ids; 1 credit), get_full_profile (that, about, role, company, all experience, education, skills; 3), get_profile_experience, get_profile_education, get_profile_skills (that list; 2 each), get_person_posts (the 10 newest posts; always live; 2). Either grid: get_company_lite_profile (the page's record: id, name, logo, about, website, headcount, HQ; 1), get_company_profile (industry, followers, size, HQ, about, website; 2), enrich_location (a place to address, timezone; free). A price is charged only when our accounts make the read: a saved answer and a read on the team's own LinkedIn account are free. A read takes any identifier a row holds; resolving one first costs 1 credit more. Or an integration step: in:{provider}.{operation} (list_provider_catalog), in:tool.{sid} (search_custom_tools). Unknown: 422 relation_not_found. A row without the input is skipped free."
+                      description: "People grid: get_lite_profile (name, headline, photo, location, country, premium/verified/Top Voice, LinkedIn ids), get_full_profile (that, about, role, company, all experience, education, skills), get_profile_experience, get_profile_education, get_profile_skills (that list), get_person_posts (the 10 newest posts; always live). Either grid: get_company_lite_profile (the page's record: id, name, logo, about, website, headcount, HQ), get_company_profile (industry, followers, size, HQ, about, website), enrich_location (a place to address, timezone; free). Reads cost $0.005 (get_full_profile $0.025) only when our accounts make them: a saved answer and a read on the team's own LinkedIn account are free. A read takes any identifier a row holds; resolving one first costs $0.005 more. Or an integration step: in:{provider}.{operation} (list_provider_catalog), in:tool.{sid} (search_custom_tools). Unknown: 422 relation_not_found. A row without the input is skipped free."
                     params:
                       type: object
                       additionalProperties: {}
@@ -7713,7 +7852,7 @@ components:
                   nullable: true
                   minimum: 0
                   exclusiveMinimum: true
-                  description: Max credits the column spends per UTC day (int > 0); null = no cap. On an auto_run column a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; without auto_run it ends error.
+                  description: The most the column spends a UTC day, in credits of $0.05 (100 is $5), int > 0; null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
                 preset_sid:
                   type: string
                   nullable: true
@@ -8017,7 +8156,7 @@ components:
               description: "Cells that still finish and are charged: the runs' cells a worker holds, and the one company each stopped Find people search is on. Say so to the user before the stop."
             spent_credits:
               type: number
-              description: "The runs' spend so far, summed; the in-flight cells may still add to it (the ledger is truth). Spent credits are never refunded: receipts stand."
+              description: "The runs' spend so far, summed, in credits of $0.05 (20 to the dollar); the in-flight cells may still add to it (the ledger is truth). What was spent is never refunded: receipts stand."
             backlog_cells_count:
               type: integer
               minimum: 0
@@ -9276,7 +9415,7 @@ components:
                         pool:
                           type: integer
                           minimum: 0
-                      description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, for credits); each absent until its first read."
+                      description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, paid: $0.025 an engagement page, $0.005 a page of posts); each absent until its first read."
                 - type: array
                   items: {}
               description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at."
@@ -9361,7 +9500,7 @@ components:
             status_reason:
               type: string
               nullable: true
-              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the AI post filter ran out of credits; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
+              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
             next_collect_at:
               type: string
               nullable: true
@@ -10789,7 +10928,7 @@ components:
           type: integer
           nullable: true
           minimum: 1
-          description: "find_people only: what one day may spend. 422 on an add_to_workflow play."
+          description: "find_people only: what one day may spend, in credits of $0.05 (20 to the dollar: 100 is $5). 422 on an add_to_workflow play."
       required:
         - playtable_sid
     CreatePlayResponse:
@@ -11185,7 +11324,7 @@ components:
             daily_credit_limit:
               type: integer
               nullable: true
-              description: "The plays that spend (find_people, and a watching play's reads): the credits one day may spend; null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
+              description: "The plays that spend (find_people, and a watching play's reads): what one day may spend, in credits of $0.05 (20 to the dollar: 100 is $5); null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
             last_run_at:
               type: string
               nullable: true
@@ -11209,7 +11348,7 @@ components:
                 credits:
                   type: integer
                   minimum: 0
-                  description: "What the run committed: the walk's estimate for the accounts appended (one credit per account); 0 for an add_to_workflow play."
+                  description: "What the run committed, in credits of $0.05 (20 to the dollar): the estimate for the accounts appended ($0.005 each, rounded up to a whole credit); 0 for an add_to_workflow play."
               required:
                 - matched
                 - acted
@@ -11660,7 +11799,7 @@ components:
                 tool_sid:
                   type: string
                   minLength: 1
-                  description: "People grid: get_lite_profile (name, headline, photo, location, country, premium/verified/Top Voice, LinkedIn ids; 1 credit), get_full_profile (that, about, role, company, all experience, education, skills; 3), get_profile_experience, get_profile_education, get_profile_skills (that list; 2 each), get_person_posts (the 10 newest posts; always live; 2). Either grid: get_company_lite_profile (the page's record: id, name, logo, about, website, headcount, HQ; 1), get_company_profile (industry, followers, size, HQ, about, website; 2), enrich_location (a place to address, timezone; free). A price is charged only when our accounts make the read: a saved answer and a read on the team's own LinkedIn account are free. A read takes any identifier a row holds; resolving one first costs 1 credit more. Or an integration step: in:{provider}.{operation} (list_provider_catalog), in:tool.{sid} (search_custom_tools). Unknown: 422 relation_not_found. A row without the input is skipped free."
+                  description: "People grid: get_lite_profile (name, headline, photo, location, country, premium/verified/Top Voice, LinkedIn ids), get_full_profile (that, about, role, company, all experience, education, skills), get_profile_experience, get_profile_education, get_profile_skills (that list), get_person_posts (the 10 newest posts; always live). Either grid: get_company_lite_profile (the page's record: id, name, logo, about, website, headcount, HQ), get_company_profile (industry, followers, size, HQ, about, website), enrich_location (a place to address, timezone; free). Reads cost $0.005 (get_full_profile $0.025) only when our accounts make them: a saved answer and a read on the team's own LinkedIn account are free. A read takes any identifier a row holds; resolving one first costs $0.005 more. Or an integration step: in:{provider}.{operation} (list_provider_catalog), in:tool.{sid} (search_custom_tools). Unknown: 422 relation_not_found. A row without the input is skipped free."
                 params:
                   type: object
                   additionalProperties: {}
@@ -11887,7 +12026,7 @@ components:
               nullable: true
               minimum: 0
               exclusiveMinimum: true
-              description: Max credits the column spends per UTC day (int > 0); null = no cap. On an auto_run column a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; without auto_run it ends error.
+              description: The most the column spends a UTC day, in credits of $0.05 (100 is $5), int > 0; null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
             preset_sid:
               type: string
               nullable: true
@@ -12196,7 +12335,7 @@ components:
                     tool_sid:
                       type: string
                       minLength: 1
-                      description: "People grid: get_lite_profile (name, headline, photo, location, country, premium/verified/Top Voice, LinkedIn ids; 1 credit), get_full_profile (that, about, role, company, all experience, education, skills; 3), get_profile_experience, get_profile_education, get_profile_skills (that list; 2 each), get_person_posts (the 10 newest posts; always live; 2). Either grid: get_company_lite_profile (the page's record: id, name, logo, about, website, headcount, HQ; 1), get_company_profile (industry, followers, size, HQ, about, website; 2), enrich_location (a place to address, timezone; free). A price is charged only when our accounts make the read: a saved answer and a read on the team's own LinkedIn account are free. A read takes any identifier a row holds; resolving one first costs 1 credit more. Or an integration step: in:{provider}.{operation} (list_provider_catalog), in:tool.{sid} (search_custom_tools). Unknown: 422 relation_not_found. A row without the input is skipped free."
+                      description: "People grid: get_lite_profile (name, headline, photo, location, country, premium/verified/Top Voice, LinkedIn ids), get_full_profile (that, about, role, company, all experience, education, skills), get_profile_experience, get_profile_education, get_profile_skills (that list), get_person_posts (the 10 newest posts; always live). Either grid: get_company_lite_profile (the page's record: id, name, logo, about, website, headcount, HQ), get_company_profile (industry, followers, size, HQ, about, website), enrich_location (a place to address, timezone; free). Reads cost $0.005 (get_full_profile $0.025) only when our accounts make them: a saved answer and a read on the team's own LinkedIn account are free. A read takes any identifier a row holds; resolving one first costs $0.005 more. Or an integration step: in:{provider}.{operation} (list_provider_catalog), in:tool.{sid} (search_custom_tools). Unknown: 422 relation_not_found. A row without the input is skipped free."
                     params:
                       type: object
                       additionalProperties: {}
@@ -12423,7 +12562,7 @@ components:
                   nullable: true
                   minimum: 0
                   exclusiveMinimum: true
-                  description: Max credits the column spends per UTC day (int > 0); null = no cap. On an auto_run column a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; without auto_run it ends error.
+                  description: The most the column spends a UTC day, in credits of $0.05 (100 is $5), int > 0; null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
                 preset_sid:
                   type: string
                   nullable: true
@@ -13203,7 +13342,7 @@ components:
         max_budget:
           type: number
           nullable: true
-          description: "Decimal credits - enrich only: hard per-run spend cap; the budget guard cancels the run when exhausted (reason=budget_exhausted). Omit/null = uncapped. Base it on the estimate cost range."
+          description: "enrich only: the hard spend cap, in credits of $0.05 (20 to the dollar), estimate_credits' max; the budget guard cancels the run when exhausted (reason=budget_exhausted). Omit/null = uncapped."
       required:
         - playtable_sid
         - object_type
@@ -13410,9 +13549,11 @@ components:
             max_budget:
               type: number
               nullable: true
+              description: "enrich only: the run's spend cap, in credits of $0.05 (20 to the dollar); null = uncapped."
             estimated_cost:
               type: number
               nullable: true
+              description: "enrich only: the expected cost at create, in credits of $0.05."
             file_url:
               type: string
               nullable: true
@@ -17837,6 +17978,535 @@ components:
         - item
         - already_exists
         - meta
+    CreateWorkflowTestRequest:
+      type: object
+      description: Request body of `create_workflow_test`.
+      properties:
+        workflow_sids:
+          type: array
+          items:
+            type: string
+            minLength: 18
+            maxLength: 18
+            pattern: ^wf_wf_
+          description: "The two workflows (wf_wf_…), A first: the same home table, neither archived nor in another test."
+        test_size:
+          type: integer
+          minimum: 10
+          maximum: 10000
+          description: The places of the test, 10 to 10,000; default 300.
+        test_days:
+          type: integer
+          minimum: 1
+          maximum: 90
+          description: The clock's days once both workflows are live, 1 to 90; default 14.
+      required:
+        - workflow_sids
+    CreateWorkflowTestResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        operation:
+          type: string
+          enum:
+            - create
+        item:
+          type: object
+          properties:
+            sid:
+              type: string
+              description: A/B test sid (wf_ts_…).
+            team_sid:
+              type: string
+              description: Owning team (ts_tm_…).
+            playtable_sid:
+              type: string
+              description: The table both flows draw their people from (pt_tb_…).
+            workflow_sids:
+              type: array
+              items:
+                type: string
+              description: The two flows, A first (wf_wf_…); A takes a person when the counts are equal.
+            test_size:
+              type: integer
+              description: "The places of the test: the first people both audiences hold, alternately."
+            test_days:
+              type: integer
+              description: The days the clock runs once both flows are published and active.
+            status:
+              type: string
+              enum:
+                - testing
+                - decided
+                - split
+              description: testing | decided (the winner takes everyone new its audience holds) | split (the two share everyone new).
+            started_at:
+              type: string
+              nullable: true
+              description: When both flows were found live and the clock started; null before.
+            decide_at:
+              type: string
+              nullable: true
+              description: "When the clock decides: started_at + test_days; null before the clock."
+            decided_at:
+              type: string
+              nullable: true
+              description: When the test left testing; null while it runs.
+            winner_workflow_sid:
+              type: string
+              nullable: true
+              description: The winning flow (wf_wf_…) when decided; null otherwise.
+            decided_by:
+              type: string
+              nullable: true
+              description: '"metric" (the clock), or the actor sid of who decided or whose delete or archive of a flow ended the test.'
+            decided_reason:
+              type: string
+              nullable: true
+              enum:
+                - positive
+                - replied
+                - tie
+                - person
+                - workflow_ended
+              description: Why the test left testing; null while it runs.
+            decision_counts:
+              type: array
+              nullable: true
+              items:
+                type: object
+                properties:
+                  workflow_sid:
+                    type: string
+                    description: The flow (wf_wf_…).
+                  assigned_count:
+                    type: integer
+                    minimum: 0
+                    description: "Its test people: the people the test gave this flow."
+                  entered_count:
+                    type: integer
+                    minimum: 0
+                    description: Of them, the people whose journey in this flow began.
+                  replied_count:
+                    type: integer
+                    minimum: 0
+                    description: Of them, the people who replied on that journey.
+                  positive_count:
+                    type: integer
+                    minimum: 0
+                    description: Of them, the people on a positive pipeline stage now (soft interest to closed won).
+                required:
+                  - workflow_sid
+                  - assigned_count
+                  - entered_count
+                  - replied_count
+                  - positive_count
+              description: Each flow's numbers at the decision, A then B; null while it runs.
+            waiting_count:
+              type: integer
+              minimum: 0
+              description: People either audience holds that neither flow holds yet, waiting for a place or for the end; 0 after it.
+            created_by:
+              type: object
+              properties:
+                actor_type:
+                  type: string
+                  enum:
+                    - user
+                    - support
+                    - api_key
+                    - system
+                    - agent
+                actor_sid:
+                  type: string
+                  nullable: true
+                team_sid:
+                  type: string
+                actor_name:
+                  type: string
+                  nullable: true
+                  description: The OAuth client that acted ("Claude", "n8n"); null for a user, an API key or a system job.
+                oauth_client_sid:
+                  type: string
+                  nullable: true
+                  description: The acting OAuth client (id_oc_*); null off the OAuth path.
+                reason:
+                  type: string
+                  nullable: true
+                  description: Why a system actor wrote the row (snapshot_capture_job, ...); null otherwise.
+                permissions:
+                  type: object
+                  additionalProperties: {}
+                  description: "Internal audit context: the grant set the actor held at write time. Not a contract."
+                cluster_id:
+                  type: integer
+                  nullable: true
+                  description: "Internal audit context: the cluster that served the write."
+                trace_id:
+                  type: string
+                  nullable: true
+                  description: "Internal audit context: the trace id of the request that wrote the row."
+              required:
+                - actor_type
+                - actor_sid
+                - team_sid
+                - permissions
+              description: Who made the test.
+            created_at:
+              type: string
+              description: ISO 8601 UTC.
+            updated_at:
+              type: string
+              description: ISO 8601 UTC.
+            deleted_at:
+              type: string
+              nullable: true
+              description: ISO 8601 UTC; no verb deletes a test.
+          required:
+            - sid
+            - team_sid
+            - playtable_sid
+            - workflow_sids
+            - test_size
+            - test_days
+            - status
+            - started_at
+            - decide_at
+            - decided_at
+            - winner_workflow_sid
+            - decided_by
+            - decided_reason
+            - decision_counts
+            - waiting_count
+            - created_by
+            - created_at
+            - updated_at
+            - deleted_at
+        already_exists:
+          type: boolean
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+              description: UUID v7; same 128-bit value as the X-Trace-Id header.
+            span_id:
+              type: string
+              pattern: ^[0-9a-f]{16}$
+              description: 16 hex chars, root span of this request.
+            timestamp:
+              type: string
+              description: ISO 8601 UTC (Y-m-dTH:i:sZ), response time.
+            duration_ms:
+              type: integer
+              minimum: 0
+              description: Server-side wall clock.
+            team_sid:
+              type: string
+              nullable: true
+              description: The team this call ran in (the token team, or the team_sid override). Null when unauthenticated; absent from pre-2026-08-20 backends.
+            actor_type:
+              type: string
+              nullable: true
+              description: user | agent | api_key | system. Null when unauthenticated; absent from pre-2026-08-20 backends.
+          required:
+            - trace_id
+            - span_id
+            - timestamp
+            - duration_ms
+      required:
+        - success
+        - operation
+        - item
+        - already_exists
+        - meta
+    DecideWorkflowTestRequest:
+      type: object
+      description: Request body of `decide_workflow_test`.
+      properties:
+        winner_workflow_sid:
+          type: string
+          minLength: 4
+          maxLength: 18
+          description: One of the test's two workflows (wf_wf_…), or "none" for no winner.
+      required:
+        - winner_workflow_sid
+    DecideWorkflowTestResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        operation:
+          type: string
+          enum:
+            - action
+        action:
+          type: string
+          description: kebab-case verb; matches the route segment.
+        item:
+          type: object
+          nullable: true
+          properties:
+            sid:
+              type: string
+              description: A/B test sid (wf_ts_…).
+            team_sid:
+              type: string
+              description: Owning team (ts_tm_…).
+            playtable_sid:
+              type: string
+              description: The table both flows draw their people from (pt_tb_…).
+            workflow_sids:
+              type: array
+              items:
+                type: string
+              description: The two flows, A first (wf_wf_…); A takes a person when the counts are equal.
+            test_size:
+              type: integer
+              description: "The places of the test: the first people both audiences hold, alternately."
+            test_days:
+              type: integer
+              description: The days the clock runs once both flows are published and active.
+            status:
+              type: string
+              enum:
+                - testing
+                - decided
+                - split
+              description: testing | decided (the winner takes everyone new its audience holds) | split (the two share everyone new).
+            started_at:
+              type: string
+              nullable: true
+              description: When both flows were found live and the clock started; null before.
+            decide_at:
+              type: string
+              nullable: true
+              description: "When the clock decides: started_at + test_days; null before the clock."
+            decided_at:
+              type: string
+              nullable: true
+              description: When the test left testing; null while it runs.
+            winner_workflow_sid:
+              type: string
+              nullable: true
+              description: The winning flow (wf_wf_…) when decided; null otherwise.
+            decided_by:
+              type: string
+              nullable: true
+              description: '"metric" (the clock), or the actor sid of who decided or whose delete or archive of a flow ended the test.'
+            decided_reason:
+              type: string
+              nullable: true
+              enum:
+                - positive
+                - replied
+                - tie
+                - person
+                - workflow_ended
+              description: Why the test left testing; null while it runs.
+            decision_counts:
+              type: array
+              nullable: true
+              items:
+                type: object
+                properties:
+                  workflow_sid:
+                    type: string
+                    description: The flow (wf_wf_…).
+                  assigned_count:
+                    type: integer
+                    minimum: 0
+                    description: "Its test people: the people the test gave this flow."
+                  entered_count:
+                    type: integer
+                    minimum: 0
+                    description: Of them, the people whose journey in this flow began.
+                  replied_count:
+                    type: integer
+                    minimum: 0
+                    description: Of them, the people who replied on that journey.
+                  positive_count:
+                    type: integer
+                    minimum: 0
+                    description: Of them, the people on a positive pipeline stage now (soft interest to closed won).
+                required:
+                  - workflow_sid
+                  - assigned_count
+                  - entered_count
+                  - replied_count
+                  - positive_count
+              description: Each flow's numbers at the decision, A then B; null while it runs.
+            waiting_count:
+              type: integer
+              minimum: 0
+              description: People either audience holds that neither flow holds yet, waiting for a place or for the end; 0 after it.
+            created_by:
+              type: object
+              properties:
+                actor_type:
+                  type: string
+                  enum:
+                    - user
+                    - support
+                    - api_key
+                    - system
+                    - agent
+                actor_sid:
+                  type: string
+                  nullable: true
+                team_sid:
+                  type: string
+                actor_name:
+                  type: string
+                  nullable: true
+                  description: The OAuth client that acted ("Claude", "n8n"); null for a user, an API key or a system job.
+                oauth_client_sid:
+                  type: string
+                  nullable: true
+                  description: The acting OAuth client (id_oc_*); null off the OAuth path.
+                reason:
+                  type: string
+                  nullable: true
+                  description: Why a system actor wrote the row (snapshot_capture_job, ...); null otherwise.
+                permissions:
+                  type: object
+                  additionalProperties: {}
+                  description: "Internal audit context: the grant set the actor held at write time. Not a contract."
+                cluster_id:
+                  type: integer
+                  nullable: true
+                  description: "Internal audit context: the cluster that served the write."
+                trace_id:
+                  type: string
+                  nullable: true
+                  description: "Internal audit context: the trace id of the request that wrote the row."
+              required:
+                - actor_type
+                - actor_sid
+                - team_sid
+                - permissions
+              description: Who made the test.
+            created_at:
+              type: string
+              description: ISO 8601 UTC.
+            updated_at:
+              type: string
+              description: ISO 8601 UTC.
+            deleted_at:
+              type: string
+              nullable: true
+              description: ISO 8601 UTC; no verb deletes a test.
+          required:
+            - sid
+            - team_sid
+            - playtable_sid
+            - workflow_sids
+            - test_size
+            - test_days
+            - status
+            - started_at
+            - decide_at
+            - decided_at
+            - winner_workflow_sid
+            - decided_by
+            - decided_reason
+            - decision_counts
+            - waiting_count
+            - created_by
+            - created_at
+            - updated_at
+            - deleted_at
+        result:
+          type: object
+          properties:
+            status:
+              type: string
+              enum:
+                - testing
+                - decided
+                - split
+              description: decided (a winner) or split (none).
+            winner_workflow_sid:
+              type: string
+              nullable: true
+              description: The flow that takes everyone new its audience holds; null on split.
+            decision_counts:
+              type: array
+              items:
+                type: object
+                properties:
+                  workflow_sid:
+                    type: string
+                    description: The flow (wf_wf_…).
+                  assigned_count:
+                    type: integer
+                    minimum: 0
+                    description: "Its test people: the people the test gave this flow."
+                  entered_count:
+                    type: integer
+                    minimum: 0
+                    description: Of them, the people whose journey in this flow began.
+                  replied_count:
+                    type: integer
+                    minimum: 0
+                    description: Of them, the people who replied on that journey.
+                  positive_count:
+                    type: integer
+                    minimum: 0
+                    description: Of them, the people on a positive pipeline stage now (soft interest to closed won).
+                required:
+                  - workflow_sid
+                  - assigned_count
+                  - entered_count
+                  - replied_count
+                  - positive_count
+              description: Each flow's numbers at this moment, A then B.
+          required:
+            - status
+            - winner_workflow_sid
+            - decision_counts
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+              description: UUID v7; same 128-bit value as the X-Trace-Id header.
+            span_id:
+              type: string
+              pattern: ^[0-9a-f]{16}$
+              description: 16 hex chars, root span of this request.
+            timestamp:
+              type: string
+              description: ISO 8601 UTC (Y-m-dTH:i:sZ), response time.
+            duration_ms:
+              type: integer
+              minimum: 0
+              description: Server-side wall clock.
+            team_sid:
+              type: string
+              nullable: true
+              description: The team this call ran in (the token team, or the team_sid override). Null when unauthenticated; absent from pre-2026-08-20 backends.
+            actor_type:
+              type: string
+              nullable: true
+              description: user | agent | api_key | system. Null when unauthenticated; absent from pre-2026-08-20 backends.
+          required:
+            - trace_id
+            - span_id
+            - timestamp
+            - duration_ms
+      required:
+        - success
+        - operation
+        - action
+        - item
+        - result
+        - meta
     DeleteCompanyResponse:
       type: object
       properties:
@@ -20910,7 +21580,7 @@ components:
                 type: string
                 nullable: true
                 maxLength: 255
-                description: "unit: a column catalog read times the rows, priced as read by our accounts (a saved answer or the team's own LinkedIn account costs nothing): get_lite_profile (1 credit), get_full_profile (3), get_profile_experience, get_profile_education, get_profile_skills, get_person_posts (2 each), get_company_lite_profile (1), get_company_profile (2), enrich_location (free); or in:{provider}.{operation} (list_provider_catalog). Unknown: 404 not_found or 422 relation_not_found."
+                description: "unit: a column catalog read times the rows, priced as read by our accounts (a saved answer or the team's own LinkedIn account costs nothing): get_full_profile ($0.025), get_lite_profile, get_profile_experience, get_profile_education, get_profile_skills, get_person_posts, get_company_lite_profile, get_company_profile ($0.005 each), enrich_location (free); or in:{provider}.{operation} (list_provider_catalog). Unknown: 404 not_found or 422 relation_not_found."
               provider:
                 type: string
                 nullable: true
@@ -20955,17 +21625,18 @@ components:
           properties:
             min:
               type: number
-              description: "Credits, the sum over the actions: every row ends on the cheapest step."
+              description: "In credits of $0.05 (20 to the dollar), the sum over the actions: every row ends on the cheapest step."
             expected:
               type: number
-              description: "Credits, the sum over the actions: what the rows are expected to cost."
+              description: "In credits of $0.05, the sum over the actions: what the rows are expected to cost."
             max:
               type: number
-              description: "Credits, the sum over the actions: the dearest path; pass it as max_budget to create_playtable_run."
+              description: "In credits of $0.05, the sum over the actions: the dearest path; pass it as max_budget to create_playtable_run."
             currency:
               type: string
               enum:
                 - credits
+              description: "The unit of min, expected and max: credits of $0.05, 20 to the dollar. Say the dollars to a person."
             priced_at:
               type: string
               description: "ISO 8601 UTC: the price snapshot time."
@@ -21016,13 +21687,13 @@ components:
                       - play
                   min:
                     type: number
-                    description: "Credits: every row ends on the cheapest step."
+                    description: "In credits of $0.05 (20 to the dollar): every row ends on the cheapest step."
                   expected:
                     type: number
-                    description: "Credits: what the rows are expected to cost."
+                    description: "In credits of $0.05: what the rows are expected to cost."
                   max:
                     type: number
-                    description: "Credits: the dearest path with the model's whole output cap; what a run's max_budget is set from."
+                    description: "In credits of $0.05: the dearest path with the model's whole output cap; what a run's max_budget is set from."
                   rows:
                     type: integer
                     minimum: 0
@@ -21042,11 +21713,11 @@ components:
                       - min
                       - expected
                       - max
-                    description: "The price of one row where a row has one (a semantic index: one later value as a range, expected null); null for a play."
+                    description: "The price of one row where a row has one, in credits of $0.05 (a semantic index: one later value as a range, expected null); null for a play."
                   detail:
                     type: object
                     additionalProperties: {}
-                    description: "The engine's own breakdown. column: field_sid, rows_matched, rows_to_run, steps[] {tool_sid, price_min, price_max}. column_draft: provider, model, web_search, rows_sampled, rows_skipped, rows_total, tokens_in {min, avg, max}, tokens_out_expected, price (the model's price_min / price_expected / price_max / price_cap, each with web search or null). unit: tool_sid. semantic_index: field_sid, provider, model, cells_filled, cells_to_embed, cost_per_value_min, cost_per_value_max, sampled. play: play_sid, matched, acted, skipped, credits, ceiling_applies, credits_month, credits_month_parts[]."
+                    description: "The engine's own breakdown, every price and credits key in credits of $0.05. column: field_sid, rows_matched, rows_to_run, steps[] {tool_sid, price_min, price_max}. column_draft: provider, model, web_search, rows_sampled, rows_skipped, rows_total, tokens_in {min, avg, max}, tokens_out_expected, price (the model's price_min / price_expected / price_max / price_cap, each with web search or null). unit: tool_sid. semantic_index: field_sid, provider, model, cells_filled, cells_to_embed, cost_per_value_min, cost_per_value_max, sampled. play: play_sid, matched, acted, skipped, credits, ceiling_applies, credits_month, credits_month_parts[]."
                 required:
                   - type
                   - min
@@ -21957,7 +22628,7 @@ components:
                         pool:
                           type: integer
                           minimum: 0
-                      description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, for credits); each absent until its first read."
+                      description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, paid: $0.025 an engagement page, $0.005 a page of posts); each absent until its first read."
                 - type: array
                   items: {}
               description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at."
@@ -22042,7 +22713,7 @@ components:
             status_reason:
               type: string
               nullable: true
-              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the AI post filter ran out of credits; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
+              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
             next_collect_at:
               type: string
               nullable: true
@@ -23669,7 +24340,7 @@ components:
                     tool_sid:
                       type: string
                       minLength: 1
-                      description: "People grid: get_lite_profile (name, headline, photo, location, country, premium/verified/Top Voice, LinkedIn ids; 1 credit), get_full_profile (that, about, role, company, all experience, education, skills; 3), get_profile_experience, get_profile_education, get_profile_skills (that list; 2 each), get_person_posts (the 10 newest posts; always live; 2). Either grid: get_company_lite_profile (the page's record: id, name, logo, about, website, headcount, HQ; 1), get_company_profile (industry, followers, size, HQ, about, website; 2), enrich_location (a place to address, timezone; free). A price is charged only when our accounts make the read: a saved answer and a read on the team's own LinkedIn account are free. A read takes any identifier a row holds; resolving one first costs 1 credit more. Or an integration step: in:{provider}.{operation} (list_provider_catalog), in:tool.{sid} (search_custom_tools). Unknown: 422 relation_not_found. A row without the input is skipped free."
+                      description: "People grid: get_lite_profile (name, headline, photo, location, country, premium/verified/Top Voice, LinkedIn ids), get_full_profile (that, about, role, company, all experience, education, skills), get_profile_experience, get_profile_education, get_profile_skills (that list), get_person_posts (the 10 newest posts; always live). Either grid: get_company_lite_profile (the page's record: id, name, logo, about, website, headcount, HQ), get_company_profile (industry, followers, size, HQ, about, website), enrich_location (a place to address, timezone; free). Reads cost $0.005 (get_full_profile $0.025) only when our accounts make them: a saved answer and a read on the team's own LinkedIn account are free. A read takes any identifier a row holds; resolving one first costs $0.005 more. Or an integration step: in:{provider}.{operation} (list_provider_catalog), in:tool.{sid} (search_custom_tools). Unknown: 422 relation_not_found. A row without the input is skipped free."
                     params:
                       type: object
                       additionalProperties: {}
@@ -23896,7 +24567,7 @@ components:
                   nullable: true
                   minimum: 0
                   exclusiveMinimum: true
-                  description: Max credits the column spends per UTC day (int > 0); null = no cap. On an auto_run column a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; without auto_run it ends error.
+                  description: The most the column spends a UTC day, in credits of $0.05 (100 is $5), int > 0; null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
                 preset_sid:
                   type: string
                   nullable: true
@@ -24275,6 +24946,7 @@ components:
             cost:
               type: number
               nullable: true
+              description: "What the last run of the cell cost, in credits of $0.05 (20 to the dollar): the sum of meta.steps[].cost; the credit ledger is the money truth."
             provider_sid:
               type: string
               nullable: true
@@ -24302,6 +24974,7 @@ components:
                           - skipped
                       cost:
                         type: number
+                        description: "What this step cost, in credits of $0.05 (20 to the dollar: 0.5 is $0.025); 0 = free or cached."
                       error:
                         type: string
                         nullable: true
@@ -25248,9 +25921,11 @@ components:
             max_budget:
               type: number
               nullable: true
+              description: "enrich only: the run's spend cap, in credits of $0.05 (20 to the dollar); null = uncapped."
             estimated_cost:
               type: number
               nullable: true
+              description: "enrich only: the expected cost at create, in credits of $0.05."
             file_url:
               type: string
               nullable: true
@@ -25346,8 +26021,13 @@ components:
                 cancelled_at:
                   type: string
                   nullable: true
+                cancel_reason:
+                  type: string
+                  nullable: true
+                  description: "Why a cancelled run stopped: user, budget_exhausted, allowance_exhausted, subscription_required, data_enrichments_spent (back 00:00 UTC), data_lifetime_enrichments_spent, data_subscription_required, wait_timeout, batch_missing. Null unless cancelled."
                 spent_credits:
                   type: number
+                  description: "What the run spent so far, in credits of $0.05 (20 to the dollar): the sum of its ledger receipts."
               required:
                 - state
                 - total_jobs
@@ -25356,7 +26036,7 @@ components:
                 - failed_jobs
                 - cancelled_at
                 - spent_credits
-              description: "1:1 derived progress (include[]=progress): state (queued|running|finished|cancelled), job counters from the Laravel batch, spent_credits from the ledger."
+              description: "1:1 derived progress (include[]=progress): state (queued|running|finished|cancelled), job counters from the Laravel batch, spent_credits from the ledger, cancel_reason once cancelled."
         includes:
           type: array
           items:
@@ -34773,7 +35453,7 @@ components:
                         pool:
                           type: integer
                           minimum: 0
-                      description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, for credits); each absent until its first read."
+                      description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, paid: $0.025 an engagement page, $0.005 a page of posts); each absent until its first read."
                 - type: array
                   items: {}
               description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at."
@@ -34858,7 +35538,7 @@ components:
             status_reason:
               type: string
               nullable: true
-              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the AI post filter ran out of credits; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
+              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
             next_collect_at:
               type: string
               nullable: true
@@ -35424,7 +36104,7 @@ components:
                   credits_month:
                     type: number
                     nullable: true
-                    description: What the watch costs a month over that audience (the born row's watch when there is one); null when nothing is watched on a cadence. The number to say before the switch.
+                    description: What the watch costs a month over that audience, in credits of $0.05 (20 to the dollar; the born row's watch when there is one); null when nothing is watched on a cadence. The number to say, in dollars, before the switch.
                   play:
                     type: object
                     nullable: true
@@ -35808,7 +36488,7 @@ components:
                       daily_credit_limit:
                         type: integer
                         nullable: true
-                        description: "The plays that spend (find_people, and a watching play's reads): the credits one day may spend; null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
+                        description: "The plays that spend (find_people, and a watching play's reads): what one day may spend, in credits of $0.05 (20 to the dollar: 100 is $5); null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
                       last_run_at:
                         type: string
                         nullable: true
@@ -35832,7 +36512,7 @@ components:
                           credits:
                             type: integer
                             minimum: 0
-                            description: "What the run committed: the walk's estimate for the accounts appended (one credit per account); 0 for an add_to_workflow play."
+                            description: "What the run committed, in credits of $0.05 (20 to the dollar): the estimate for the accounts appended ($0.005 each, rounded up to a whole credit); 0 for an add_to_workflow play."
                         required:
                           - matched
                           - acted
@@ -39717,7 +40397,7 @@ components:
             credits_charged:
               type: number
               minimum: 0
-              description: The platform's own charge for this one row, in credits; 0 on a skip or a refusal before the call.
+              description: The platform's own charge for this one row, in credits of $0.05 (20 to the dollar); 0 on a skip or a refusal before the call.
             duration_ms:
               type: integer
               minimum: 0
@@ -45642,7 +46322,7 @@ components:
                         pool:
                           type: integer
                           minimum: 0
-                      description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, for credits); each absent until its first read."
+                      description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, paid: $0.025 an engagement page, $0.005 a page of posts); each absent until its first read."
                 - type: array
                   items: {}
               description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at."
@@ -45727,7 +46407,7 @@ components:
             status_reason:
               type: string
               nullable: true
-              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the AI post filter ran out of credits; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
+              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
             next_collect_at:
               type: string
               nullable: true
@@ -46296,7 +46976,7 @@ components:
             daily_credit_limit:
               type: integer
               nullable: true
-              description: "The plays that spend (find_people, and a watching play's reads): the credits one day may spend; null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
+              description: "The plays that spend (find_people, and a watching play's reads): what one day may spend, in credits of $0.05 (20 to the dollar: 100 is $5); null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
             last_run_at:
               type: string
               nullable: true
@@ -46320,7 +47000,7 @@ components:
                 credits:
                   type: integer
                   minimum: 0
-                  description: "What the run committed: the walk's estimate for the accounts appended (one credit per account); 0 for an add_to_workflow play."
+                  description: "What the run committed, in credits of $0.05 (20 to the dollar): the estimate for the accounts appended ($0.005 each, rounded up to a whole credit); 0 for an add_to_workflow play."
               required:
                 - matched
                 - acted
@@ -46474,7 +47154,7 @@ components:
             credits:
               type: integer
               minimum: 0
-              description: "What the run committed: the walk's estimate for the accounts appended (one credit per account); 0 for an add_to_workflow play."
+              description: "What the run committed, in credits of $0.05 (20 to the dollar): the estimate for the accounts appended ($0.005 each, rounded up to a whole credit); 0 for an add_to_workflow play."
           required:
             - matched
             - acted
@@ -47276,7 +47956,7 @@ components:
                             type: number
                             nullable: true
                             minimum: 0
-                            description: What the pull cost, in credits.
+                            description: "What the pull cost, in credits of $0.05 (20 to the dollar: 0.5 is $0.025)."
                           run_sid:
                             type: string
                             nullable: true
@@ -49921,7 +50601,7 @@ components:
                                 type: number
                                 nullable: true
                                 minimum: 0
-                                description: What the pull cost, in credits.
+                                description: "What the pull cost, in credits of $0.05 (20 to the dollar: 0.5 is $0.025)."
                               run_sid:
                                 type: string
                                 nullable: true
@@ -52599,7 +53279,7 @@ components:
                     type: number
                     minimum: 0
                     exclusiveMinimum: true
-                    description: Credits this step charged (decimal(12,4), > 0 - zero-cost steps never receipt).
+                    description: "What this step charged, in credits of $0.05 (20 to the dollar: 0.5 is $0.025, 0.1 is $0.005), decimal(12,4), > 0 - zero-cost steps never receipt."
                   idempotency_key:
                     type: string
                     description: Per-step dedup axis (max 128, DB UNIQUE) shared with the gtm-api call and the tool-result callback.
@@ -52796,7 +53476,7 @@ components:
                 - playtable_field_sid
                 - tool_sid
                 - created_date
-              description: One axis per CreditLedgerEntryGroupableFieldsEnum value (§4.17). Values are CALL COUNTS - credit sums are the wallet read, get_credit_transactions_metrics. PHP empty map serialises as [].
+              description: One axis per CreditLedgerEntryGroupableFieldsEnum value (§4.17). Values are CALL COUNTS - spend sums are the wallet read, get_credit_transactions_metrics. PHP empty map serialises as [].
           required:
             - total_count
             - groups
@@ -53653,7 +54333,7 @@ components:
                               pool:
                                 type: integer
                                 minimum: 0
-                            description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, for credits); each absent until its first read."
+                            description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, paid: $0.025 an engagement page, $0.005 a page of posts); each absent until its first read."
                       - type: array
                         items: {}
                     description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at."
@@ -53738,7 +54418,7 @@ components:
                   status_reason:
                     type: string
                     nullable: true
-                    description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the AI post filter ran out of credits; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
+                    description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
                   next_collect_at:
                     type: string
                     nullable: true
@@ -56594,7 +57274,7 @@ components:
                   daily_credit_limit:
                     type: integer
                     nullable: true
-                    description: "The plays that spend (find_people, and a watching play's reads): the credits one day may spend; null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
+                    description: "The plays that spend (find_people, and a watching play's reads): what one day may spend, in credits of $0.05 (20 to the dollar: 100 is $5); null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
                   last_run_at:
                     type: string
                     nullable: true
@@ -56618,7 +57298,7 @@ components:
                       credits:
                         type: integer
                         minimum: 0
-                        description: "What the run committed: the walk's estimate for the accounts appended (one credit per account); 0 for an add_to_workflow play."
+                        description: "What the run committed, in credits of $0.05 (20 to the dollar): the estimate for the accounts appended ($0.005 each, rounded up to a whole credit); 0 for an add_to_workflow play."
                     required:
                       - matched
                       - acted
@@ -57124,6 +57804,7 @@ components:
                   cost:
                     type: number
                     nullable: true
+                    description: "What the last run of the cell cost, in credits of $0.05 (20 to the dollar): the sum of meta.steps[].cost; the credit ledger is the money truth."
                   provider_sid:
                     type: string
                     nullable: true
@@ -57151,6 +57832,7 @@ components:
                                 - skipped
                             cost:
                               type: number
+                              description: "What this step cost, in credits of $0.05 (20 to the dollar: 0.5 is $0.025); 0 = free or cached."
                             error:
                               type: string
                               nullable: true
@@ -57869,7 +58551,7 @@ components:
                           tool_sid:
                             type: string
                             minLength: 1
-                            description: "People grid: get_lite_profile (name, headline, photo, location, country, premium/verified/Top Voice, LinkedIn ids; 1 credit), get_full_profile (that, about, role, company, all experience, education, skills; 3), get_profile_experience, get_profile_education, get_profile_skills (that list; 2 each), get_person_posts (the 10 newest posts; always live; 2). Either grid: get_company_lite_profile (the page's record: id, name, logo, about, website, headcount, HQ; 1), get_company_profile (industry, followers, size, HQ, about, website; 2), enrich_location (a place to address, timezone; free). A price is charged only when our accounts make the read: a saved answer and a read on the team's own LinkedIn account are free. A read takes any identifier a row holds; resolving one first costs 1 credit more. Or an integration step: in:{provider}.{operation} (list_provider_catalog), in:tool.{sid} (search_custom_tools). Unknown: 422 relation_not_found. A row without the input is skipped free."
+                            description: "People grid: get_lite_profile (name, headline, photo, location, country, premium/verified/Top Voice, LinkedIn ids), get_full_profile (that, about, role, company, all experience, education, skills), get_profile_experience, get_profile_education, get_profile_skills (that list), get_person_posts (the 10 newest posts; always live). Either grid: get_company_lite_profile (the page's record: id, name, logo, about, website, headcount, HQ), get_company_profile (industry, followers, size, HQ, about, website), enrich_location (a place to address, timezone; free). Reads cost $0.005 (get_full_profile $0.025) only when our accounts make them: a saved answer and a read on the team's own LinkedIn account are free. A read takes any identifier a row holds; resolving one first costs $0.005 more. Or an integration step: in:{provider}.{operation} (list_provider_catalog), in:tool.{sid} (search_custom_tools). Unknown: 422 relation_not_found. A row without the input is skipped free."
                           params:
                             type: object
                             additionalProperties: {}
@@ -58096,7 +58778,7 @@ components:
                         nullable: true
                         minimum: 0
                         exclusiveMinimum: true
-                        description: Max credits the column spends per UTC day (int > 0); null = no cap. On an auto_run column a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; without auto_run it ends error.
+                        description: The most the column spends a UTC day, in credits of $0.05 (100 is $5), int > 0; null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
                       preset_sid:
                         type: string
                         nullable: true
@@ -58828,9 +59510,11 @@ components:
                   max_budget:
                     type: number
                     nullable: true
+                    description: "enrich only: the run's spend cap, in credits of $0.05 (20 to the dollar); null = uncapped."
                   estimated_cost:
                     type: number
                     nullable: true
+                    description: "enrich only: the expected cost at create, in credits of $0.05."
                   file_url:
                     type: string
                     nullable: true
@@ -58926,8 +59610,13 @@ components:
                       cancelled_at:
                         type: string
                         nullable: true
+                      cancel_reason:
+                        type: string
+                        nullable: true
+                        description: "Why a cancelled run stopped: user, budget_exhausted, allowance_exhausted, subscription_required, data_enrichments_spent (back 00:00 UTC), data_lifetime_enrichments_spent, data_subscription_required, wait_timeout, batch_missing. Null unless cancelled."
                       spent_credits:
                         type: number
+                        description: "What the run spent so far, in credits of $0.05 (20 to the dollar): the sum of its ledger receipts."
                     required:
                       - state
                       - total_jobs
@@ -58936,7 +59625,7 @@ components:
                       - failed_jobs
                       - cancelled_at
                       - spent_credits
-                    description: "1:1 derived progress (include[]=progress): state (queued|running|finished|cancelled), job counters from the Laravel batch, spent_credits from the ledger."
+                    description: "1:1 derived progress (include[]=progress): state (queued|running|finished|cancelled), job counters from the Laravel batch, spent_credits from the ledger, cancel_reason once cancelled."
             required:
               - item
               - included
@@ -63469,6 +64158,474 @@ components:
                 - workflow_sid
                 - sender_profile_sid
                 - error_code
+          required:
+            - total_count
+            - groups
+      required:
+        - success
+        - operation
+        - items
+        - pagination
+        - applied_filters
+        - includes
+        - meta
+    SearchWorkflowTestsRequest:
+      type: object
+      description: Request body of `search_workflow_tests`.
+      properties:
+        filter:
+          type: object
+          properties:
+            sid:
+              type: object
+              properties:
+                eq:
+                  type: string
+                  minLength: 18
+                  maxLength: 18
+                  pattern: ^wf_ts_
+                  description: A/B test sid (wf_ts_…).
+                in:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 18
+                    maxLength: 18
+                    pattern: ^wf_ts_
+                    description: A/B test sid (wf_ts_…).
+              additionalProperties: false
+              description: wf_ts_ sid(s).
+            workflow_sid:
+              type: object
+              properties:
+                eq:
+                  type: string
+                  minLength: 18
+                  maxLength: 18
+                  pattern: ^wf_wf_
+                in:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 18
+                    maxLength: 18
+                    pattern: ^wf_wf_
+              additionalProperties: false
+              description: The tests that name this workflow as either flow (wf_wf_…).
+            playtable_sid:
+              type: object
+              properties:
+                eq:
+                  type: string
+                  minLength: 18
+                  maxLength: 18
+                  pattern: ^pt_tb_
+                in:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 18
+                    maxLength: 18
+                    pattern: ^pt_tb_
+              additionalProperties: false
+              description: The tests of a table (pt_tb_…).
+            status:
+              type: object
+              properties:
+                eq:
+                  type: string
+                  enum:
+                    - testing
+                    - decided
+                    - split
+                ne:
+                  type: string
+                  enum:
+                    - testing
+                    - decided
+                    - split
+                in:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - testing
+                      - decided
+                      - split
+                nin:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - testing
+                      - decided
+                      - split
+              additionalProperties: false
+              description: testing | decided | split.
+            created_at:
+              type: object
+              properties:
+                gte:
+                  type: string
+                lte:
+                  type: string
+                gt:
+                  type: string
+                lt:
+                  type: string
+              additionalProperties: false
+              description: ISO 8601 range; combine bounds in one object.
+            deleted_at:
+              type: object
+              properties:
+                gte:
+                  type: string
+                lte:
+                  type: string
+                is_null:
+                  type: boolean
+              additionalProperties: false
+              description: "Default scope is { is_null: true }."
+          description: "Field filters, ANDed: {field: {eq | ne | in | nin | gte | lte | gt | lt | is_null}}; q inside it is free text. Omit for every row."
+        include:
+          type: array
+          items:
+            type: string
+            enum:
+              - flows
+          description: Relations to attach to every item; omit for the bare rows.
+        sort:
+          type: object
+          properties:
+            field:
+              type: string
+              enum:
+                - created_at
+                - decide_at
+              description: The column to order by.
+            direction:
+              type: string
+              enum:
+                - asc
+                - desc
+              description: asc or desc; default desc.
+          required:
+            - field
+          description: One column and its direction; omit for the default order.
+        page_size:
+          type: integer
+          minimum: 0
+          maximum: 500
+          description: 0..500, default 50; 0 = counts only, 1 = the first row.
+        cursor:
+          type: string
+          nullable: true
+          description: pagination.next_cursor of the previous page.
+    SearchWorkflowTestsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        operation:
+          type: string
+          enum:
+            - search
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              item:
+                type: object
+                properties:
+                  sid:
+                    type: string
+                    description: A/B test sid (wf_ts_…).
+                  team_sid:
+                    type: string
+                    description: Owning team (ts_tm_…).
+                  playtable_sid:
+                    type: string
+                    description: The table both flows draw their people from (pt_tb_…).
+                  workflow_sids:
+                    type: array
+                    items:
+                      type: string
+                    description: The two flows, A first (wf_wf_…); A takes a person when the counts are equal.
+                  test_size:
+                    type: integer
+                    description: "The places of the test: the first people both audiences hold, alternately."
+                  test_days:
+                    type: integer
+                    description: The days the clock runs once both flows are published and active.
+                  status:
+                    type: string
+                    enum:
+                      - testing
+                      - decided
+                      - split
+                    description: testing | decided (the winner takes everyone new its audience holds) | split (the two share everyone new).
+                  started_at:
+                    type: string
+                    nullable: true
+                    description: When both flows were found live and the clock started; null before.
+                  decide_at:
+                    type: string
+                    nullable: true
+                    description: "When the clock decides: started_at + test_days; null before the clock."
+                  decided_at:
+                    type: string
+                    nullable: true
+                    description: When the test left testing; null while it runs.
+                  winner_workflow_sid:
+                    type: string
+                    nullable: true
+                    description: The winning flow (wf_wf_…) when decided; null otherwise.
+                  decided_by:
+                    type: string
+                    nullable: true
+                    description: '"metric" (the clock), or the actor sid of who decided or whose delete or archive of a flow ended the test.'
+                  decided_reason:
+                    type: string
+                    nullable: true
+                    enum:
+                      - positive
+                      - replied
+                      - tie
+                      - person
+                      - workflow_ended
+                    description: Why the test left testing; null while it runs.
+                  decision_counts:
+                    type: array
+                    nullable: true
+                    items:
+                      type: object
+                      properties:
+                        workflow_sid:
+                          type: string
+                          description: The flow (wf_wf_…).
+                        assigned_count:
+                          type: integer
+                          minimum: 0
+                          description: "Its test people: the people the test gave this flow."
+                        entered_count:
+                          type: integer
+                          minimum: 0
+                          description: Of them, the people whose journey in this flow began.
+                        replied_count:
+                          type: integer
+                          minimum: 0
+                          description: Of them, the people who replied on that journey.
+                        positive_count:
+                          type: integer
+                          minimum: 0
+                          description: Of them, the people on a positive pipeline stage now (soft interest to closed won).
+                      required:
+                        - workflow_sid
+                        - assigned_count
+                        - entered_count
+                        - replied_count
+                        - positive_count
+                    description: Each flow's numbers at the decision, A then B; null while it runs.
+                  waiting_count:
+                    type: integer
+                    minimum: 0
+                    description: People either audience holds that neither flow holds yet, waiting for a place or for the end; 0 after it.
+                  created_by:
+                    type: object
+                    properties:
+                      actor_type:
+                        type: string
+                        enum:
+                          - user
+                          - support
+                          - api_key
+                          - system
+                          - agent
+                      actor_sid:
+                        type: string
+                        nullable: true
+                      team_sid:
+                        type: string
+                      actor_name:
+                        type: string
+                        nullable: true
+                        description: The OAuth client that acted ("Claude", "n8n"); null for a user, an API key or a system job.
+                      oauth_client_sid:
+                        type: string
+                        nullable: true
+                        description: The acting OAuth client (id_oc_*); null off the OAuth path.
+                      reason:
+                        type: string
+                        nullable: true
+                        description: Why a system actor wrote the row (snapshot_capture_job, ...); null otherwise.
+                      permissions:
+                        type: object
+                        additionalProperties: {}
+                        description: "Internal audit context: the grant set the actor held at write time. Not a contract."
+                      cluster_id:
+                        type: integer
+                        nullable: true
+                        description: "Internal audit context: the cluster that served the write."
+                      trace_id:
+                        type: string
+                        nullable: true
+                        description: "Internal audit context: the trace id of the request that wrote the row."
+                    required:
+                      - actor_type
+                      - actor_sid
+                      - team_sid
+                      - permissions
+                    description: Who made the test.
+                  created_at:
+                    type: string
+                    description: ISO 8601 UTC.
+                  updated_at:
+                    type: string
+                    description: ISO 8601 UTC.
+                  deleted_at:
+                    type: string
+                    nullable: true
+                    description: ISO 8601 UTC; no verb deletes a test.
+                required:
+                  - sid
+                  - team_sid
+                  - playtable_sid
+                  - workflow_sids
+                  - test_size
+                  - test_days
+                  - status
+                  - started_at
+                  - decide_at
+                  - decided_at
+                  - winner_workflow_sid
+                  - decided_by
+                  - decided_reason
+                  - decision_counts
+                  - waiting_count
+                  - created_by
+                  - created_at
+                  - updated_at
+                  - deleted_at
+              included:
+                type: object
+                properties:
+                  flows:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        workflow_sid:
+                          type: string
+                          description: The flow (wf_wf_…).
+                        assigned_count:
+                          type: integer
+                          minimum: 0
+                          description: "Its test people: the people the test gave this flow."
+                        entered_count:
+                          type: integer
+                          minimum: 0
+                          description: Of them, the people whose journey in this flow began.
+                        replied_count:
+                          type: integer
+                          minimum: 0
+                          description: Of them, the people who replied on that journey.
+                        positive_count:
+                          type: integer
+                          minimum: 0
+                          description: Of them, the people on a positive pipeline stage now (soft interest to closed won).
+                      required:
+                        - workflow_sid
+                        - assigned_count
+                        - entered_count
+                        - replied_count
+                        - positive_count
+                    description: "Each flow's numbers now, A then B: what the clock will decide on."
+            required:
+              - item
+              - included
+        pagination:
+          type: object
+          properties:
+            next_cursor:
+              type: string
+              nullable: true
+            has_more:
+              type: boolean
+            total_count:
+              type: integer
+              nullable: true
+          required:
+            - next_cursor
+            - has_more
+            - total_count
+        applied_filters:
+          type: object
+          additionalProperties: {}
+        includes:
+          type: array
+          items:
+            type: string
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+              description: UUID v7; same 128-bit value as the X-Trace-Id header.
+            span_id:
+              type: string
+              pattern: ^[0-9a-f]{16}$
+              description: 16 hex chars, root span of this request.
+            timestamp:
+              type: string
+              description: ISO 8601 UTC (Y-m-dTH:i:sZ), response time.
+            duration_ms:
+              type: integer
+              minimum: 0
+              description: Server-side wall clock.
+            team_sid:
+              type: string
+              nullable: true
+              description: The team this call ran in (the token team, or the team_sid override). Null when unauthenticated; absent from pre-2026-08-20 backends.
+            actor_type:
+              type: string
+              nullable: true
+              description: user | agent | api_key | system. Null when unauthenticated; absent from pre-2026-08-20 backends.
+          required:
+            - trace_id
+            - span_id
+            - timestamp
+            - duration_ms
+        counts:
+          type: object
+          properties:
+            total_count:
+              type: integer
+              minimum: 0
+              description: Tests matching the filter scope.
+            groups:
+              type: object
+              properties:
+                status:
+                  anyOf:
+                    - type: object
+                      properties:
+                        testing:
+                          type: integer
+                          minimum: 0
+                        decided:
+                          type: integer
+                          minimum: 0
+                        split:
+                          type: integer
+                          minimum: 0
+                    - type: array
+                      items: {}
+                  description: Tests per status; absent key = zero.
+              required:
+                - status
           required:
             - total_count
             - groups
@@ -71791,7 +72948,7 @@ components:
                         pool:
                           type: integer
                           minimum: 0
-                      description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, for credits); each absent until its first read."
+                      description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, paid: $0.025 an engagement page, $0.005 a page of posts); each absent until its first read."
                 - type: array
                   items: {}
               description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at."
@@ -71876,7 +73033,7 @@ components:
             status_reason:
               type: string
               nullable: true
-              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the AI post filter ran out of credits; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
+              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
             next_collect_at:
               type: string
               nullable: true
@@ -74215,7 +75372,7 @@ components:
                         pool:
                           type: integer
                           minimum: 0
-                      description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, for credits); each absent until its first read."
+                      description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, paid: $0.025 an engagement page, $0.005 a page of posts); each absent until its first read."
                 - type: array
                   items: {}
               description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at."
@@ -74300,7 +75457,7 @@ components:
             status_reason:
               type: string
               nullable: true
-              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the AI post filter ran out of credits; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
+              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
             next_collect_at:
               type: string
               nullable: true
@@ -75567,7 +76724,7 @@ components:
           type: integer
           nullable: true
           minimum: 1
-          description: "find_people only: the credits one day may spend; null = no ceiling. 422 on an add_to_workflow play."
+          description: "find_people only: what one day may spend, in credits of $0.05 (20 to the dollar: 100 is $5); null = no ceiling. 422 on an add_to_workflow play."
     UpdatePlayResponse:
       type: object
       properties:
@@ -75961,7 +77118,7 @@ components:
             daily_credit_limit:
               type: integer
               nullable: true
-              description: "The plays that spend (find_people, and a watching play's reads): the credits one day may spend; null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
+              description: "The plays that spend (find_people, and a watching play's reads): what one day may spend, in credits of $0.05 (20 to the dollar: 100 is $5); null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
             last_run_at:
               type: string
               nullable: true
@@ -75985,7 +77142,7 @@ components:
                 credits:
                   type: integer
                   minimum: 0
-                  description: "What the run committed: the walk's estimate for the accounts appended (one credit per account); 0 for an add_to_workflow play."
+                  description: "What the run committed, in credits of $0.05 (20 to the dollar): the estimate for the accounts appended ($0.005 each, rounded up to a whole credit); 0 for an add_to_workflow play."
               required:
                 - matched
                 - acted
@@ -76407,7 +77564,7 @@ components:
                 tool_sid:
                   type: string
                   minLength: 1
-                  description: "People grid: get_lite_profile (name, headline, photo, location, country, premium/verified/Top Voice, LinkedIn ids; 1 credit), get_full_profile (that, about, role, company, all experience, education, skills; 3), get_profile_experience, get_profile_education, get_profile_skills (that list; 2 each), get_person_posts (the 10 newest posts; always live; 2). Either grid: get_company_lite_profile (the page's record: id, name, logo, about, website, headcount, HQ; 1), get_company_profile (industry, followers, size, HQ, about, website; 2), enrich_location (a place to address, timezone; free). A price is charged only when our accounts make the read: a saved answer and a read on the team's own LinkedIn account are free. A read takes any identifier a row holds; resolving one first costs 1 credit more. Or an integration step: in:{provider}.{operation} (list_provider_catalog), in:tool.{sid} (search_custom_tools). Unknown: 422 relation_not_found. A row without the input is skipped free."
+                  description: "People grid: get_lite_profile (name, headline, photo, location, country, premium/verified/Top Voice, LinkedIn ids), get_full_profile (that, about, role, company, all experience, education, skills), get_profile_experience, get_profile_education, get_profile_skills (that list), get_person_posts (the 10 newest posts; always live). Either grid: get_company_lite_profile (the page's record: id, name, logo, about, website, headcount, HQ), get_company_profile (industry, followers, size, HQ, about, website), enrich_location (a place to address, timezone; free). Reads cost $0.005 (get_full_profile $0.025) only when our accounts make them: a saved answer and a read on the team's own LinkedIn account are free. A read takes any identifier a row holds; resolving one first costs $0.005 more. Or an integration step: in:{provider}.{operation} (list_provider_catalog), in:tool.{sid} (search_custom_tools). Unknown: 422 relation_not_found. A row without the input is skipped free."
                 params:
                   type: object
                   additionalProperties: {}
@@ -76634,7 +77791,7 @@ components:
               nullable: true
               minimum: 0
               exclusiveMinimum: true
-              description: Max credits the column spends per UTC day (int > 0); null = no cap. On an auto_run column a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; without auto_run it ends error.
+              description: The most the column spends a UTC day, in credits of $0.05 (100 is $5), int > 0; null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
             preset_sid:
               type: string
               nullable: true
@@ -76935,7 +78092,7 @@ components:
                     tool_sid:
                       type: string
                       minLength: 1
-                      description: "People grid: get_lite_profile (name, headline, photo, location, country, premium/verified/Top Voice, LinkedIn ids; 1 credit), get_full_profile (that, about, role, company, all experience, education, skills; 3), get_profile_experience, get_profile_education, get_profile_skills (that list; 2 each), get_person_posts (the 10 newest posts; always live; 2). Either grid: get_company_lite_profile (the page's record: id, name, logo, about, website, headcount, HQ; 1), get_company_profile (industry, followers, size, HQ, about, website; 2), enrich_location (a place to address, timezone; free). A price is charged only when our accounts make the read: a saved answer and a read on the team's own LinkedIn account are free. A read takes any identifier a row holds; resolving one first costs 1 credit more. Or an integration step: in:{provider}.{operation} (list_provider_catalog), in:tool.{sid} (search_custom_tools). Unknown: 422 relation_not_found. A row without the input is skipped free."
+                      description: "People grid: get_lite_profile (name, headline, photo, location, country, premium/verified/Top Voice, LinkedIn ids), get_full_profile (that, about, role, company, all experience, education, skills), get_profile_experience, get_profile_education, get_profile_skills (that list), get_person_posts (the 10 newest posts; always live). Either grid: get_company_lite_profile (the page's record: id, name, logo, about, website, headcount, HQ), get_company_profile (industry, followers, size, HQ, about, website), enrich_location (a place to address, timezone; free). Reads cost $0.005 (get_full_profile $0.025) only when our accounts make them: a saved answer and a read on the team's own LinkedIn account are free. A read takes any identifier a row holds; resolving one first costs $0.005 more. Or an integration step: in:{provider}.{operation} (list_provider_catalog), in:tool.{sid} (search_custom_tools). Unknown: 422 relation_not_found. A row without the input is skipped free."
                     params:
                       type: object
                       additionalProperties: {}
@@ -77162,7 +78319,7 @@ components:
                   nullable: true
                   minimum: 0
                   exclusiveMinimum: true
-                  description: Max credits the column spends per UTC day (int > 0); null = no cap. On an auto_run column a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; without auto_run it ends error.
+                  description: The most the column spends a UTC day, in credits of $0.05 (100 is $5), int > 0; null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
                 preset_sid:
                   type: string
                   nullable: true
@@ -84565,6 +85722,7 @@ components:
             cost:
               type: number
               nullable: true
+              description: "What the last run of the cell cost, in credits of $0.05 (20 to the dollar): the sum of meta.steps[].cost; the credit ledger is the money truth."
             provider_sid:
               type: string
               nullable: true
@@ -84592,6 +85750,7 @@ components:
                           - skipped
                       cost:
                         type: number
+                        description: "What this step cost, in credits of $0.05 (20 to the dollar: 0.5 is $0.025); 0 = free or cached."
                       error:
                         type: string
                         nullable: true

@@ -39,10 +39,10 @@ The assistant never does more than you can: in each workspace it holds at most t
 - An assistant that takes a remote MCP server by its URL: claude.ai, the Claude desktop app, Claude Code, ChatGPT,
   Cursor, VS Code, Codex or another MCP client.
 
-The connection itself costs nothing: what the assistant runs spends credits as the same work does in the app. A
-suspended workspace is frozen: over a sign-in its tools that read still answer, so its data can be read and exported,
-and every tool that changes something answers `payment_required` (reason `subscription_required`) until a plan covers
-it, the plan resumes or the payment lands. A workspace is suspended when no plan covers it (one whose trial or plan
+The connection itself costs nothing: what the assistant runs is paid from the workspace's balance as the same work is
+in the app. A suspended workspace is frozen: over a sign-in its tools that read still answer, so its data can be read
+and exported, and every tool that changes something answers `payment_required` (reason `subscription_required`) until
+a plan covers it, the plan resumes or the payment lands. A workspace is suspended when no plan covers it (one whose trial or plan
 ended with no new subscription, one you created later, or one whose share was taken back under **Settings**,
 **Subscription**), when its plan is paused, or when its renewal is still unpaid 3 days after it failed. Over a sign-in,
 a suspended workspace's billing, General and Teammates settings, API keys, connected apps, white label, integrations
@@ -195,14 +195,14 @@ and if it looks in the wrong place, name the group: "look in playtables.crm".
 | `signals` | The visitor feed, who visited, binding a visitor to a person, who viewed your sender profiles, the plays of a table (create, price, switch on or off) | "Who visited the pricing page this week and has not replied?" |
 | `workspace.team` | Your account and workspaces, the workspace profile, members and invites, notifications | "Invite dana@acme.example with the same permissions as Marta." |
 | `workspace.access` | List API keys and revoke one, list connected apps and disconnect one | "Which keys have not been used in 60 days?" |
-| `workspace.billing` | Subscriptions, the price of a change before it is made, invoices and their PDF, the credit balance, what the credits went on | "How many credits do we have left, and what did enrichment cost this month?" |
+| `workspace.billing` | Subscriptions, the price of a change before it is made, invoices and their PDF, the balance of Premium data & AI credits and what it went on | "How much is left on our balance, and what did enrichment cost this month?" |
 | `workspace.website-tracking` | Register a site (its level and your consent duty confirmed first), get the script, check the install, key pages and events | "Why does acme.example show no visits since Tuesday?" |
 | `workspace.integrations` | The price list of paid operations, your own API connections and tools, CRM connections with their fields, lists and sync settings, the call log, and the Slack channels that hear alerts | "What does email verification cost?" |
 | `workspace.webhooks` | Subscribe an endpoint to events, send a signed test, read deliveries, send failed deliveries again | "Which webhook deliveries failed this week, and why?" |
 | `workspace.whitelabel` | Brands on your own domain, their certificate and email domain, who registered (white label accounts only) | "Why is the partnerco.example certificate not live yet?" |
 | `knowledge-base` | Search these docs and read a page whole: how the product works, the guides and the API reference. It holds no workspace data | "How do sync hours work?" |
 
-A plan change ([`change_billing_subscription`](/api-reference/id/billing_subscriptions/change-the-plan:-data-subscription-linkedin-inboxes-ai-sdr-data-line))
+A plan change ([`change_billing_subscription`](/api-reference/id/billing_subscriptions/change-the-plan:-data-subscription-linkedin-inboxes-ai-sdr-credits-a-month))
 is open to the subscription's buyer and to a member holding Billing Manage in the workspace the plan feeds. A CSV file does not travel through the chat: the assistant gets a
 single-use upload link that works for 15 minutes, the file goes to it as one plain HTTP `PUT`, and
 [`import_data_source`](/api-reference/playtables/data_sources/import-data-source) then confirms the column mapping
@@ -250,29 +250,29 @@ anything" when it matters.
 
 ## What does the assistant spend?
 
-The assistant spends credits from the workspace's balance only on paid work, the same work that costs credits in
-the app: email finding and verification, AI columns, Find people, enrichment, AI searches, a post's engagers read on
-our managed infrastructure, and the plays it switches on. Reading and editing are free. Three previews are paid:
+The assistant spends from the workspace's balance, in US dollars, only on paid work, the same work that costs money
+in the app: email finding and verification, AI columns, Find people, enrichment, AI searches, a post's engagers read
+on our managed infrastructure, and the plays it switches on. Reading and editing are free. Three previews are paid:
 seeing the filters an AI search would use
 ([`plan_data_source_filters`](/api-reference/playtables/data_sources/plan-data-source-filters)) costs what building
-the filter costs, one AI call plus 0.1 credit for each term it looks up (a term already looked up in the past week, or
+the filter costs, one AI call plus $5 per 1,000 terms it looks up (a term already looked up in the past week, or
 one that matches nothing, costs nothing), seeing the companies a description fits
 ([`preview_company_search`](/api-reference/playtables/data_sources/preview-company-search)) costs that plan and one
 page of results, and trying a prompt on one row
 ([`preview_playtable_field_run`](/api-reference/playtables/playtable_fields/preview-playtable-field-run)) costs what
 that row costs. Prices are in
-[Plans, credits and billing](/kb/workspace/plans-credits-and-billing).
+[Plans, prices and billing](/kb/workspace/plans-credits-and-billing).
 
 - Before a column run or a play, the assistant can price it with
-  [`estimate_credits`](/api-reference/playtables/playtable_fields/estimate-credits), which answers a minimum, an
-  expected and a maximum.
-- A run takes a cap, `max_budget`, and stops at it. A run with no cap is uncapped.
-- A column can carry a daily credit limit of its own (`daily_credit_limit`, per UTC day).
-- An AI search source has no estimate and no cap: it spends 0.5 credit on every page of results that returns
+  [`estimate_credits`](/api-reference/playtables/playtable_fields/estimate-the-price-of-paid-work), which answers a minimum, an
+  expected and a maximum, in units of $0.05 (20 to the dollar) that the assistant gives you in dollars.
+- A run takes a cap, `max_budget`, in the same units, and stops at it. A run with no cap is uncapped.
+- A column can carry a daily spending limit of its own (`daily_credit_limit`, per UTC day, in the same units).
+- An AI search source has no estimate and no cap: it spends $0.025 on every page of results that returns
   someone, up to 100 pages, so a careful assistant says so and waits for your yes.
-- A plan change spends money, not credits: after its preview shows the amount, the confirm charges the
-  subscription's card. The buyer, or a member holding Billing Manage in the workspace the plan feeds, can make it,
-  and the assistant never types a card.
+- A plan change is charged to the subscription's card, not to the balance: after its preview shows the amount, the
+  confirm charges the card. The buyer, or a member holding Billing Manage in the workspace the plan feeds, can make
+  it, and the assistant never types a card.
 
 ## What can the assistant not do?
 
@@ -441,6 +441,6 @@ summarized the error, ask it to repeat the error text word for word.
 
 - [Connect a client](/mcp/connect) and [MCP server](/mcp/overview), the developer pages
 - [Get started](/kb/start/get-started), [Team members and roles](/kb/workspace/team-members-and-roles),
-  [Plans, credits and billing](/kb/workspace/plans-credits-and-billing)
+  [Plans, prices and billing](/kb/workspace/plans-credits-and-billing)
 - [AI SDR](/kb/inbox/ai-sdr), [Build an outreach workflow](/kb/workflows/build-a-workflow),
   [Signals](/kb/signals/signals)

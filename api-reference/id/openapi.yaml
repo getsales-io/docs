@@ -485,7 +485,7 @@ paths:
       operationId: search_billing_products
       summary: Search billing products
       description: |-
-        The billing catalog: three products, data-credits (credits_pack), linkedin-sender-profiles (plan) and email-inboxes (addon), which the lines of an order hang under; nothing is priced here (quote_billing_subscription_order prices an order, the server shapes each line's price at checkout), so include prices answers no rows and limits are 0. is_active true is what is sold; the archived seats catalog stays inactive. Read-only: the catalog is authored in Paddle. page_size 0 returns the counts only.
+        The billing catalog: the products the lines of a GetSales plan hang under (the data subscription, the AI SDR, Premium data & AI credits, LinkedIn sender profiles, email inboxes). Nothing is priced here: quote_billing_subscription_order prices an order and the server shapes each line's price at checkout, so include prices answers no rows and limits are 0. Read-only, authored in Paddle. page_size 0 returns the counts only.
 
         Contract:
         - REST only: no MCP tool serves this route (registry package `mcp.id/billing_products`, surface api).
@@ -527,7 +527,7 @@ paths:
       operationId: quote_billing_subscription_order
       summary: Quote a billing order
       description: |-
-        Price an order before buying: the data subscription every plan holds (Startup, Sales team or Agency, one a bill), LinkedIn accounts, inbox packages, the AI SDR line (Startup's alone: Sales team and Agency include it) and Premium data & AI credits (one-time, bought only in the app), in USD, EUR or GBP, monthly or 12 + 2 months; data credits are retired. Answers the server's figures in minor units: each line, what is due now, the level, the entitlements, the three tiers priced. No side effects.
+        Price an order before buying: the data subscription every plan holds (Startup, Sales team or Agency, one a bill), LinkedIn accounts, inbox packages, the AI SDR line (Startup's alone: Sales team and Agency include it) and Premium data & AI credits in dollars, once or a month, in USD, EUR or GBP, monthly or 12 + 2 months. Answers the server's figures in minor units: each line, what is due now, the level, the entitlements, the three tiers priced. The order is bought in the app. No side effects.
 
         Contract:
         - MCP tool `quote_billing_subscription_order`, registry package `mcp.id/billing_subscriptions`, mount `workspace.billing`.
@@ -667,9 +667,9 @@ paths:
   /api/billing-subscriptions/{sid}/change:
     post:
       operationId: change_billing_subscription
-      summary: "Change the plan: data subscription, LinkedIn, inboxes, AI SDR, data line"
+      summary: "Change the plan: data subscription, LinkedIn, inboxes, AI SDR, credits a month"
       description: |-
-        Change the plan: data subscription, LinkedIn accounts (sender profiles), inbox packages, the AI SDR line, a running data line; each part its whole new value, an omitted one stays. DANGEROUS: up to two Paddle calls (free decreases and restorations, then the prorated part, which a refused card stops: 409 payment_declined). The first call, without commit_token, previews (nothing charged): preview_result names the steps, the charge now, the next payment, the pool after; say the money, then send commit_token on the person's word. Refused before Paddle: data_subscription null or no line left, 409 use_cancel; a plan with none changing without one, 422 data_subscription_required; a tier serving fewer workspaces than draw on it, 409 workspaces_limit (context.upgrade_to); a data raise, 422 data_credits_retired; ai_sdr, 422 ai_sdr_one_on_startup or ai_sdr_included_in_plan; Premium data & AI credits, 422 vendor_credits_by_checkout; a second email package, 409 email_single_package_only; a size change not in email_resize_directions, 409 email_resize_closed; mailboxes over the size, 409 email_package_does_not_fit (context.over: detach that many; 503 email_mailboxes_unknown: retry); a package leaving at its period's end resized, 409 email_package_size_fixed; a pool below its shares, 409 allocated_exceeds_pool. Never on an invoiced plan; the renewal date never moves. Who may: the buyer, or can_manage_billing where it feeds (a partner's pool: its buyer alone, else 403 not_subscription_owner).
+        Change the plan: data subscription, LinkedIn accounts (sender profiles), inbox packages, the AI SDR line, the credits a month; each part its whole new value, an omitted one stays. DANGEROUS: up to two Paddle calls (free decreases and restores, then the prorated part, which a refused card stops: 409 payment_declined). The first call, without commit_token, previews (nothing charged): preview_result names the steps, the charge now, the next payment, the pool after; say the money, then send commit_token on the person's word. Refused before Paddle: data_subscription null or no line left, 409 use_cancel; a plan with none changing without one, 422 data_subscription_required; a tier serving fewer workspaces than draw on it, 409 workspaces_limit (context.upgrade_to); ai_sdr, 422 ai_sdr_one_on_startup or ai_sdr_included_in_plan; credits on a discounted plan, 409 vendor_credits_under_discount; a top-up, 422 vendor_credits_by_checkout; a second email package, 409 email_single_package_only; a size change not in email_resize_directions, 409 email_resize_closed; mailboxes over the size, 409 email_package_does_not_fit (context.over: detach that many; 503 email_mailboxes_unknown: retry); a package leaving at its period's end resized, 409 email_package_size_fixed; a pool below its shares, 409 allocated_exceeds_pool. Never on an invoiced plan; the renewal date stays. Who may: the buyer, or can_manage_billing where it feeds (a partner's pool: its buyer alone, else 403 not_subscription_owner).
 
         Contract:
         - MCP tool `change_billing_subscription`, registry package `mcp.id/billing_subscriptions`, mount `workspace.billing`.
@@ -909,9 +909,9 @@ paths:
   /api/credit-lots/metrics:
     post:
       operationId: get_credit_lots_metrics
-      summary: Credit wallet balance
+      summary: Premium data & AI credits balance
       description: |-
-        The workspace's credit wallet, open to every member: available (spendable now), held (reserved by running work), granted and remaining over the active lots, next_expiry_at with next_expiry_amount (the dated lots alone; the plan's credits live with the plan), next_grant_at (the next monthly grant); counts.total_count is the active lots. One US dollar is 25 credits. A run's cost is its estimate (/mcp/playtables/columns); what was spent is the credit ledger (/mcp/playtables/sources).
+        The workspace's balance of Premium data & AI credits (money: $1 of it costs $1), open to every member: available (spendable now), held (reserved by running work), granted and remaining over the active lots (counts.total_count), next_expiry_at with next_expiry_amount (the dated lots), next_grant_at (the next monthly grant). The amounts are credits of $0.05 (20 to the dollar): say dollars. A run's price is its estimate (/mcp/playtables/columns); the receipts, search_credit_ledger_entries.
 
         Contract:
         - MCP tool `get_credit_lots_metrics`, registry package `mcp.id/credit_lots`, mount `workspace.billing`.
@@ -951,9 +951,9 @@ paths:
   /api/credit-transactions/metrics:
     post:
       operationId: get_credit_transactions_metrics
-      summary: Credit spend by day
+      summary: Spend by day
       description: |-
-        The workspace's credit spend over a REQUIRED period: spent (the confirmed debits), charged (their count, the units of work), granted and expired, counted by type, status, operation, day, product, feature, thing, container, person and starter. group_by created_date is the burn per day; filter.product with group_by container_sid reads a product by its tables or sender profiles, object_sid a table by its columns, actor_sid the people. The balance now is get_credit_lots_metrics.
+        The workspace's spend over a REQUIRED period: spent (the confirmed debits), granted and expired in credits of $0.05 (say dollars), charged (how many debits), counted by type, status, operation, day, product, feature, thing, container, person and starter. group_by created_date is the burn per day; filter.product with group_by container_sid reads a product by its tables or sender profiles, object_sid a table by its columns, actor_sid the people. The balance now is get_credit_lots_metrics.
 
         Contract:
         - MCP tool `get_credit_transactions_metrics`, registry package `mcp.id/credit_transactions`, mount `workspace.billing`.
@@ -1845,7 +1845,7 @@ paths:
       operationId: search_subscription_allocations
       summary: Search subscription allocations
       description: |-
-        How a subscription's pool is split across workspaces, or what one workspace draws from: subscription_sid.eq for the split of one pool, team_sid.eq for a workspace's share (its capacity: sender profiles, credits per period, the White label). Scope: the pools the caller bought, plus the current workspace's own share. include team for the workspace with its status, ai_sdr for the AI SDR each share holds by its plan (1 or 0). Oldest share first by default. page_size 0 returns the count only.
+        How a subscription's pool is split across workspaces, or what one workspace draws from: subscription_sid.eq for the split of one pool, team_sid.eq for a workspace's share (its capacity: sender profiles, credits a month, the White label). Scope: the pools the caller bought, plus the current workspace's own share. include team for the workspace with its status, ai_sdr for the AI SDR each share holds by its plan (1 or 0). Oldest share first by default. page_size 0 returns the count only.
 
         Contract:
         - MCP tool `search_subscription_allocations`, registry package `mcp.id/subscription_allocations`, mount `workspace.billing`.
@@ -3452,6 +3452,17 @@ components:
           required:
             - licenses
           description: "The AI SDR line's target, Startup's alone ($99 a month): added prorated now, removed at the period's end. Sales team and Agency include the AI SDR: a line there is 422 ai_sdr_included_in_plan. Omit to keep it."
+        vendor_credits:
+          type: object
+          properties:
+            monthly_usd:
+              type: integer
+              minimum: 0
+              maximum: 100000
+              description: "The new Premium data & AI credits a month, whole US dollars: 0 removes them, else 50 to 100,000."
+          required:
+            - monthly_usd
+          description: "The credits a month, added, raised, lowered or removed from the next renewal with nothing charged now: the period keeps what it holds. A plan carrying a discount takes none (409 vendor_credits_under_discount). A top-up is the app's checkout. Omit to keep."
         data:
           type: object
           properties:
@@ -3459,10 +3470,10 @@ components:
               type: integer
               minimum: 0
               maximum: 1000000
-              description: "The new credits a month: 0, or from 1,000, never above the running line or the paid term."
+              description: "The line's new credits a month, in credits of $0.05: 0, or from 1,000, never above the running line or the paid term."
           required:
             - credits
-          description: "A running data line's target: lowered from the next period (0 included), or back up to what the period was paid for, free; above that is 422 data_credits_retired (Premium data & AI credits replace the line). Omit to keep it."
+          description: "A data line an older plan still runs (credits of $0.05 a month): lowered from the next period (0 included), or back up to what the period paid for, free; a raise is 422 data_credits_retired (monthly credits: vendor_credits.monthly_usd). Omit to keep it."
     ChangeBillingSubscriptionResponse:
       type: object
       properties:
@@ -3691,7 +3702,7 @@ components:
                 properties:
                   line:
                     type: string
-                    description: data_subscription | linkedin | email | ai_sdr | data.
+                    description: data_subscription | linkedin | email | ai_sdr | vendor_credits_monthly (whole dollars a month, from the next period, charged nothing now) | data (an older plan's credits of $0.05).
                   kind:
                     type: string
                     description: increase | decrease | restore (back up to what the period was paid for, free) | resize (the one email package takes another size).
@@ -3750,7 +3761,7 @@ components:
               type: object
               additionalProperties:
                 type: number
-              description: "The pool after the change: linkedin_sender_profiles, email_inboxes, credits_per_month, whitelabel (1 with the Agency tier, as quote_after.capacity says)."
+              description: "The pool after the change: linkedin_sender_profiles, email_inboxes, credits_per_month (in credits of $0.05: 20 to the dollar), whitelabel (1 with the Agency tier, as quote_after.capacity says)."
             quote_after:
               type: object
               properties:
@@ -3768,29 +3779,29 @@ components:
                   items:
                     type: object
                     additionalProperties: {}
-                  description: "One per line ordered: line (data_subscription | linkedin | email | ai_sdr | vendor_credits; data only as a running plan's, in a change's quote_after), its tier and limits, accounts, packages, licenses, credits or usd, rate_minor, monthly_minor and invoice_minor."
+                  description: "One per line ordered: line (data_subscription | linkedin | email | ai_sdr | vendor_credits, the one-time top-up | vendor_credits_monthly, the credits a month; data only as an older plan's, in a change's quote_after), its tier and limits, accounts, packages, licenses, credits (a data line's, of $0.05) or usd, rate_minor, monthly_minor and invoice_minor (vendor_credits_monthly: monthly_minor times 14 on 12 + 2)."
                 monthly_minor:
                   type: integer
                   description: The recurring lines a month, before 12 + 2.
                 recurring_invoice_minor:
                   type: integer
-                  description: "The recurring invoice: the monthly sum, times 12 on annual."
+                  description: "The recurring invoice: the monthly sum, times 12 on annual, but the credits a month times 14 (credits take no free months)."
                 one_time_minor:
                   type: integer
-                  description: "The one-time line, paid once: Premium data & AI credits (vendor_credits)."
+                  description: "The one-time line, paid once: the Premium data & AI credits top-up (vendor_credits.usd)."
                 due_now_minor:
                   type: integer
                   description: "The first payment before tax and coupons: the recurring invoice plus the one-time line."
                 has_recurring:
                   type: boolean
-                  description: false = nothing renews (Premium data & AI credits alone), which makes no subscription.
+                  description: false = nothing renews (a one-time top-up alone), which makes no subscription.
                 service_months:
                   type: integer
                   nullable: true
                   description: 1, or 14 for 12 + 2; null when nothing recurs.
                 grant_count:
                   type: integer
-                  description: How many monthly credit grants the period pays for (1, or 14).
+                  description: How many monthly grants of Premium data & AI credits the period pays for (1, or 14 on 12 + 2).
                 credit_expiry_days:
                   type: integer
                   nullable: true
@@ -3799,7 +3810,7 @@ components:
                   type: object
                   additionalProperties:
                     type: number
-                  description: "What the order grants a workspace: linkedin_sender_profiles, email_inboxes, credits_per_month, whitelabel (1 with the Agency tier alone; with no tier 0 on a new order, the Business level's rule on a plan sold before the tiers)."
+                  description: "What the order grants a workspace: linkedin_sender_profiles, email_inboxes, credits_per_month (the Premium data & AI credits a month, in credits of $0.05: 20 to the dollar), whitelabel (1 with the Agency tier alone; with no tier 0 on a new order, the Business level's rule on a plan sold before the tiers)."
                 entitlements:
                   type: object
                   properties:
@@ -4481,7 +4492,7 @@ components:
         credits_per_month:
           type: integer
           minimum: 0
-          description: Platform credits granted every month; default 0.
+          description: "Its Premium data & AI credits a month out of the pool's, in credits of $0.05 (20 to the dollar: 200 is $10); default 0."
         whitelabel:
           type: integer
           minimum: 0
@@ -4567,7 +4578,7 @@ components:
               description: Inboxes the workspace may connect.
             credits_per_month:
               type: integer
-              description: Platform credits granted to the workspace every month of the paid period (one lot per grant, kept while the plan runs and burnt when the workspace leaves it).
+              description: "The workspace's Premium data & AI credits a month, in credits of $0.05 (20 to the dollar: 1,000 is $50), granted every month of service (one lot per grant, kept while the plan runs and burnt when the workspace leaves it)."
             whitelabel:
               type: integer
               description: 1 = the workspace may register white label brands; 0 = not.
@@ -4964,19 +4975,19 @@ components:
                   description: Inboxes the workspace may connect.
                 credits_per_month:
                   type: integer
-                  description: Platform credits granted to the workspace every month of the paid period.
+                  description: "Premium data & AI credits granted to the workspace every month of service, in credits of $0.05 (20 to the dollar: 1,000 is $50)."
                 whitelabel:
                   type: integer
                   description: 1 = the workspace may register white label brands, 0 = not.
                 linkedin_seats:
                   type: integer
-                  description: Retired on 2026-10-25, always 0 here (linkedin_sender_profiles replaced it).
+                  description: "Not used on GetSales: always 0."
                 email_seats:
                   type: integer
-                  description: Retired on 2026-10-25, always 0 here (email_inboxes replaced it).
+                  description: "Not used on GetSales: always 0."
                 credits_per_period:
                   type: integer
-                  description: Retired on 2026-10-25, always 0 here (credits_per_month replaced it).
+                  description: "Not used on GetSales: always 0."
                 accounts:
                   type: integer
                   description: "Not used on GetSales: always 0."
@@ -6570,7 +6581,7 @@ components:
               items:
                 type: object
                 additionalProperties: {}
-              description: "One descriptor per line: line (data_subscription | linkedin | email | ai_sdr | data) with its tier, accounts, packages, licenses or credits and monthly_minor; empty on the trial."
+              description: "One descriptor per line: line (data_subscription | linkedin | email | ai_sdr | vendor_credits_monthly | data) with its tier, accounts, packages, licenses, usd (the credits a month, whole dollars) or credits (an older data line's, of $0.05) and monthly_minor; empty on the trial."
             card:
               type: object
               properties:
@@ -7589,27 +7600,27 @@ components:
                       description: The wallet axis the numbers are for.
                     available:
                       type: number
-                      description: "Credits the workspace can spend now: the active lots minus the holds of running work. Two decimals (0.01 is the smallest amount)."
+                      description: "What the workspace can spend now, in credits of $0.05 (20 to the dollar: 1,000 is $50): the active lots minus the holds of running work. Two decimals."
                     held:
                       type: number
-                      description: Credits reserved by work in flight (a run, a play), released or captured when it ends.
+                      description: Reserved by work in flight (a run, a play), released or captured when it ends; in credits of $0.05.
                     granted:
                       type: number
-                      description: Credits issued over the active lots.
+                      description: Issued over the active lots, in credits of $0.05.
                     remaining:
                       type: number
-                      description: What is left of the active lots before the holds.
+                      description: What is left of the active lots before the holds, in credits of $0.05.
                     next_expiry_at:
                       type: string
                       nullable: true
                       description: "ISO 8601 UTC when the soonest DATED lot lapses (the trial's grant, credits bought with no plan); null = none. The plan's lots carry no date: they live with the plan and burn when the workspace leaves it."
                     next_expiry_amount:
                       type: number
-                      description: How many credits lapse then; 0 when no lot is active.
+                      description: What lapses then, in credits of $0.05; 0 when no lot is active.
                     next_grant_at:
                       type: string
                       nullable: true
-                      description: ISO 8601 UTC when the next monthly grant lands through the workspace's share (the battery's refill); null with no recurring credits.
+                      description: ISO 8601 UTC when the next monthly grant lands through the workspace's share (the battery's refill); null with no credits a month.
                   required:
                     - kind
                     - available
@@ -7629,27 +7640,27 @@ components:
                   description: The wallet axis the numbers are for.
                 available:
                   type: number
-                  description: "Credits the workspace can spend now: the active lots minus the holds of running work. Two decimals (0.01 is the smallest amount)."
+                  description: "What the workspace can spend now, in credits of $0.05 (20 to the dollar: 1,000 is $50): the active lots minus the holds of running work. Two decimals."
                 held:
                   type: number
-                  description: Credits reserved by work in flight (a run, a play), released or captured when it ends.
+                  description: Reserved by work in flight (a run, a play), released or captured when it ends; in credits of $0.05.
                 granted:
                   type: number
-                  description: Credits issued over the active lots.
+                  description: Issued over the active lots, in credits of $0.05.
                 remaining:
                   type: number
-                  description: What is left of the active lots before the holds.
+                  description: What is left of the active lots before the holds, in credits of $0.05.
                 next_expiry_at:
                   type: string
                   nullable: true
                   description: "ISO 8601 UTC when the soonest DATED lot lapses (the trial's grant, credits bought with no plan); null = none. The plan's lots carry no date: they live with the plan and burn when the workspace leaves it."
                 next_expiry_amount:
                   type: number
-                  description: How many credits lapse then; 0 when no lot is active.
+                  description: What lapses then, in credits of $0.05; 0 when no lot is active.
                 next_grant_at:
                   type: string
                   nullable: true
-                  description: ISO 8601 UTC when the next monthly grant lands through the workspace's share (the battery's refill); null with no recurring credits.
+                  description: ISO 8601 UTC when the next monthly grant lands through the workspace's share (the battery's refill); null with no credits a month.
               required:
                 - kind
                 - available
@@ -7755,7 +7766,7 @@ components:
               type: string
               minLength: 18
               maxLength: 18
-              description: "One person (us_mb_) the credits count for: who ran it, who asked Creator, who set up the column that runs on new rows."
+              description: "One person (us_mb_) the spend counts for: who ran it, who asked Creator, who set up the column that runs on new rows."
             started_by:
               type: string
               enum:
@@ -7920,7 +7931,7 @@ components:
                                 minimum: 0
                             - type: array
                               items: {}
-                          description: "Flat {sid: rows}: the person the credits count for."
+                          description: "Flat {sid: rows}: the person the spend counts for."
                         started_by:
                           anyOf:
                             - type: object
@@ -7941,7 +7952,7 @@ components:
                         - container_sid
                         - actor_sid
                         - started_by
-                      description: "One axis per CreditTransactionGroupableFieldsEnum value: row counts, never credits."
+                      description: "One axis per CreditTransactionGroupableFieldsEnum value: row counts, never amounts."
                   required:
                     - total_count
                     - groups
@@ -7951,15 +7962,15 @@ components:
                     spent:
                       type: number
                       minimum: 0
-                      description: "Credits the confirmed debits took in [from, to), two decimals (five 0.1 verifications are 0.5): a pending hold is reserved, not spent; a released or expired hold never left the wallet."
+                      description: "What the confirmed debits took in [from, to), in credits of $0.05 (20 to the dollar: 0.5 is $0.025), two decimals: a pending hold is reserved, not spent; a released or expired hold never left the wallet."
                     granted:
                       type: number
                       minimum: 0
-                      description: Credits the confirmed allocations and refunds brought in [from, to).
+                      description: What the confirmed allocations and refunds brought in [from, to), in credits of $0.05.
                     expired:
                       type: number
                       minimum: 0
-                      description: "Credits that lapsed unspent in [from, to): a period's lot dies with the period."
+                      description: "What lapsed unspent in [from, to), in credits of $0.05: a period's lot dies with the period."
                     charged:
                       type: integer
                       minimum: 0
@@ -8071,7 +8082,7 @@ components:
                                   minimum: 0
                               - type: array
                                 items: {}
-                            description: "Flat {sid: rows}: the person the credits count for."
+                            description: "Flat {sid: rows}: the person the spend counts for."
                           started_by:
                             anyOf:
                               - type: object
@@ -8092,7 +8103,7 @@ components:
                           - container_sid
                           - actor_sid
                           - started_by
-                        description: "One axis per CreditTransactionGroupableFieldsEnum value: row counts, never credits."
+                        description: "One axis per CreditTransactionGroupableFieldsEnum value: row counts, never amounts."
                     required:
                       - total_count
                       - groups
@@ -8102,15 +8113,15 @@ components:
                       spent:
                         type: number
                         minimum: 0
-                        description: "Credits the confirmed debits took in [from, to), two decimals (five 0.1 verifications are 0.5): a pending hold is reserved, not spent; a released or expired hold never left the wallet."
+                        description: "What the confirmed debits took in [from, to), in credits of $0.05 (20 to the dollar: 0.5 is $0.025), two decimals: a pending hold is reserved, not spent; a released or expired hold never left the wallet."
                       granted:
                         type: number
                         minimum: 0
-                        description: Credits the confirmed allocations and refunds brought in [from, to).
+                        description: What the confirmed allocations and refunds brought in [from, to), in credits of $0.05.
                       expired:
                         type: number
                         minimum: 0
-                        description: "Credits that lapsed unspent in [from, to): a period's lot dies with the period."
+                        description: "What lapsed unspent in [from, to), in credits of $0.05: a period's lot dies with the period."
                       charged:
                         type: integer
                         minimum: 0
@@ -8442,7 +8453,7 @@ components:
                 properties:
                   key:
                     type: string
-                    description: "The kind of mail: account, billing, channels (LinkedIn accounts, mailboxes, the email server), agents (AI SDR hand-offs), website (the script stopped, live visits), signals_digest (the morning digest), tables (a data source stopped), credits (running low), tips (the welcome and the connect reminder), white_label (listed only for a person who runs one)."
+                    description: "The kind of mail: account, billing, channels (LinkedIn accounts, mailboxes, the email server), agents (AI SDR hand-offs), website (the script stopped, live visits), signals_digest (the morning digest), tables (a data source stopped), credits (the Premium data & AI credits balance running low), tips (the welcome and the connect reminder), white_label (listed only for a person who runs one)."
                   email:
                     type: boolean
                     description: Whether the person gets this kind of mail.
@@ -9147,7 +9158,7 @@ components:
               description: Inboxes the workspace may connect.
             credits_per_month:
               type: integer
-              description: Platform credits granted to the workspace every month of the paid period (one lot per grant, kept while the plan runs and burnt when the workspace leaves it).
+              description: "The workspace's Premium data & AI credits a month, in credits of $0.05 (20 to the dollar: 1,000 is $50), granted every month of service (one lot per grant, kept while the plan runs and burnt when the workspace leaves it)."
             whitelabel:
               type: integer
               description: 1 = the workspace may register white label brands; 0 = not.
@@ -9277,19 +9288,19 @@ components:
                   description: Inboxes the workspace may connect.
                 credits_per_month:
                   type: integer
-                  description: Platform credits granted to the workspace every month of the paid period.
+                  description: "Premium data & AI credits granted to the workspace every month of service, in credits of $0.05 (20 to the dollar: 1,000 is $50)."
                 whitelabel:
                   type: integer
                   description: 1 = the workspace may register white label brands, 0 = not.
                 linkedin_seats:
                   type: integer
-                  description: Retired on 2026-10-25, always 0 here (linkedin_sender_profiles replaced it).
+                  description: "Not used on GetSales: always 0."
                 email_seats:
                   type: integer
-                  description: Retired on 2026-10-25, always 0 here (email_inboxes replaced it).
+                  description: "Not used on GetSales: always 0."
                 credits_per_period:
                   type: integer
-                  description: Retired on 2026-10-25, always 0 here (credits_per_month replaced it).
+                  description: "Not used on GetSales: always 0."
                 accounts:
                   type: integer
                   description: "Not used on GetSales: always 0."
@@ -10617,16 +10628,16 @@ components:
               type: integer
               minimum: 0
               maximum: 1000000
-              description: "0 alone passes: any credits are 422 data_credits_retired."
+              description: "0 alone passes: any other number is 422 data_credits_retired."
             mode:
               type: string
               enum:
                 - recurring
                 - one_time
-              description: recurring or one_time; both retired with the data line.
+              description: "recurring or one_time: neither is sold."
           required:
             - credits
-          description: "Retired since 2026-11-29: data credits are no longer sold (422 data_credits_retired), and Premium data & AI credits (vendor_credits) replace them. Omit."
+          description: "The old data line, not sold: anything but 0 is 422 data_credits_retired. Premium data & AI credits are vendor_credits, in dollars: usd once, monthly_usd a month. Omit."
         linkedin:
           type: object
           properties:
@@ -10686,10 +10697,13 @@ components:
               type: integer
               minimum: 0
               maximum: 100000
-              description: "Whole US dollars: 0, or from 50 to 100,000. In EUR and GBP the order pays the localized figure and the balance takes the dollars."
-          required:
-            - usd
-          description: "Premium data & AI credits: one-time dollars on the balance, bought only by a checkout in the app, with a data subscription or for a workspace on a running plan (else 422 vendor_credits_without_subscription); no promo code covers them. Omit for none."
+              description: "A one-time top-up, whole US dollars: 0, or 50 to 100,000, beside a data subscription or on a running plan (else 422 vendor_credits_without_subscription). In EUR or GBP the order pays the localized figure; the balance takes the dollars."
+            monthly_usd:
+              type: integer
+              minimum: 0
+              maximum: 100000
+              description: "Premium data & AI credits a month, whole US dollars: 0, or 50 to 100,000, paid like usd and granted at the start of every month of service. On 12 + 2 it is billed for all 14 months: credits take no free months."
+          description: "Premium data & AI credits at face value ($1 of balance costs $1), never discounted: no code covers them (promo_code_with_vendor_credits), a discounted plan takes no monthly_usd (409 vendor_credits_under_discount). Omit for none."
         promo_code:
           type: string
           nullable: true
@@ -10730,29 +10744,29 @@ components:
               items:
                 type: object
                 additionalProperties: {}
-              description: "One per line ordered: line (data_subscription | linkedin | email | ai_sdr | vendor_credits; data only as a running plan's, in a change's quote_after), its tier and limits, accounts, packages, licenses, credits or usd, rate_minor, monthly_minor and invoice_minor."
+              description: "One per line ordered: line (data_subscription | linkedin | email | ai_sdr | vendor_credits, the one-time top-up | vendor_credits_monthly, the credits a month; data only as an older plan's, in a change's quote_after), its tier and limits, accounts, packages, licenses, credits (a data line's, of $0.05) or usd, rate_minor, monthly_minor and invoice_minor (vendor_credits_monthly: monthly_minor times 14 on 12 + 2)."
             monthly_minor:
               type: integer
               description: The recurring lines a month, before 12 + 2.
             recurring_invoice_minor:
               type: integer
-              description: "The recurring invoice: the monthly sum, times 12 on annual."
+              description: "The recurring invoice: the monthly sum, times 12 on annual, but the credits a month times 14 (credits take no free months)."
             one_time_minor:
               type: integer
-              description: "The one-time line, paid once: Premium data & AI credits (vendor_credits)."
+              description: "The one-time line, paid once: the Premium data & AI credits top-up (vendor_credits.usd)."
             due_now_minor:
               type: integer
               description: "The first payment before tax and coupons: the recurring invoice plus the one-time line."
             has_recurring:
               type: boolean
-              description: false = nothing renews (Premium data & AI credits alone), which makes no subscription.
+              description: false = nothing renews (a one-time top-up alone), which makes no subscription.
             service_months:
               type: integer
               nullable: true
               description: 1, or 14 for 12 + 2; null when nothing recurs.
             grant_count:
               type: integer
-              description: How many monthly credit grants the period pays for (1, or 14).
+              description: How many monthly grants of Premium data & AI credits the period pays for (1, or 14 on 12 + 2).
             credit_expiry_days:
               type: integer
               nullable: true
@@ -10761,7 +10775,7 @@ components:
               type: object
               additionalProperties:
                 type: number
-              description: "What the order grants a workspace: linkedin_sender_profiles, email_inboxes, credits_per_month, whitelabel (1 with the Agency tier alone; with no tier 0 on a new order, the Business level's rule on a plan sold before the tiers)."
+              description: "What the order grants a workspace: linkedin_sender_profiles, email_inboxes, credits_per_month (the Premium data & AI credits a month, in credits of $0.05: 20 to the dollar), whitelabel (1 with the Agency tier alone; with no tier 0 on a new order, the Business level's rule on a plan sold before the tiers)."
             entitlements:
               type: object
               properties:
@@ -11902,7 +11916,7 @@ components:
                   items:
                     type: string
               additionalProperties: false
-              description: data-credits | linkedin-sender-profiles | email-inboxes.
+              description: data-subscription | ai-sdr | vendor-credits | linkedin-sender-profiles | email-inboxes.
             type:
               type: object
               properties:
@@ -12047,14 +12061,14 @@ components:
                     description: Display name.
                   slug:
                     type: string
-                    description: data-credits, linkedin-sender-profiles, email-inboxes; the archived seats catalog (linkedin-seat, email-seat, credits, whitelabel) is inactive.
+                    description: "data-subscription (the plan: Startup, Sales team or Agency), ai-sdr (the AI SDR license, Startup's add-on), vendor-credits (Premium data & AI credits), linkedin-sender-profiles or email-inboxes."
                   type:
                     type: string
                     enum:
                       - plan
                       - addon
                       - credits_pack
-                    description: plan = LinkedIn sender profiles; addon = email inbox capacity; credits_pack = data credits.
+                    description: plan = the data subscription or LinkedIn sender profiles; addon = the AI SDR or email inbox capacity; credits_pack = Premium data & AI credits (vendor-credits).
                   limits:
                     type: object
                     properties:
@@ -12069,13 +12083,13 @@ components:
                         description: "0 on this product: the line's price carries the credits."
                       linkedin_seats:
                         type: integer
-                        description: Retired on 2026-10-25, 0.
+                        description: "Not used on GetSales: always 0."
                       email_seats:
                         type: integer
-                        description: Retired on 2026-10-25, 0.
+                        description: "Not used on GetSales: always 0."
                       credits_per_period:
                         type: integer
-                        description: Retired on 2026-10-25, 0.
+                        description: "Not used on GetSales: always 0."
                       whitelabel:
                         type: integer
                         description: "0: white label comes with the Agency data subscription (billing stage 8), not a line."
@@ -12096,7 +12110,7 @@ components:
                     description: What one unit grants.
                   is_active:
                     type: boolean
-                    description: false = no longer sold.
+                    description: true = in the catalog, false = not sold.
                   visibility:
                     type: string
                     nullable: true
@@ -12670,7 +12684,7 @@ components:
                     items:
                       type: object
                       additionalProperties: {}
-                    description: "One descriptor per line: line (data_subscription | linkedin | email | ai_sdr | data) with its tier, accounts, packages, licenses or credits and monthly_minor; empty on the trial."
+                    description: "One descriptor per line: line (data_subscription | linkedin | email | ai_sdr | vendor_credits_monthly | data) with its tier, accounts, packages, licenses, usd (the credits a month, whole dollars) or credits (an older data line's, of $0.05) and monthly_minor; empty on the trial."
                   card:
                     type: object
                     properties:
@@ -14759,7 +14773,7 @@ components:
                     description: Inboxes the workspace may connect.
                   credits_per_month:
                     type: integer
-                    description: Platform credits granted to the workspace every month of the paid period (one lot per grant, kept while the plan runs and burnt when the workspace leaves it).
+                    description: "The workspace's Premium data & AI credits a month, in credits of $0.05 (20 to the dollar: 1,000 is $50), granted every month of service (one lot per grant, kept while the plan runs and burnt when the workspace leaves it)."
                   whitelabel:
                     type: integer
                     description: 1 = the workspace may register white label brands; 0 = not.
@@ -15390,19 +15404,19 @@ components:
                         description: Inboxes the workspace may connect.
                       credits_per_month:
                         type: integer
-                        description: Platform credits granted to the workspace every month of the paid period.
+                        description: "Premium data & AI credits granted to the workspace every month of service, in credits of $0.05 (20 to the dollar: 1,000 is $50)."
                       whitelabel:
                         type: integer
                         description: 1 = the workspace may register white label brands, 0 = not.
                       linkedin_seats:
                         type: integer
-                        description: Retired on 2026-10-25, always 0 here (linkedin_sender_profiles replaced it).
+                        description: "Not used on GetSales: always 0."
                       email_seats:
                         type: integer
-                        description: Retired on 2026-10-25, always 0 here (email_inboxes replaced it).
+                        description: "Not used on GetSales: always 0."
                       credits_per_period:
                         type: integer
-                        description: Retired on 2026-10-25, always 0 here (credits_per_month replaced it).
+                        description: "Not used on GetSales: always 0."
                       accounts:
                         type: integer
                         description: "Not used on GetSales: always 0."
@@ -16679,7 +16693,7 @@ components:
                 properties:
                   key:
                     type: string
-                    description: "The kind of mail: account, billing, channels (LinkedIn accounts, mailboxes, the email server), agents (AI SDR hand-offs), website (the script stopped, live visits), signals_digest (the morning digest), tables (a data source stopped), credits (running low), tips (the welcome and the connect reminder), white_label (listed only for a person who runs one)."
+                    description: "The kind of mail: account, billing, channels (LinkedIn accounts, mailboxes, the email server), agents (AI SDR hand-offs), website (the script stopped, live visits), signals_digest (the morning digest), tables (a data source stopped), credits (the Premium data & AI credits balance running low), tips (the welcome and the connect reminder), white_label (listed only for a person who runs one)."
                   email:
                     type: boolean
                     description: Whether the person gets this kind of mail.
@@ -16990,7 +17004,7 @@ components:
         credits_per_month:
           type: integer
           minimum: 0
-          description: New credits a month.
+          description: New credits a month, in credits of $0.05 (20 to the dollar).
         whitelabel:
           type: integer
           minimum: 0
@@ -17073,7 +17087,7 @@ components:
               description: Inboxes the workspace may connect.
             credits_per_month:
               type: integer
-              description: Platform credits granted to the workspace every month of the paid period (one lot per grant, kept while the plan runs and burnt when the workspace leaves it).
+              description: "The workspace's Premium data & AI credits a month, in credits of $0.05 (20 to the dollar: 1,000 is $50), granted every month of service (one lot per grant, kept while the plan runs and burnt when the workspace leaves it)."
             whitelabel:
               type: integer
               description: 1 = the workspace may register white label brands; 0 = not.
@@ -17477,19 +17491,19 @@ components:
                   description: Inboxes the workspace may connect.
                 credits_per_month:
                   type: integer
-                  description: Platform credits granted to the workspace every month of the paid period.
+                  description: "Premium data & AI credits granted to the workspace every month of service, in credits of $0.05 (20 to the dollar: 1,000 is $50)."
                 whitelabel:
                   type: integer
                   description: 1 = the workspace may register white label brands, 0 = not.
                 linkedin_seats:
                   type: integer
-                  description: Retired on 2026-10-25, always 0 here (linkedin_sender_profiles replaced it).
+                  description: "Not used on GetSales: always 0."
                 email_seats:
                   type: integer
-                  description: Retired on 2026-10-25, always 0 here (email_inboxes replaced it).
+                  description: "Not used on GetSales: always 0."
                 credits_per_period:
                   type: integer
-                  description: Retired on 2026-10-25, always 0 here (credits_per_month replaced it).
+                  description: "Not used on GetSales: always 0."
                 accounts:
                   type: integer
                   description: "Not used on GetSales: always 0."

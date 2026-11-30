@@ -1,7 +1,7 @@
 ---
 title: "Build an outreach workflow"
 sidebarTitle: "Build a workflow"
-description: "A GetSales workflow runs a table's people through LinkedIn and email steps. Sources enroll each person once (a view, a filter, an event or manual adds, auto-add at once and every 10 minutes), each person gets one sender profile on entry (Fair balance by default) and keeps it unless a Rotate sender step, a restart or that sender profile's deletion gives them another, each step becomes a task when the person reaches it, a step that fails for good stops the journey, sends leave inside the sending window and each sender profile's daily limits, a reply pauses the person in every live workflow unless After a reply is Continue the sequence, a Manual task step sends nothing and holds the person until its task in Unibox, assigned to the sender profile's assignee, is closed (Done moves them on, Cancel task or Skip skips the step) or expires after a month, and LinkedIn and email steps spend no credits. Built in a table's Workflows tab or with create_workflow, create_workflow_source, validate_workflow, publish_workflow and resume_workflow, and a Manual task's task is closed with update_task."
+description: "A GetSales workflow runs a table's people through LinkedIn and email steps. Sources enroll each person once (a view, a filter, an event or manual adds, auto-add at once and every 10 minutes), each person gets one sender profile on entry (Fair balance by default) and keeps it unless a Rotate sender step, a restart or that sender profile's deletion gives them another, each step becomes a task when the person reaches it, a step that fails for good stops the journey, sends leave inside the sending window and each sender profile's daily limits, a reply pauses the person in every live workflow unless After a reply is Continue the sequence, a Manual task step sends nothing and holds the person until its task in Unibox, assigned to the sender profile's assignee, is closed (Done moves them on, Cancel task or Skip skips the step) or expires after a month, and LinkedIn and email steps cost nothing. Built in a table's Workflows tab or with create_workflow, create_workflow_source, validate_workflow, publish_workflow and resume_workflow, and a Manual task's task is closed with update_task."
 ---
 
 A workflow is the sequence a table's people go through: a connection request, a message, an email, the waits
@@ -436,15 +436,16 @@ to see them, and **Restore to draft** to bring an older one back into the draft,
 
 ## What does a workflow spend?
 
-A workflow's sending spends no credits: your sender profiles' LinkedIn accounts and email capacity cover it.
+A workflow's sending costs nothing: your sender profiles' LinkedIn accounts and email capacity cover it. A step that
+costs money is paid from the workspace's balance, in US dollars.
 
-| Step | Credits |
+| Step | Cost |
 |---|---|
 | LinkedIn and email steps | None |
 | **Wait**, **Wait for event**, **Condition**, **A/B test**, **End**, **API call**, **Manual task** and the **CRM & routing** steps | None |
-| **Ask AI** | The model's rate for the tokens it uses, each time it runs for a person. **Web research** adds the cost of its searches |
-| **Run column** | The column's own rate when the cell runs. A filled cell is skipped free unless **Re-run done cells** is on |
-| The AI SDR's work on a reply | Its own credits, capped per thread: see [AI SDR](/kb/inbox/ai-sdr) |
+| **Ask AI** | The model's own price for the tokens it uses, each time it runs for a person. **Web research** adds the cost of its searches |
+| **Run column** | The column's own price when the cell runs. A filled cell is skipped free unless **Re-run done cells** is on |
+| The AI SDR's work on a reply | Its model calls, capped per thread: see [AI SDR](/kb/inbox/ai-sdr) |
 
 ## How do teams use workflows?
 

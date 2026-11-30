@@ -1,6 +1,6 @@
 ---
 title: "Add people and companies"
-description: "Data sources fill a table in bulk: an AI search (0.5 credit a page of 25 results that returns somebody, up to 100 pages, plus an AI call and term lookups to build its filter from words), a sender search of a LinkedIn, Sales Navigator or Recruiter link on your own sender profile (free), post engagement (free when one of your sender profiles reads the posts), a CSV up to 50 MB (a fraction of a credit to match its columns), a webhook (100 records a call, 1 MB each) or a list of your CRM (a HubSpot segment, a Pipedrive saved filter, a Salesforce campaign or list view, a folk group). Each record ends Imported, Duplicate, Moved here, Stoplisted, Disqualified or Failed. A row added by hand, moved from another table or created with create_person has no data source."
+description: "Data sources fill a table in bulk: an AI search ($0.025 a page of 25 results that returns somebody, up to 100 pages, plus an AI call and term lookups to build its filter from words, paid from the workspace's balance in US dollars), a sender search of a LinkedIn, Sales Navigator or Recruiter link on your own sender profile (free), post engagement (free when one of your sender profiles reads the posts), a CSV up to 50 MB (under $0.05 to match its columns), a webhook (100 records a call, 1 MB each) or a list of your CRM (a HubSpot segment, a Pipedrive saved filter, a Salesforce campaign or list view, a folk group). Each record ends Imported, Duplicate, Moved here, Stoplisted, Disqualified or Failed. A row added by hand, moved from another table or created with create_person has no data source."
 ---
 
 A data source (`data_source`) brings people or companies into a table in bulk. It sits on the table's
@@ -27,13 +27,13 @@ words, a search link, posts, a file, another tool or a list of your CRM. Open th
 sources**, then one of **AI search**, **Sender search**, **Post engagement**, **CSV**, **Webhook** or
 **CRM segment**. The data source `type` decides who runs it and what it costs.
 
-| What you have | Source (`type`) | Credits |
+| What you have | Source (`type`) | Cost |
 |---|---|---|
-| Words for who you sell to, or a Sales Navigator search link | **AI search** (`ai_search`) | 0.5 a page that returns somebody, plus building the filter from words |
+| Words for who you sell to, or a Sales Navigator search link | **AI search** (`ai_search`) | $0.025 a page that returns somebody, plus building the filter from words |
 | A LinkedIn or Sales Navigator search, a saved search, a list, a Recruiter search | **Sender search** (`sender_search`) on your sender profile | Free |
 | A sender profile's connections, conversations or incoming invitations | **Sender search**: **My network**, **My conversations**, **My invitations** | Free |
-| A post, a person's posts, a company page's posts, or a keyword | **Post engagement** (`post_engagement`) | Free when one of your sender profiles reads it, credits otherwise. **Only relevant posts** costs credits |
-| A spreadsheet of people or companies | **CSV** (`csv`) | A fraction of a credit a file to match its columns, and the rows are free |
+| A post, a person's posts, a company page's posts, or a keyword | **Post engagement** (`post_engagement`) | Free when one of your sender profiles reads it, paid from the balance otherwise. **Only relevant posts** adds AI calls |
+| A spreadsheet of people or companies | **CSV** (`csv`) | Under $0.05 a file to match its columns, and the rows are free |
 | A tool that can send a webhook | **Webhook** (`webhook`) | Free |
 | A HubSpot segment, a Pipedrive saved filter, a Salesforce campaign or list view, or a folk group | **CRM segment** (`crm_list`) | Free |
 
@@ -44,11 +44,12 @@ any of them but a CRM segment. The seventh kind, `find_people`, finds people at 
 The tab lists every source with its **Status**, what it **Imported** (the people or companies it added,
 which open the table's grid, then its errors, duplicates, stoplisted and disqualified records, each count
 opening them in **Import results**), the
-**Sender profile** that runs it (**Credits** for an AI search and Find people, and for a post
-engagement once our managed infrastructure has read posts for it) and the day it was **Created**.
+**Sender profile** that runs it (for an AI search and Find people, and for a post engagement once our managed
+infrastructure has read posts for it, a mark that it runs on the workspace's balance) and the day it was
+**Created**.
 
-<Frame caption="The Data sources tab: a button for each of the six kinds, and three completed sources with what each imported, a Find people source and an AI search marked Credits, and a CSV import with no sender profile.">
-  <img src="/images/kb/tables/add-data-sources-tab.png" alt="Data sources tab with the buttons AI search, Sender search, Post engagement, CSV, Webhook and HubSpot segment and the box Search sources, over the columns Data source, Status, Imported, Sender profile and Created. Find people, from the column Find people: Completed, 11 people, 10 duplicates, Credits, 13 Nov 2026. Webinar sign-ups October.csv, a CSV import of People, create: Completed, 8 people, 1 error, 2 duplicates, 1 stoplisted, no sender profile, 12 Nov 2026. The AI search Finance leaders at EU and US SaaS companies, 50 to 500 people: Completed, 11 people, 2 duplicates, Credits, 9 Nov 2026." />
+<Frame caption="The Data sources tab: a button for each of the six kinds, and three completed sources with what each imported, a Find people source and an AI search that run on the workspace's balance, and a CSV import with no sender profile.">
+  <img src="/images/kb/tables/add-data-sources-tab.png" alt="Data sources tab with the buttons AI search, Sender search, Post engagement, CSV, Webhook and HubSpot segment and the box Search sources, over the columns Data source, Status, Imported, Sender profile and Created. Find people, from the column Find people: Completed, 11 people, 10 duplicates, run on the balance, 13 Nov 2026. Webinar sign-ups October.csv, a CSV import of People, create: Completed, 8 people, 1 error, 2 duplicates, 1 stoplisted, no sender profile, 12 Nov 2026. The AI search Finance leaders at EU and US SaaS companies, 50 to 500 people: Completed, 11 people, 2 duplicates, run on the balance, 9 Nov 2026." />
 </Frame>
 
 API and MCP: [`create_data_source`](/api-reference/playtables/data_sources/create-data-source),
@@ -74,8 +75,8 @@ table, with no sender profile and no account of yours to connect.
   </Step>
 </Steps>
 
-<Frame caption="The AI search dialog with a description of finance leaders at EU and US SaaS companies, What to find on People, and Check on save switched on, its cost shown before Create source: About 0.24 credits per 20 records.">
-  <img src="/images/kb/tables/add-ai-search-dialog.png" alt="AI search dialog. Describe who to find, or paste a link holds Finance leaders at EU and US SaaS companies, 50 to 500 people, over the hint AI builds the search filter from your description. A link runs as is. What to find is set to People, not Companies. Data source name and Tags (optional) are empty. Check on save is switched on with the criterion A finance decision maker at a software company, not an accountant at a firm, the note The check sees only what the source brings: name, headline, company, location. A record it cannot judge is saved, and the cost line About 0.24 credits per 20 records. Below are Show advanced settings, Cancel and Create source." />
+<Frame caption="The AI search dialog with a description of finance leaders at EU and US SaaS companies, What to find on People, and Check on save switched on, its cost per 20 records shown before Create source.">
+  <img src="/images/kb/tables/add-ai-search-dialog.png" alt="AI search dialog. Describe who to find, or paste a link holds Finance leaders at EU and US SaaS companies, 50 to 500 people, over the hint AI builds the search filter from your description. A link runs as is. What to find is set to People, not Companies. Data source name and Tags (optional) are empty. Check on save is switched on with the criterion A finance decision maker at a software company, not an accountant at a firm, the note The check sees only what the source brings: name, headline, company, location. A record it cannot judge is saved, and a line with its cost per 20 records. Below are Show advanced settings, Cancel and Create source." />
 </Frame>
 
 The source reads **Building the search filter** while AI turns the words into a filter, then
@@ -86,7 +87,7 @@ words cannot change once the filter is built, since a different description is a
 
 ## Which links does an AI search take, and what does it cost?
 
-An AI search takes your words, or a Sales Navigator people or company search link, and costs 0.5 credit
+An AI search takes your words, or a Sales Navigator people or company search link, and costs $0.025
 for each page of results that returns somebody.
 
 A LinkedIn search link, a saved search, a list, a Recruiter search and the network and inbox pages run
@@ -101,10 +102,10 @@ account of the sender profile that will run it and paste the saved search's link
 Or remove some filters, or describe the people in your words instead.
 </Note>
 
-An AI search costs 0.5 credit for each page that returns somebody and nothing for a page that returns
-nobody. Building the filter is one AI call, plus 0.1 credit for each term it has to look up, such as a
-place or an industry (a term already looked up in the past week, or one that matches nothing, costs
-nothing).
+An AI search costs $0.025 for each page that returns somebody and nothing for a page that returns
+nobody, paid from the workspace's balance. Building the filter is one AI call, plus $5 per 1,000 terms it has to
+look up, such as a place or an industry (a term already looked up in the past week, or one that matches nothing,
+costs nothing).
 
 API and MCP: [`plan_data_source_filters`](/api-reference/playtables/data_sources/plan-data-source-filters)
 builds and shows the filter before anything is created, and is paid like a source's own filter (the AI
@@ -117,7 +118,7 @@ search.
 ## How do I collect a LinkedIn, Sales Navigator or Recruiter search on my sender profile?
 
 A sender search reads a link or a list through one of your sender profiles, on your own LinkedIn
-account, and costs no credits.
+account, and costs nothing.
 
 <Steps>
   <Step title="Pick the sender profile">
@@ -183,9 +184,9 @@ with what they did.
 A post engagement brings its people with the columns **Engagement**, **Comment**, **Post**, **Post
 author** and **Post text**. A run reads up to 100 posts and everyone who engaged with each. The read is
 free when one of your sender profiles can read posts. When none can, our managed infrastructure reads
-them for credits: 0.5 for each page of 50 people, and 0.1 to 0.5 for each read that finds the posts, and the
-dialog shows that cost before you create the source. **Only relevant posts** costs credits either way:
-one AI call for each 20 posts it judges.
+them, paid from the balance: $0.025 for each page of 50 people, and $5 to $25 per 1,000 reads that find the posts,
+and the dialog shows that cost before you create the source. **Only relevant posts** costs either way: one AI call
+for each 20 posts it judges.
 
 API and MCP: [`preview_post_engagement`](/api-reference/playtables/data_sources/preview-post-engagement)
 reads a link or a keyword back for free over the API and in Creator. An assistant at the public MCP
@@ -220,8 +221,8 @@ A CSV import adds or updates people or companies from a `.csv` file of up to 50 
 
 A CSV import takes a `.csv` file of up to 50 MB (a bigger file is refused: split it and import the
 parts) and has no row limit, but a single row larger than 1 MB fails. With **Update existing**, a row
-whose key matches nothing fails and never creates a record. Matching the columns costs a fraction of a
-credit for the whole file, and the rows are free.
+whose key matches nothing fails and never creates a record. Matching the columns costs under $0.05 for the
+whole file, and the rows are free.
 
 API and MCP: [`create_data_source_upload_url`](/api-reference/playtables/data_sources/create-data-source-upload-url),
 then [`import_data_source`](/api-reference/playtables/data_sources/import-data-source) with the
@@ -292,8 +293,7 @@ decision maker at a marketing agency, not a freelancer".
 - A record that fails ends `disqualified` (**Disqualified**) with the AI's reason, and this table
   refuses the same identity again without another check. People already in the workspace are not
   checked.
-- The cost shows under the switch before you save: one AI call per 20 records, **About N credits per
-  N records**.
+- The cost shows under the switch before you save: one AI call per 20 records, with what 20 records cost.
 - Check on save is off on a new source and can be changed later in the source's **View details**.
   AI search, sender search, post engagement, CSV and webhook sources have it, and CRM segments do not.
 
@@ -343,7 +343,7 @@ failed source says why in **View details**, under **Why it stopped**, in a sente
 
 | Reason | What happened | What to do |
 |---|---|---|
-| `allowance_exhausted` | The workspace ran out of credits | Top up, then **Resume import**: the same page runs again |
+| `allowance_exhausted` | The workspace's balance ran out | Top up, then **Resume import**: the same page runs again |
 | `collect_interrupted` | The search kept getting interrupted, for hours | **Resume import** goes on from where it left off |
 | `collect_failed` | This filter could not be run | Resume once, or create a new source with a different description |
 | `filter_unresolved` | Some words matched no search filter, so the search did not start | Resume to search without them, or use other words in a new source |
@@ -360,8 +360,8 @@ failed source says why in **View details**, under **Why it stopped**, in a sente
 | `playtable_archived` | The table was archived | Resume once the table is back in use |
 
 Nothing resumes by itself after a top-up: press **Resume import** in the source's menu. The one
-exception is a Find people search, which starts again as soon as its Find people column (once there are
-credits) or a find people play hands it a new company. The source's menu also has **View details**,
+exception is a Find people search, which starts again as soon as its Find people column (once the balance is
+topped up) or a find people play hands it a new company. The source's menu also has **View details**,
 **View imported** (the table's **People** or **Companies** tab), **Pause import**, **Sync now** for
 a CRM segment, **Copy webhook URL** and **Rotate webhook URL** for a webhook, and **Delete source**. Deleting
 a source keeps the people and companies it imported.
@@ -397,8 +397,8 @@ A data source does not do these things:
   running workflow of this table with a **From a view** or **By filter** source and **Auto-add** on
   checks every 10 minutes and takes in the new people who match, and they start its steps. See
   [Build an outreach workflow](/kb/workflows/build-a-workflow#how-do-auto-add-and-a-workflow-source%E2%80%99s-limits-work).
-- An AI search does not run again by itself, and a source paused for credits does not resume by itself,
-  except a Find people search, which starts again when its Find people column (once there are credits)
+- An AI search does not run again by itself, and a source paused for an empty balance does not resume by itself,
+  except a Find people search, which starts again when its Find people column (once the balance is topped up)
   or a find people play hands it a new company.
 - A CSV in **Update existing** never creates a record, and a webhook source adds people only.
 - Check on save never judges people who are already in the workspace.
@@ -406,6 +406,6 @@ A data source does not do these things:
 
 ## Related
 
-- [Tables](/kb/tables/tables): one person once per workspace, and what spends credits
+- [Tables](/kb/tables/tables): one person once per workspace, and what costs money
 - [Find people at companies](/kb/tables/find-people-at-companies): the people you need at each company
 - [Find emails and enrich](/kb/tables/find-emails-and-enrich): the next step for the people you added

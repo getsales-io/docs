@@ -1,6 +1,6 @@
 ---
 title: "Connect your CRM"
-description: "Under Settings, Integrations, HubSpot, Salesforce, Pipedrive and GoHighLevel connect by an OAuth sign-in, Attio and folk by an API key. Today HubSpot, Salesforce (once the org's admin installs the GetSales Sync package), Attio and folk connect, Pipedrive's app is in Pipedrive's Marketplace review, and GoHighLevel answers oauth_app_not_configured. A Send to CRM column creates or updates people and companies, matched by the CRM's record id, the LinkedIn profile or the email on HubSpot, Pipedrive, Salesforce and folk, by email on Attio and GoHighLevel, and a company by its domain (a Pipedrive organization by its exact name), for 0 credits. HubSpot, Pipedrive, Salesforce and folk log outreach on the record, move a status forward with the conversation and fill tables from a list: a HubSpot segment, a Pipedrive saved filter, a Salesforce campaign or list view, a folk group. Attio and GoHighLevel have no timeline switch in the app."
+description: "Under Settings, Integrations, HubSpot, Salesforce, Pipedrive and GoHighLevel connect by an OAuth sign-in, Attio and folk by an API key. Today HubSpot, Salesforce (once the org's admin installs the GetSales Sync package), Attio and folk connect, Pipedrive's app is in Pipedrive's Marketplace review, and GoHighLevel answers oauth_app_not_configured. A Send to CRM column creates or updates people and companies, matched by the CRM's record id, the LinkedIn profile or the email on HubSpot, Pipedrive, Salesforce and folk, by email on Attio and GoHighLevel, and a company by its domain (a Pipedrive organization by its exact name), at no cost. HubSpot, Pipedrive, Salesforce and folk log outreach on the record, move a status forward with the conversation and fill tables from a list: a HubSpot segment, a Pipedrive saved filter, a Salesforce campaign or list view, a folk group. Attio and GoHighLevel have no timeline switch in the app."
 ---
 
 Connect your CRM to GetSales, and the people you find and reach go into it as contacts and companies, with what
@@ -28,7 +28,7 @@ company, an Attio workspace, a GoHighLevel location or a folk member's key). Get
 3. **A CRM list** fills a table and keeps it in sync: a HubSpot segment, a Pipedrive saved filter, a Salesforce
    campaign or list view, a folk group.
 
-Every CRM call runs on your own CRM account and costs 0 credits. GetSales reads from the CRM only what these need:
+Every CRM call runs on your own CRM account and costs nothing. GetSales reads from the CRM only what these need:
 its fields for the mapping, the record it is about to write, and the lists you make a table's source with their
 members. It never imports your CRM's contacts, deals or notes by itself. Today HubSpot, Salesforce, Attio and folk
 connect. Pipedrive's app is in Pipedrive's Marketplace review, and GoHighLevel does not connect yet.
@@ -170,7 +170,7 @@ such as an enrichment. A variable the row does not have, such as `{{people.email
 the app cannot read at all, such as `{{companies.domain}}`, saves and reaches the CRM as typed: use the row's own
 variables (`{{people.*}}`, `{{company.*}}`).
 
-Sending costs 0 credits a row on every CRM.
+Sending costs nothing on every CRM.
 
 Over the API or MCP, the column is
 [`create_playtable_field`](/api-reference/playtables/playtable_fields/create-playtable-field) as the app's API tool
@@ -331,7 +331,7 @@ Deleting a connection in one workspace never cuts off another workspace connecte
 - It does not create deals, except a GoHighLevel opportunity.
 - It writes nothing from before a timeline switch was turned on, and in the app it has no timeline switch on
   Attio and GoHighLevel.
-- It costs no credits.
+- It costs nothing.
 
 ## Related
 

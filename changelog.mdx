@@ -3,6 +3,22 @@ title: "Changelog"
 description: "What's new in the GetSales platform and this documentation."
 ---
 
+<Update label="2026-11-30" description="Prices and the balance in US dollars, and Premium data & AI credits as a line of the plan">
+  **Every amount is in US dollars.** The workspace's balance, Premium data & AI credits, is shown at face value: $1
+  on the balance costs $1 (EUR 1, GBP 0.90), and no promo code or discount ever applies to it. The price of a paid
+  action, a run's budget, a column's and a play's daily limit and the AI SDR's cap on a thread are written in dollars
+  in the app, and the knowledge base gives every price in dollars: a lite LinkedIn read on our managed infrastructure
+  $5 per 1,000, an advanced one $0.025, a found email at its finder's price and a check at its verifier's, a model
+  call at the vendor's token price, with nothing added.
+
+  **Premium data & AI credits can be part of the plan.** A line such as "Premium data & AI credits: $100 a month",
+  in whole dollars from $50, is billed with the plan and granted at the start of every month of service, and the
+  12 + 2 period bills it for all 14 months. A plan change adds, raises, lowers or removes it from the next renewal,
+  with no charge now, and **Top up** stays for money needed now, from $50. A plan that carries a discount cannot add
+  the line while the discount runs. Prices and the rules are in
+  [Plans, prices and billing](/kb/workspace/plans-credits-and-billing#what-does-each-paid-action-cost).
+</Update>
+
 <Update label="2026-11-30" description="Members and API keys reach every sender profile, Close joins the CRMs, and an email row names who wrote it and who was in copy">
   **No account slice on members and API keys.** Creating or updating a team member or an API key takes no
   `account_sids` any more, and a request that still sends a list is refused with `422`, whose message says that
@@ -132,7 +148,7 @@ description: "What's new in the GetSales platform and this documentation."
   answered from saved data or by one of the workspace's own LinkedIn accounts is free. An Enrich column takes
   `payload.params.trust_cache_max_age_days` (1 to 3650, 30 when left out, 0 for none), and saved answers are
   free up to the plan's allowance. Prices are in
-  [Plans, credits and billing](/kb/workspace/plans-credits-and-billing#what-spends-credits).
+  [Plans, credits and billing](/kb/workspace/plans-credits-and-billing#what-does-each-paid-action-cost).
 </Update>
 
 <Update label="2026-11-26" description="Slack channels, CRM sync settings, and data sources that take longer links">

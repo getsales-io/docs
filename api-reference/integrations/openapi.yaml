@@ -236,7 +236,7 @@ paths:
       operationId: test_custom_tool
       summary: Test custom tool
       description: |-
-        Execute the tool FOR REAL with the given params, through the same executor a production call takes: one HTTP call to the target, logged as a provider_calls row (source_service api, tool_type custom_tool), 0 credits, a fresh idempotency key per press. result carries the outcome verbatim: status, output {status, body, extracted}, the classified error_code and a message that opens with the token of a tool-level failure (custom_tool_disabled, input_binding...), and provider_call_sid for the snapshots. Use it to see what a column would get, or why a tool returns nothing (compare output.body with output_mapping). A dry-run that does not hit the target would validate nothing. Throttled 10 a minute.
+        Execute the tool FOR REAL with the given params, through the same executor a production call takes: one HTTP call to the target, logged as a provider_calls row (source_service api, tool_type custom_tool), free, a fresh idempotency key per press. result carries the outcome verbatim: status, output {status, body, extracted}, the classified error_code and a message that opens with the token of a tool-level failure (custom_tool_disabled, input_binding...), and provider_call_sid for the snapshots. Use it to see what a column would get, or why a tool returns nothing (compare output.body with output_mapping). A dry-run that does not hit the target would validate nothing. Throttled 10 a minute.
 
         Contract:
         - MCP tool `test_custom_tool`, registry package `mcp.integrations/custom_tools`, mount `workspace.integrations`.
@@ -289,7 +289,7 @@ paths:
       operationId: get_provider_calls_metrics
       summary: Provider calls metrics
       description: |-
-        Period-bound spend, latency and reliability over the calls: credits_charged_sum (what did we spend on AI and enrichment this month), total_tokens_sum, avg_duration_ms, error_rate and cache_hit_rate. period {from, to} is required and capped at 90 days; filter is the search filter; group_by splits by operation, provider, model (the LLM spend axis), status, error_code, source_service, cache_hit or created_date (spend by day). Run budgets and receipts are playtables' credit ledger, not this meter.
+        Period-bound spend, latency and reliability over the calls: credits_charged_sum (the AI and enrichment spend, credits of $0.05), total_tokens_sum, avg_duration_ms, error_rate and cache_hit_rate. period {from, to} is required and capped at 90 days; filter is the search filter; group_by splits by operation, provider, model (the LLM spend axis), status, error_code, source_service, cache_hit or created_date (spend by day). Run budgets and receipts are playtables' credit ledger, not this meter.
 
         Contract:
         - REST only: no MCP tool serves this route (registry package `mcp.integrations/provider_calls`, surface api).
@@ -433,7 +433,7 @@ paths:
       operationId: list_provider_catalog
       summary: List provider catalog
       description: |-
-        The priced operation registry: every (operation, provider, model) the platform can run, with its name, whether a platform key is configured (callable now), its pricing unit and the price triple (min, expected, max) in credits, whether it is cached, and the web search prices of a model that can search. What a run estimate multiplies (price_expected times the rows) and what the tool pickers render. Team-independent; the platform runs every vendor on its own key and resells the credits.
+        The priced operation registry: every (operation, provider, model) the platform can run, with its name, whether a platform key makes it callable now, its pricing unit and the price triple (min, expected, max) in credits of $0.05 (say dollars), whether it is cached, and the web search prices of a model that can search. What a run estimate multiplies (price_expected times the rows) and the pickers render. Team-independent: the platform's keys, each call at the vendor's own price.
 
         Contract:
         - MCP tool `list_provider_catalog`, registry package `mcp.integrations/provider_calls`, mount `workspace.integrations`.
@@ -3718,12 +3718,12 @@ components:
               description: llm calls only.
             cache_hit:
               type: boolean
-              description: true = answered from the cross-team result cache, no round-trip, 0 credits.
+              description: true = answered from the cross-team result cache, no round-trip, free.
             credits_charged:
               anyOf:
                 - type: number
                 - type: string
-              description: Credits priced at call time (a decimal) at the catalog rate whatever the billing mode; 0 on a failure or a cache hit.
+              description: What the call cost, in credits of $0.05 (20 to the dollar), priced at call time from the catalog whatever the billing mode (a decimal); 0 on a failure or a cache hit.
             billing:
               type: string
               nullable: true
@@ -4117,7 +4117,7 @@ components:
                 lt:
                   type: number
               additionalProperties: false
-              description: gt 0 = the paid subset.
+              description: In credits of $0.05; gt 0 = the paid subset.
             created_at:
               type: object
               properties:
@@ -4198,7 +4198,7 @@ components:
                   properties:
                     credits_charged_sum:
                       type: number
-                      description: The spend of the window in credits.
+                      description: The spend of the window, in credits of $0.05 (20 to the dollar).
                     total_tokens_sum:
                       type: number
                       nullable: true
@@ -4224,7 +4224,7 @@ components:
               properties:
                 credits_charged_sum:
                   type: number
-                  description: The spend of the window in credits.
+                  description: The spend of the window, in credits of $0.05 (20 to the dollar).
                 total_tokens_sum:
                   type: number
                   nullable: true
@@ -5057,20 +5057,20 @@ components:
                     description: true = a platform key is configured, callable now; a crm entry has none by design (it runs on the team's grant).
                   pricing_unit:
                     type: string
-                    description: "per_call (the rate is the product's own credit price for the vendor) | per_token (the vendor's dollars per token plus the product's margin, 2026-10-30: a call is billed on its own token counts)."
+                    description: "per_call (the vendor's price for one call) | per_token (the vendor's dollars per token: a call is billed on its own token counts)."
                   price_min:
                     type: number
-                    description: "Credits, a quote with no prompt in hand: a per_call rate; for a per_token entry a short reference call (200 tokens in, 50 out)."
+                    description: "In credits of $0.05 (20 to the dollar), a quote with no prompt in hand: a per_call price; for a per_token entry a short reference call (200 tokens in, 50 out)."
                   price_expected:
                     type: number
-                    description: "Credits, the quote of a typical call (1,000 in, 300 out). A row of a Use AI column is priced on its own prompt instead: estimate_credits with a column_draft action, on the playtables columns mount."
+                    description: "In credits of $0.05, the quote of a typical call (1,000 in, 300 out). A row of a Use AI column is priced on its own prompt instead: estimate_credits with a column_draft action, on the playtables columns mount."
                   price_max:
                     type: number
-                    description: Credits, the quote of the reference prompt with the model's whole output cap.
+                    description: In credits of $0.05, the quote of the reference prompt with the model's whole output cap.
                   credits_per_mtok_input:
                     type: number
                     nullable: true
-                    description: "per_token: the credits a million input tokens cost a team, the vendor's price with the margin at the rate; null on a per_call entry."
+                    description: "per_token: what a million input tokens cost, the vendor's own price in credits of $0.05 (Claude Sonnet 5's $2 is 40); null on a per_call entry."
                   credits_per_mtok_output:
                     type: number
                     nullable: true
@@ -5088,7 +5088,7 @@ components:
                   price_web_search:
                     type: number
                     nullable: true
-                    description: Credits per search (the vendor's fee with the margin) on top of the tokens; null when it cannot search.
+                    description: The vendor's fee for one search, in credits of $0.05 ($0.01 is 0.2), on top of the tokens; null when it cannot search.
                   web_search_overhead_tokens:
                     type: integer
                     nullable: true
@@ -5100,7 +5100,7 @@ components:
                   price_with_web_search_min:
                     type: number
                     nullable: true
-                    description: The triple of the same call with the search tool declared (its overhead billed searched or not).
+                    description: The triple of the same call with the search tool declared (its overhead billed searched or not), in credits of $0.05.
                   price_with_web_search_expected:
                     type: number
                     nullable: true
@@ -6952,7 +6952,7 @@ components:
                 lt:
                   type: number
               additionalProperties: false
-              description: gt 0 = the paid subset.
+              description: In credits of $0.05; gt 0 = the paid subset.
             created_at:
               type: object
               properties:
@@ -7170,12 +7170,12 @@ components:
                     description: llm calls only.
                   cache_hit:
                     type: boolean
-                    description: true = answered from the cross-team result cache, no round-trip, 0 credits.
+                    description: true = answered from the cross-team result cache, no round-trip, free.
                   credits_charged:
                     anyOf:
                       - type: number
                       - type: string
-                    description: Credits priced at call time (a decimal) at the catalog rate whatever the billing mode; 0 on a failure or a cache hit.
+                    description: What the call cost, in credits of $0.05 (20 to the dollar), priced at call time from the catalog whatever the billing mode (a decimal); 0 on a failure or a cache hit.
                   billing:
                     type: string
                     nullable: true
@@ -9835,7 +9835,7 @@ components:
               description: Opens with the branchable token on a tool-level failure (custom_tool_disabled, input_binding...).
             credits_charged:
               type: number
-              description: Always 0 for http.request.
+              description: "Always 0 for http.request: a custom HTTP call is free."
             cache_hit:
               type: boolean
               description: "Always false: http.request is never cached."
@@ -14178,7 +14178,7 @@ components:
               description: "Why: user, budget_exhausted, allowance_exhausted, wait_timeout or batch_missing."
             spent_credits:
               type: number
-              description: Credits the run had spent before it stopped.
+              description: What the run had spent before it stopped, in credits of $0.05 (20 to the dollar).
           required:
             - sid
             - team_sid

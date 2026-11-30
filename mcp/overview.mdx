@@ -35,7 +35,7 @@ The tools are grouped by the entity they belong to, never by a menu. A prefix ex
 | `signals` | Who was on your site and who viewed a profile, and the plays that react to a table's facts. |
 | `workspace.team` | The General, Profile and Teammates panels: who you are and in which workspace, the onboarding cards and the website read for them, members and invites, account emails. |
 | `workspace.access` | The API keys and OAuth panels: which keys stand and what is connected, revoke a leaked key, disconnect an app. Keys are minted over REST, never through a model. |
-| `workspace.billing` | The Subscription, Usage and Invoices panels: what was bought, the credits left and what they went on, a price or capacity change, reseller allocations. |
+| `workspace.billing` | The Subscription, Usage and Invoices panels: what was bought, the balance left in dollars and what it went on, a price or capacity change, reseller allocations. |
 | `workspace.website-tracking` | The Website panel: register a site, hand out the loader, check the installation, key pages and tracked events, reissue the key, the team switches for signals. |
 | `workspace.integrations` | The Integrations panel: your own API and your CRMs, connections by key and OAuth, CRM fields and lists, the CRM sync settings, custom tools for columns, catalog prices, the call log, and the Slack channels that hear alerts. |
 | `workspace.webhooks` | The Webhooks panel: subscribe an endpoint to events, test it, read deliveries and bring back what was missed. |
@@ -57,7 +57,7 @@ Once a client is connected, the agent picks the tools itself from a plain reques
 | "Draft an answer to this thread, I will send it myself" | reads the thread and writes the draft in the chat, for you to send from the app |
 | "Pause the outbound workflow for the DACH list until Monday" | pauses the workflow and tells you what is parked |
 | "What would the AI SDR answer to: do you integrate with HubSpot?" | searches its Knowledge semantically and shows the answer it would give, with the gap if there is none |
-| "How many credits do we have left, and what did last week's enrichment spend?" | reads the credit balance and the spend over the week by column |
+| "How much is left on our balance, and what did last week's enrichment cost?" | reads the balance and the spend over the week by column, in dollars |
 | "Who from the companies in this table visited the pricing page?" | searches the website sessions by company and page |
 
 Anything that changes state goes through the guardrails below. Reads run straight away.

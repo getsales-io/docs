@@ -150,7 +150,7 @@ A table run was cancelled.
 | `type` | string | The kind of run. One of `enrich`, `export`, `import`, `bulk`. |
 | `finished_at` | string | When it stopped: ISO 8601 in UTC to the second, e.g. 2026-11-03T10:15:30+00:00. |
 | `reason` | string | Why: user, budget_exhausted, allowance_exhausted, wait_timeout or batch_missing. |
-| `spent_credits` | number | Credits the run had spent before it stopped. |
+| `spent_credits` | number | What the run had spent before it stopped, in credits of $0.05 (20 to the dollar). |
 
 ## workflows
 

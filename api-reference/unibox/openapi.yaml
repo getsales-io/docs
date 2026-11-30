@@ -788,7 +788,7 @@ paths:
 
         It supersedes the plan the thread held and points the thread at this one, in one transaction; the agent's unsent messages there are withdrawn (the plan carries its own). Ids and step states are server-assigned. The requested state is a ceiling: under copilot the plan lands proposed, every step parked for approval. A run commits one plan: a second create by the same run answers 200 already_exists with the plan it made. A turn whose run no longer stands commits nothing (the lead wrote again, or the run was settled): 409 plan_turn_superseded, end the turn.
 
-        Steps are frozen here, texts included: each executes with no further LLM call, and a send_message step sends its text as written through the send door under the plan's approval (422 rule required without one). Write the reply; when a reply is expected end with a wait_for_reply, the follow-up with its own text, and a last wait_for_reply. A stage move sets the linked person to the outcome stage the step names; a people search starts a credit-billed search at that person's company; on a thread linked to no person both are skipped when due.
+        Steps are frozen here, texts included: each executes with no further LLM call, and a send_message step sends its text as written through the send door under the plan's approval (422 rule required without one). Write the reply; when a reply is expected end with a wait_for_reply, the follow-up with its own text, and a last wait_for_reply. A stage move sets the linked person to the outcome stage the step names; a people search starts a paid search at that person's company; on a thread linked to no person both are skipped when due.
 
         Contract:
         - MCP tool `create_agent_plan`, registry package `mcp.unibox/agent_plans`, mount `runtime`.
@@ -2376,7 +2376,7 @@ paths:
       operationId: get_agent_overview
       summary: Get agent overview
       description: |-
-        One AI SDR's overview (by sid) for a period (all, 30d, 7d): the replies it read and sent, calls booked, median reply time, hand-offs, unsure replies, credits spent, the funnel from reply to goal, the outcome (what the lead did after its reply, against the corpus baseline), the same scalars for the period before, and, now, its conversations by state and the workflows its threads name. For how the agent is doing, never for one thread (get_conversation) or one run (search_agent_runs).
+        One AI SDR's overview (by sid) for a period (all, 30d, 7d): the replies it read and sent, calls booked, median reply time, hand-offs, unsure replies, what it spent, the funnel from reply to goal, the outcome (what the lead did after its reply, against the corpus baseline), the same scalars for the period before, and, now, its conversations by state and the workflows its threads name. For how the agent is doing, never for one thread (get_conversation) or one run (search_agent_runs).
 
         Contract:
         - MCP tool `get_agent_overview`, registry package `mcp.unibox/agents`, mount `ai-sdr.agents`.
@@ -3077,7 +3077,7 @@ paths:
       operationId: call_gtm_api_tool
       summary: Call a gtm-api.com tool
       description: |-
-        Run one gtm-api.com tool: toolset and name as list_gtm_api_tools gave them, arguments as the tool's own object. The call acts in GetSales Managed Workspace with your rights (a gtm-api.com workspace of your own is not reached) and takes a right to work the inbox, to work the tables or to set up sender profiles. Your rights decide what it may do: LinkedIn messaging, network and engagement tools also take the cloud browser right; account reads and mailboxes take full access; browser setup, proxies and mailbox settings are not reached here. Take ln_ac_ and em_ac_ sids from search_sender_profiles. A read is answered on the workspace's own accounts and costs no credits: trust_cache_max_age_days is refused here. The answer is the tool's own under result.response. Read result.is_error first: a refusal or a failure is an answer (gtm-api.com's code and suggestion), not this tool's error. A tool that changes or deletes answers a preview with a commit_token: show it, and on the person's word call again with the same arguments plus commit_token inside arguments. A paced tool waits, or answers rate_limited with retry_after: call again from that moment, one call at a time per account. A 503 with may_have_run means no answer came back: read the result before repeating a call that sends or changes something. A message sent here does not pass the GetSales stoplist or its check against writing one person twice, so use a GetSales tool when one does the job. A workspace makes 120 calls a minute.
+        Run one gtm-api.com tool: toolset and name as list_gtm_api_tools gave them, arguments as the tool's own object. The call acts in GetSales Managed Workspace with your rights (a gtm-api.com workspace of your own is not reached) and takes a right to work the inbox, to work the tables or to set up sender profiles. Your rights decide what it may do: LinkedIn messaging, network and engagement tools also take the cloud browser right; account reads and mailboxes take full access; browser setup, proxies and mailbox settings are not reached here. Take ln_ac_ and em_ac_ sids from search_sender_profiles. A read is answered on the workspace's own accounts and costs nothing: trust_cache_max_age_days is refused here. The answer is the tool's own under result.response. Read result.is_error first: a refusal or a failure is an answer (gtm-api.com's code and suggestion), not this tool's error. A tool that changes or deletes answers a preview with a commit_token: show it, and on the person's word call again with the same arguments plus commit_token inside arguments. A paced tool waits, or answers rate_limited with retry_after: call again from that moment, one call at a time per account. A 503 with may_have_run means no answer came back: read the result before repeating a call that sends or changes something. A message sent here does not pass the GetSales stoplist or its check against writing one person twice, so use a GetSales tool when one does the job. A workspace makes 120 calls a minute.
 
         Contract:
         - MCP tool `call_gtm_api_tool`, registry package `mcp.unibox/gtm_api`, mount `gtm-api`.
@@ -10454,7 +10454,7 @@ components:
                         additionalProperties: {}
                       - type: array
                         items: {}
-                    description: "The step payload, frozen at planning time. Per kind: send_message { intent, text, subject }, the message's direction and, since 2026-10-05, its text exactly as it goes out (an email's subject when it needs one): approving the plan approves the text and the step sends it as written, while a step with no text has its message written when it comes due; wait_until { until, reason }; wait_for_reply { timeout_days, until }, until stamped by the server when the wait begins; a message step also carries the playbook's three product parameters since 2026-10-12, purpose (reply, follow_up, nudge, closing, holding), link (none, when_natural, always: the text carries the effective booking link, the campaign's or the table's AI SDR setup over the team's) and length (short, normal, full_picture), and the booking link is a send_message with link always, the booking-link kind retired and its stored plans rewritten; create_task { title, due_in_days }; move_stage { target_stage_key }, one of soft_interest, strong_interest, meeting_requested, meeting_scheduled, closed_won, wrong_decision_maker, not_now, unresponsive, not_interested, disqualified; find_people { prompt, per_company_limit, company_sid, company_name, estimated_credits }, where the last three are stamped by the server (the company the search runs on and the credits it is expected to spend; a step the CRM could not price is refused, never stored); react { emoji, message_sid }, the sender profile's reaction on the LinkedIn message of theirs the step names (their newest when the writer named none): the agent plans it on the lead's first reply and when the stage move takes them forward in the pipeline, and on a later reply only when the lead made an effort in it (the heart on a warm reply, a thumbs-up on any other; never on an automatic reply or a do-not-contact); like_post {}, the sender profile's Like on the lead's own latest LinkedIn post, picked when the step runs (no plain repost, at most 90 days old, never one the account liked already); reach_objective {}, the mark of the live dialog's objective, run once the plan is approved; resume_orchestration { reason }; stoplist_person {}; use_playbook { from, outcome }, the stage the Playbook starts the dialog at (engage, discover, bridge, offer, after_yes; 2026-10-19) and, once the step is done, how the Playbook's lead ended (said_yes, booked, signed_up, registered, stalled_out, handed, left, cap)."
+                    description: "The step payload, frozen at planning time. Per kind: send_message { intent, text, subject }, the message's direction and, since 2026-10-05, its text exactly as it goes out (an email's subject when it needs one): approving the plan approves the text and the step sends it as written, while a step with no text has its message written when it comes due; wait_until { until, reason }; wait_for_reply { timeout_days, until }, until stamped by the server when the wait begins; a message step also carries the playbook's three product parameters since 2026-10-12, purpose (reply, follow_up, nudge, closing, holding), link (none, when_natural, always: the text carries the effective booking link, the campaign's or the table's AI SDR setup over the team's) and length (short, normal, full_picture), and the booking link is a send_message with link always, the booking-link kind retired and its stored plans rewritten; create_task { title, due_in_days }; move_stage { target_stage_key }, one of soft_interest, strong_interest, meeting_requested, meeting_scheduled, closed_won, wrong_decision_maker, not_now, unresponsive, not_interested, disqualified; find_people { prompt, per_company_limit, company_sid, company_name, estimated_credits }, where the last three are stamped by the server (the company the search runs on and what it is expected to spend, in credits of $0.05; a step the CRM could not price is refused, never stored); react { emoji, message_sid }, the sender profile's reaction on the LinkedIn message of theirs the step names (their newest when the writer named none): the agent plans it on the lead's first reply and when the stage move takes them forward in the pipeline, and on a later reply only when the lead made an effort in it (the heart on a warm reply, a thumbs-up on any other; never on an automatic reply or a do-not-contact); like_post {}, the sender profile's Like on the lead's own latest LinkedIn post, picked when the step runs (no plain repost, at most 90 days old, never one the account liked already); reach_objective {}, the mark of the live dialog's objective, run once the plan is approved; resume_orchestration { reason }; stoplist_person {}; use_playbook { from, outcome }, the stage the Playbook starts the dialog at (engage, discover, bridge, offer, after_yes; 2026-10-19) and, once the step is done, how the Playbook's lead ended (said_yes, booked, signed_up, registered, stalled_out, handed, left, cap)."
                   state:
                     type: string
                     enum:
@@ -10760,10 +10760,10 @@ components:
                   type: integer
                   minimum: 1
                   maximum: 1000
-                  description: The credits the agent may spend on one thread (its turns' model cost at 25 credits a dollar), 1..1000, default 40. At the cap the thread is handed to a person with a task; closing the task lets it go on, and the meter keeps counting.
+                  description: "What the agent may spend on one thread, its turns' model cost, in credits of $0.05 (20 to the dollar): 1..1000, default 40 ($2). At the cap a person gets the thread with a task; closing the task lets it go on, and the meter keeps counting."
                 handoff_notify_email:
                   type: boolean
-                  description: "Default true: a hand-off (a trigger that fired, the credits cap) is also told by email to the thread's sender profile assignee, else the workspace owner. The task in the inbox is always there."
+                  description: "Default true: a hand-off (a trigger that fired, the spend cap) is also told by email to the thread's sender profile assignee, else the workspace owner. The task in the inbox is always there."
                 reply_language:
                   type: string
                   enum:
@@ -16431,7 +16431,7 @@ components:
               description: The median from the lead's message to the agent's answer that went out within two days of it; null when none.
             handed_to_you:
               type: integer
-              description: "The hand-offs in the period: a trigger that fired (once per hand-off), the credits cap."
+              description: "The hand-offs in the period: a trigger that fired (once per hand-off), the spend cap."
             unsure:
               type: integer
               description: The replies the classifier read under the confidence floor (0.5) in the period.
@@ -16440,19 +16440,20 @@ components:
               properties:
                 spent:
                   type: number
-                  description: "What the turns cost in the period, in credits (25 a dollar, rounded up to the hundredth: two decimals since 2026-10-21)."
+                  description: "What the turns cost in the period, in credits of $0.05 (20 to the dollar), rounded up to the hundredth: say dollars."
                 per_thread_median:
                   type: number
                   nullable: true
-                  description: What a thread cost at the median, to the hundredth; null when nothing was spent.
+                  description: What a thread cost at the median, in the same credits, to the hundredth; null when nothing was spent.
                 per_thread_max:
                   type: number
                   nullable: true
-                  description: What the most expensive thread cost.
+                  description: What the most expensive thread cost, in the same credits.
               required:
                 - spent
                 - per_thread_median
                 - per_thread_max
+              description: The spend of the period, in credits of $0.05 (20 to the dollar).
             funnel:
               type: object
               properties:
@@ -16787,6 +16788,7 @@ components:
                   type: integer
                 credits_spent:
                   type: number
+                  description: In credits of $0.05 (20 to the dollar), as credits.spent.
               required:
                 - replies_received
                 - replies_sent
@@ -17085,10 +17087,10 @@ components:
                   type: integer
                   minimum: 1
                   maximum: 1000
-                  description: The credits the agent may spend on one thread (its turns' model cost at 25 credits a dollar), 1..1000, default 40. At the cap the thread is handed to a person with a task; closing the task lets it go on, and the meter keeps counting.
+                  description: "What the agent may spend on one thread, its turns' model cost, in credits of $0.05 (20 to the dollar): 1..1000, default 40 ($2). At the cap a person gets the thread with a task; closing the task lets it go on, and the meter keeps counting."
                 handoff_notify_email:
                   type: boolean
-                  description: "Default true: a hand-off (a trigger that fired, the credits cap) is also told by email to the thread's sender profile assignee, else the workspace owner. The task in the inbox is always there."
+                  description: "Default true: a hand-off (a trigger that fired, the spend cap) is also told by email to the thread's sender profile assignee, else the workspace owner. The task in the inbox is always there."
                 reply_language:
                   type: string
                   enum:
@@ -17972,7 +17974,7 @@ components:
             cost_usd:
               type: number
               nullable: true
-              description: "What the turn cost on the model in US dollars, as the runner reported it (2026-10-19): the agent's meter. A thread's spend is the sum over its runs, read in credits (25 a dollar) against the agent's credits_cap_per_conversation. Null on a run that never reported and on rows from before."
+              description: "What the turn cost on the model in US dollars, as the runner reported it (2026-10-19): the agent's meter. A thread's spend is the sum over its runs, held against the agent's credits_cap_per_conversation (credits of $0.05: the default 40 is $2). Null on a run that never reported and on rows from before."
             example_sids:
               type: array
               nullable: true
@@ -33154,7 +33156,7 @@ components:
                         additionalProperties: {}
                       - type: array
                         items: {}
-                    description: "The step payload, frozen at planning time. Per kind: send_message { intent, text, subject }, the message's direction and, since 2026-10-05, its text exactly as it goes out (an email's subject when it needs one): approving the plan approves the text and the step sends it as written, while a step with no text has its message written when it comes due; wait_until { until, reason }; wait_for_reply { timeout_days, until }, until stamped by the server when the wait begins; a message step also carries the playbook's three product parameters since 2026-10-12, purpose (reply, follow_up, nudge, closing, holding), link (none, when_natural, always: the text carries the effective booking link, the campaign's or the table's AI SDR setup over the team's) and length (short, normal, full_picture), and the booking link is a send_message with link always, the booking-link kind retired and its stored plans rewritten; create_task { title, due_in_days }; move_stage { target_stage_key }, one of soft_interest, strong_interest, meeting_requested, meeting_scheduled, closed_won, wrong_decision_maker, not_now, unresponsive, not_interested, disqualified; find_people { prompt, per_company_limit, company_sid, company_name, estimated_credits }, where the last three are stamped by the server (the company the search runs on and the credits it is expected to spend; a step the CRM could not price is refused, never stored); react { emoji, message_sid }, the sender profile's reaction on the LinkedIn message of theirs the step names (their newest when the writer named none): the agent plans it on the lead's first reply and when the stage move takes them forward in the pipeline, and on a later reply only when the lead made an effort in it (the heart on a warm reply, a thumbs-up on any other; never on an automatic reply or a do-not-contact); like_post {}, the sender profile's Like on the lead's own latest LinkedIn post, picked when the step runs (no plain repost, at most 90 days old, never one the account liked already); reach_objective {}, the mark of the live dialog's objective, run once the plan is approved; resume_orchestration { reason }; stoplist_person {}; use_playbook { from, outcome }, the stage the Playbook starts the dialog at (engage, discover, bridge, offer, after_yes; 2026-10-19) and, once the step is done, how the Playbook's lead ended (said_yes, booked, signed_up, registered, stalled_out, handed, left, cap)."
+                    description: "The step payload, frozen at planning time. Per kind: send_message { intent, text, subject }, the message's direction and, since 2026-10-05, its text exactly as it goes out (an email's subject when it needs one): approving the plan approves the text and the step sends it as written, while a step with no text has its message written when it comes due; wait_until { until, reason }; wait_for_reply { timeout_days, until }, until stamped by the server when the wait begins; a message step also carries the playbook's three product parameters since 2026-10-12, purpose (reply, follow_up, nudge, closing, holding), link (none, when_natural, always: the text carries the effective booking link, the campaign's or the table's AI SDR setup over the team's) and length (short, normal, full_picture), and the booking link is a send_message with link always, the booking-link kind retired and its stored plans rewritten; create_task { title, due_in_days }; move_stage { target_stage_key }, one of soft_interest, strong_interest, meeting_requested, meeting_scheduled, closed_won, wrong_decision_maker, not_now, unresponsive, not_interested, disqualified; find_people { prompt, per_company_limit, company_sid, company_name, estimated_credits }, where the last three are stamped by the server (the company the search runs on and what it is expected to spend, in credits of $0.05; a step the CRM could not price is refused, never stored); react { emoji, message_sid }, the sender profile's reaction on the LinkedIn message of theirs the step names (their newest when the writer named none): the agent plans it on the lead's first reply and when the stage move takes them forward in the pipeline, and on a later reply only when the lead made an effort in it (the heart on a warm reply, a thumbs-up on any other; never on an automatic reply or a do-not-contact); like_post {}, the sender profile's Like on the lead's own latest LinkedIn post, picked when the step runs (no plain repost, at most 90 days old, never one the account liked already); reach_objective {}, the mark of the live dialog's objective, run once the plan is approved; resume_orchestration { reason }; stoplist_person {}; use_playbook { from, outcome }, the stage the Playbook starts the dialog at (engage, discover, bridge, offer, after_yes; 2026-10-19) and, once the step is done, how the Playbook's lead ended (said_yes, booked, signed_up, registered, stalled_out, handed, left, cap)."
                   state:
                     type: string
                     enum:
@@ -35708,7 +35710,7 @@ components:
                               additionalProperties: {}
                             - type: array
                               items: {}
-                          description: "The step payload, frozen at planning time. Per kind: send_message { intent, text, subject }, the message's direction and, since 2026-10-05, its text exactly as it goes out (an email's subject when it needs one): approving the plan approves the text and the step sends it as written, while a step with no text has its message written when it comes due; wait_until { until, reason }; wait_for_reply { timeout_days, until }, until stamped by the server when the wait begins; a message step also carries the playbook's three product parameters since 2026-10-12, purpose (reply, follow_up, nudge, closing, holding), link (none, when_natural, always: the text carries the effective booking link, the campaign's or the table's AI SDR setup over the team's) and length (short, normal, full_picture), and the booking link is a send_message with link always, the booking-link kind retired and its stored plans rewritten; create_task { title, due_in_days }; move_stage { target_stage_key }, one of soft_interest, strong_interest, meeting_requested, meeting_scheduled, closed_won, wrong_decision_maker, not_now, unresponsive, not_interested, disqualified; find_people { prompt, per_company_limit, company_sid, company_name, estimated_credits }, where the last three are stamped by the server (the company the search runs on and the credits it is expected to spend; a step the CRM could not price is refused, never stored); react { emoji, message_sid }, the sender profile's reaction on the LinkedIn message of theirs the step names (their newest when the writer named none): the agent plans it on the lead's first reply and when the stage move takes them forward in the pipeline, and on a later reply only when the lead made an effort in it (the heart on a warm reply, a thumbs-up on any other; never on an automatic reply or a do-not-contact); like_post {}, the sender profile's Like on the lead's own latest LinkedIn post, picked when the step runs (no plain repost, at most 90 days old, never one the account liked already); reach_objective {}, the mark of the live dialog's objective, run once the plan is approved; resume_orchestration { reason }; stoplist_person {}; use_playbook { from, outcome }, the stage the Playbook starts the dialog at (engage, discover, bridge, offer, after_yes; 2026-10-19) and, once the step is done, how the Playbook's lead ended (said_yes, booked, signed_up, registered, stalled_out, handed, left, cap)."
+                          description: "The step payload, frozen at planning time. Per kind: send_message { intent, text, subject }, the message's direction and, since 2026-10-05, its text exactly as it goes out (an email's subject when it needs one): approving the plan approves the text and the step sends it as written, while a step with no text has its message written when it comes due; wait_until { until, reason }; wait_for_reply { timeout_days, until }, until stamped by the server when the wait begins; a message step also carries the playbook's three product parameters since 2026-10-12, purpose (reply, follow_up, nudge, closing, holding), link (none, when_natural, always: the text carries the effective booking link, the campaign's or the table's AI SDR setup over the team's) and length (short, normal, full_picture), and the booking link is a send_message with link always, the booking-link kind retired and its stored plans rewritten; create_task { title, due_in_days }; move_stage { target_stage_key }, one of soft_interest, strong_interest, meeting_requested, meeting_scheduled, closed_won, wrong_decision_maker, not_now, unresponsive, not_interested, disqualified; find_people { prompt, per_company_limit, company_sid, company_name, estimated_credits }, where the last three are stamped by the server (the company the search runs on and what it is expected to spend, in credits of $0.05; a step the CRM could not price is refused, never stored); react { emoji, message_sid }, the sender profile's reaction on the LinkedIn message of theirs the step names (their newest when the writer named none): the agent plans it on the lead's first reply and when the stage move takes them forward in the pipeline, and on a later reply only when the lead made an effort in it (the heart on a warm reply, a thumbs-up on any other; never on an automatic reply or a do-not-contact); like_post {}, the sender profile's Like on the lead's own latest LinkedIn post, picked when the step runs (no plain repost, at most 90 days old, never one the account liked already); reach_objective {}, the mark of the live dialog's objective, run once the plan is approved; resume_orchestration { reason }; stoplist_person {}; use_playbook { from, outcome }, the stage the Playbook starts the dialog at (engage, discover, bridge, offer, after_yes; 2026-10-19) and, once the step is done, how the Playbook's lead ended (said_yes, booked, signed_up, registered, stalled_out, handed, left, cap)."
                         state:
                           type: string
                           enum:
@@ -36411,7 +36413,7 @@ components:
                   cost_usd:
                     type: number
                     nullable: true
-                    description: "What the turn cost on the model in US dollars, as the runner reported it (2026-10-19): the agent's meter. A thread's spend is the sum over its runs, read in credits (25 a dollar) against the agent's credits_cap_per_conversation. Null on a run that never reported and on rows from before."
+                    description: "What the turn cost on the model in US dollars, as the runner reported it (2026-10-19): the agent's meter. A thread's spend is the sum over its runs, held against the agent's credits_cap_per_conversation (credits of $0.05: the default 40 is $2). Null on a run that never reported and on rows from before."
                   example_sids:
                     type: array
                     nullable: true
@@ -39302,10 +39304,10 @@ components:
                         type: integer
                         minimum: 1
                         maximum: 1000
-                        description: The credits the agent may spend on one thread (its turns' model cost at 25 credits a dollar), 1..1000, default 40. At the cap the thread is handed to a person with a task; closing the task lets it go on, and the meter keeps counting.
+                        description: "What the agent may spend on one thread, its turns' model cost, in credits of $0.05 (20 to the dollar): 1..1000, default 40 ($2). At the cap a person gets the thread with a task; closing the task lets it go on, and the meter keeps counting."
                       handoff_notify_email:
                         type: boolean
-                        description: "Default true: a hand-off (a trigger that fired, the credits cap) is also told by email to the thread's sender profile assignee, else the workspace owner. The task in the inbox is always there."
+                        description: "Default true: a hand-off (a trigger that fired, the spend cap) is also told by email to the thread's sender profile assignee, else the workspace owner. The task in the inbox is always there."
                       reply_language:
                         type: string
                         enum:
@@ -45479,7 +45481,7 @@ components:
                         additionalProperties: {}
                       - type: array
                         items: {}
-                    description: "The step payload, frozen at planning time. Per kind: send_message { intent, text, subject }, the message's direction and, since 2026-10-05, its text exactly as it goes out (an email's subject when it needs one): approving the plan approves the text and the step sends it as written, while a step with no text has its message written when it comes due; wait_until { until, reason }; wait_for_reply { timeout_days, until }, until stamped by the server when the wait begins; a message step also carries the playbook's three product parameters since 2026-10-12, purpose (reply, follow_up, nudge, closing, holding), link (none, when_natural, always: the text carries the effective booking link, the campaign's or the table's AI SDR setup over the team's) and length (short, normal, full_picture), and the booking link is a send_message with link always, the booking-link kind retired and its stored plans rewritten; create_task { title, due_in_days }; move_stage { target_stage_key }, one of soft_interest, strong_interest, meeting_requested, meeting_scheduled, closed_won, wrong_decision_maker, not_now, unresponsive, not_interested, disqualified; find_people { prompt, per_company_limit, company_sid, company_name, estimated_credits }, where the last three are stamped by the server (the company the search runs on and the credits it is expected to spend; a step the CRM could not price is refused, never stored); react { emoji, message_sid }, the sender profile's reaction on the LinkedIn message of theirs the step names (their newest when the writer named none): the agent plans it on the lead's first reply and when the stage move takes them forward in the pipeline, and on a later reply only when the lead made an effort in it (the heart on a warm reply, a thumbs-up on any other; never on an automatic reply or a do-not-contact); like_post {}, the sender profile's Like on the lead's own latest LinkedIn post, picked when the step runs (no plain repost, at most 90 days old, never one the account liked already); reach_objective {}, the mark of the live dialog's objective, run once the plan is approved; resume_orchestration { reason }; stoplist_person {}; use_playbook { from, outcome }, the stage the Playbook starts the dialog at (engage, discover, bridge, offer, after_yes; 2026-10-19) and, once the step is done, how the Playbook's lead ended (said_yes, booked, signed_up, registered, stalled_out, handed, left, cap)."
+                    description: "The step payload, frozen at planning time. Per kind: send_message { intent, text, subject }, the message's direction and, since 2026-10-05, its text exactly as it goes out (an email's subject when it needs one): approving the plan approves the text and the step sends it as written, while a step with no text has its message written when it comes due; wait_until { until, reason }; wait_for_reply { timeout_days, until }, until stamped by the server when the wait begins; a message step also carries the playbook's three product parameters since 2026-10-12, purpose (reply, follow_up, nudge, closing, holding), link (none, when_natural, always: the text carries the effective booking link, the campaign's or the table's AI SDR setup over the team's) and length (short, normal, full_picture), and the booking link is a send_message with link always, the booking-link kind retired and its stored plans rewritten; create_task { title, due_in_days }; move_stage { target_stage_key }, one of soft_interest, strong_interest, meeting_requested, meeting_scheduled, closed_won, wrong_decision_maker, not_now, unresponsive, not_interested, disqualified; find_people { prompt, per_company_limit, company_sid, company_name, estimated_credits }, where the last three are stamped by the server (the company the search runs on and what it is expected to spend, in credits of $0.05; a step the CRM could not price is refused, never stored); react { emoji, message_sid }, the sender profile's reaction on the LinkedIn message of theirs the step names (their newest when the writer named none): the agent plans it on the lead's first reply and when the stage move takes them forward in the pipeline, and on a later reply only when the lead made an effort in it (the heart on a warm reply, a thumbs-up on any other; never on an automatic reply or a do-not-contact); like_post {}, the sender profile's Like on the lead's own latest LinkedIn post, picked when the step runs (no plain repost, at most 90 days old, never one the account liked already); reach_objective {}, the mark of the live dialog's objective, run once the plan is approved; resume_orchestration { reason }; stoplist_person {}; use_playbook { from, outcome }, the stage the Playbook starts the dialog at (engage, discover, bridge, offer, after_yes; 2026-10-19) and, once the step is done, how the Playbook's lead ended (said_yes, booked, signed_up, registered, stalled_out, handed, left, cap)."
                   state:
                     type: string
                     enum:
@@ -48091,10 +48093,10 @@ components:
                   type: integer
                   minimum: 1
                   maximum: 1000
-                  description: The credits the agent may spend on one thread (its turns' model cost at 25 credits a dollar), 1..1000, default 40. At the cap the thread is handed to a person with a task; closing the task lets it go on, and the meter keeps counting.
+                  description: "What the agent may spend on one thread, its turns' model cost, in credits of $0.05 (20 to the dollar): 1..1000, default 40 ($2). At the cap a person gets the thread with a task; closing the task lets it go on, and the meter keeps counting."
                 handoff_notify_email:
                   type: boolean
-                  description: "Default true: a hand-off (a trigger that fired, the credits cap) is also told by email to the thread's sender profile assignee, else the workspace owner. The task in the inbox is always there."
+                  description: "Default true: a hand-off (a trigger that fired, the spend cap) is also told by email to the thread's sender profile assignee, else the workspace owner. The task in the inbox is always there."
                 reply_language:
                   type: string
                   enum:
@@ -48673,7 +48675,7 @@ components:
                         additionalProperties: {}
                       - type: array
                         items: {}
-                    description: "The step payload, frozen at planning time. Per kind: send_message { intent, text, subject }, the message's direction and, since 2026-10-05, its text exactly as it goes out (an email's subject when it needs one): approving the plan approves the text and the step sends it as written, while a step with no text has its message written when it comes due; wait_until { until, reason }; wait_for_reply { timeout_days, until }, until stamped by the server when the wait begins; a message step also carries the playbook's three product parameters since 2026-10-12, purpose (reply, follow_up, nudge, closing, holding), link (none, when_natural, always: the text carries the effective booking link, the campaign's or the table's AI SDR setup over the team's) and length (short, normal, full_picture), and the booking link is a send_message with link always, the booking-link kind retired and its stored plans rewritten; create_task { title, due_in_days }; move_stage { target_stage_key }, one of soft_interest, strong_interest, meeting_requested, meeting_scheduled, closed_won, wrong_decision_maker, not_now, unresponsive, not_interested, disqualified; find_people { prompt, per_company_limit, company_sid, company_name, estimated_credits }, where the last three are stamped by the server (the company the search runs on and the credits it is expected to spend; a step the CRM could not price is refused, never stored); react { emoji, message_sid }, the sender profile's reaction on the LinkedIn message of theirs the step names (their newest when the writer named none): the agent plans it on the lead's first reply and when the stage move takes them forward in the pipeline, and on a later reply only when the lead made an effort in it (the heart on a warm reply, a thumbs-up on any other; never on an automatic reply or a do-not-contact); like_post {}, the sender profile's Like on the lead's own latest LinkedIn post, picked when the step runs (no plain repost, at most 90 days old, never one the account liked already); reach_objective {}, the mark of the live dialog's objective, run once the plan is approved; resume_orchestration { reason }; stoplist_person {}; use_playbook { from, outcome }, the stage the Playbook starts the dialog at (engage, discover, bridge, offer, after_yes; 2026-10-19) and, once the step is done, how the Playbook's lead ended (said_yes, booked, signed_up, registered, stalled_out, handed, left, cap)."
+                    description: "The step payload, frozen at planning time. Per kind: send_message { intent, text, subject }, the message's direction and, since 2026-10-05, its text exactly as it goes out (an email's subject when it needs one): approving the plan approves the text and the step sends it as written, while a step with no text has its message written when it comes due; wait_until { until, reason }; wait_for_reply { timeout_days, until }, until stamped by the server when the wait begins; a message step also carries the playbook's three product parameters since 2026-10-12, purpose (reply, follow_up, nudge, closing, holding), link (none, when_natural, always: the text carries the effective booking link, the campaign's or the table's AI SDR setup over the team's) and length (short, normal, full_picture), and the booking link is a send_message with link always, the booking-link kind retired and its stored plans rewritten; create_task { title, due_in_days }; move_stage { target_stage_key }, one of soft_interest, strong_interest, meeting_requested, meeting_scheduled, closed_won, wrong_decision_maker, not_now, unresponsive, not_interested, disqualified; find_people { prompt, per_company_limit, company_sid, company_name, estimated_credits }, where the last three are stamped by the server (the company the search runs on and what it is expected to spend, in credits of $0.05; a step the CRM could not price is refused, never stored); react { emoji, message_sid }, the sender profile's reaction on the LinkedIn message of theirs the step names (their newest when the writer named none): the agent plans it on the lead's first reply and when the stage move takes them forward in the pipeline, and on a later reply only when the lead made an effort in it (the heart on a warm reply, a thumbs-up on any other; never on an automatic reply or a do-not-contact); like_post {}, the sender profile's Like on the lead's own latest LinkedIn post, picked when the step runs (no plain repost, at most 90 days old, never one the account liked already); reach_objective {}, the mark of the live dialog's objective, run once the plan is approved; resume_orchestration { reason }; stoplist_person {}; use_playbook { from, outcome }, the stage the Playbook starts the dialog at (engage, discover, bridge, offer, after_yes; 2026-10-19) and, once the step is done, how the Playbook's lead ended (said_yes, booked, signed_up, registered, stalled_out, handed, left, cap)."
                   state:
                     type: string
                     enum:
@@ -48963,10 +48965,10 @@ components:
               type: integer
               minimum: 1
               maximum: 1000
-              description: The credits the agent may spend on one thread (its turns' model cost at 25 credits a dollar), 1..1000, default 40. At the cap the thread is handed to a person with a task; closing the task lets it go on, and the meter keeps counting.
+              description: "What the agent may spend on one thread, its turns' model cost, in credits of $0.05 (20 to the dollar): 1..1000, default 40 ($2). At the cap a person gets the thread with a task; closing the task lets it go on, and the meter keeps counting."
             handoff_notify_email:
               type: boolean
-              description: "Default true: a hand-off (a trigger that fired, the credits cap) is also told by email to the thread's sender profile assignee, else the workspace owner. The task in the inbox is always there."
+              description: "Default true: a hand-off (a trigger that fired, the spend cap) is also told by email to the thread's sender profile assignee, else the workspace owner. The task in the inbox is always there."
             reply_language:
               type: string
               enum:
@@ -49216,10 +49218,10 @@ components:
                   type: integer
                   minimum: 1
                   maximum: 1000
-                  description: The credits the agent may spend on one thread (its turns' model cost at 25 credits a dollar), 1..1000, default 40. At the cap the thread is handed to a person with a task; closing the task lets it go on, and the meter keeps counting.
+                  description: "What the agent may spend on one thread, its turns' model cost, in credits of $0.05 (20 to the dollar): 1..1000, default 40 ($2). At the cap a person gets the thread with a task; closing the task lets it go on, and the meter keeps counting."
                 handoff_notify_email:
                   type: boolean
-                  description: "Default true: a hand-off (a trigger that fired, the credits cap) is also told by email to the thread's sender profile assignee, else the workspace owner. The task in the inbox is always there."
+                  description: "Default true: a hand-off (a trigger that fired, the spend cap) is also told by email to the thread's sender profile assignee, else the workspace owner. The task in the inbox is always there."
                 reply_language:
                   type: string
                   enum:
@@ -49953,10 +49955,10 @@ components:
                   type: integer
                   minimum: 1
                   maximum: 1000
-                  description: The credits the agent may spend on one thread (its turns' model cost at 25 credits a dollar), 1..1000, default 40. At the cap the thread is handed to a person with a task; closing the task lets it go on, and the meter keeps counting.
+                  description: "What the agent may spend on one thread, its turns' model cost, in credits of $0.05 (20 to the dollar): 1..1000, default 40 ($2). At the cap a person gets the thread with a task; closing the task lets it go on, and the meter keeps counting."
                 handoff_notify_email:
                   type: boolean
-                  description: "Default true: a hand-off (a trigger that fired, the credits cap) is also told by email to the thread's sender profile assignee, else the workspace owner. The task in the inbox is always there."
+                  description: "Default true: a hand-off (a trigger that fired, the spend cap) is also told by email to the thread's sender profile assignee, else the workspace owner. The task in the inbox is always there."
                 reply_language:
                   type: string
                   enum:
@@ -51641,10 +51643,10 @@ components:
                   type: integer
                   minimum: 1
                   maximum: 1000
-                  description: The credits the agent may spend on one thread (its turns' model cost at 25 credits a dollar), 1..1000, default 40. At the cap the thread is handed to a person with a task; closing the task lets it go on, and the meter keeps counting.
+                  description: "What the agent may spend on one thread, its turns' model cost, in credits of $0.05 (20 to the dollar): 1..1000, default 40 ($2). At the cap a person gets the thread with a task; closing the task lets it go on, and the meter keeps counting."
                 handoff_notify_email:
                   type: boolean
-                  description: "Default true: a hand-off (a trigger that fired, the credits cap) is also told by email to the thread's sender profile assignee, else the workspace owner. The task in the inbox is always there."
+                  description: "Default true: a hand-off (a trigger that fired, the spend cap) is also told by email to the thread's sender profile assignee, else the workspace owner. The task in the inbox is always there."
                 reply_language:
                   type: string
                   enum:

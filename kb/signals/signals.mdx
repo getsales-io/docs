@@ -1,6 +1,6 @@
 ---
 title: "Signals"
-description: "Signals collects what the people you work with do: visits to your site (one snippet per site, added in Settings, Website, at the Companies level by default or at People, each level once you confirm your consent duty for it), LinkedIn events such as a reply, a profile view or a job change, and email events. Plays on a table's Plays tab answer them: a play runs within a minute of Switch on, then every morning at 07:00 in the workspace's time zone, and the four that answer a signal also act about 30 seconds after it lands. A find people play spends 0.1 credit an account where somebody is found (a miss is free) and 0.1 credit once to look up the LinkedIn id of an account its row knows only by page or website, Keep data fresh pays each re-read at its column's price, Engage with posts pays its Latest posts reads at the column's price and one AI call per post while the AI picks the reaction (the default) or writes a comment, the other plays spend nothing, and a Daily ceiling caps the credits of a play's reads, AI calls and accounts handed to its search each day. The AI SDR never mentions a visit."
+description: "Signals collects what the people you work with do: visits to your site (one snippet per site, added in Settings, Website, at the Companies level by default or at People, each level once you confirm your consent duty for it), LinkedIn events such as a reply, a profile view or a job change, and email events. Plays on a table's Plays tab answer them: a play runs within a minute of Switch on, then every morning at 07:00 in the workspace's time zone, and the four that answer a signal also act about 30 seconds after it lands. A find people play spends $5 per 1,000 accounts where somebody is found (a miss is free) and $5 per 1,000 once to look up the LinkedIn id of an account its row knows only by page or website, Keep data fresh pays each re-read at its column's price, Engage with posts pays its Latest posts reads at the column's price and one AI call per post while the AI picks the reaction (the default) or writes a comment, all from the workspace's balance in US dollars, the other plays spend nothing, and a Daily ceiling in dollars caps what a play's reads, AI calls and accounts handed to its search cost each day. The AI SDR never mentions a visit."
 ---
 
 Signals shows what the people and companies you work with do, on your website, on LinkedIn and by email, and
@@ -297,16 +297,16 @@ morning** (with the next run and what the last one did) or **Stopped**. Its one 
    **Congratulate**, **Engage with posts** and an **On a website visit** set to **Add them to a workflow**, the
    **Mode**: **Ask me** or **Automatic**. **On a job change** shows no Mode: it asks while set to **Pause the
    journey and ask me** and acts at once on its other two choices.
-2. The drawer prices **A month** in credits (a find people play reads "on run") and, on the plays that spend,
-   offers a **Daily ceiling**: **No ceiling** (the default) or 25 to 2,500 credits.
+2. The drawer prices **A month** in dollars (a find people play reads "on run") and, on the plays that spend,
+   offers a **Daily ceiling**: **No ceiling** (the default) or $1 to $100 a day.
 3. Click **Switch on**.
 
-<Frame caption="Setting up Find people at empty accounts: Who is its signal, No people, then Who to find, People per account 3, A month reading on run and a Daily ceiling, here 50 credits, before Switch on.">
-  <img src="/images/kb/signals/play-drawer.png" alt="The drawer of Find people at empty accounts, A play on SaaS finance leaders. Who: the No people chip and 0 accounts qualify now, and every one that qualifies later. Who to find: decision makers: owner, founder, VP and up, over the hint The roles and the seniority the AI looks for and a dictation button. People per account: 3. A month: on run. Daily ceiling: 50 credits. Cancel and Switch on at the foot." width="400" />
+<Frame caption="Setting up Find people at empty accounts: Who is its signal, No people, then Who to find, People per account 3, A month reading on run and a Daily ceiling picked, before Switch on.">
+  <img src="/images/kb/signals/play-drawer.png" alt="The drawer of Find people at empty accounts, A play on SaaS finance leaders. Who: the No people chip and 0 accounts qualify now, and every one that qualifies later. Who to find: decision makers: owner, founder, VP and up, over the hint The roles and the seniority the AI looks for and a dictation button. People per account: 3. A month: on run. Daily ceiling: one of its steps picked. Cancel and Switch on at the foot." width="400" />
 </Frame>
 
-**Run once now**, in the row's menu, shows what it would do first ("As of now it matches 40 and would act on 12;
-about 12 credits"), then runs. The same menu holds **Settings** and **Reset**, which puts a playbook play back to
+**Run once now**, in the row's menu, shows what it would do first (how many it matches, how many it would act on,
+and about what that costs), then runs. The same menu holds **Settings** and **Reset**, which puts a playbook play back to
 its defaults and **Not set up**, keeping what it already found or enrolled. **Stop** pauses a play, keeps its
 settings and cancels nothing under way, and **Play** switches it back on. **Save as a play** saves a view's filter as
 a play of its own, listed under **Saved from views** with **Delete** in place of **Reset**. Setting up or changing
@@ -316,7 +316,7 @@ Over the API or MCP: [`list_play_catalog`](/api-reference/playtables/plays/list-
 [`create_play`](/api-reference/playtables/plays/create-play),
 [`update_play`](/api-reference/playtables/plays/update-play) and
 [`delete_play`](/api-reference/playtables/plays/delete-play) (**Reset** or **Delete**), priced with
-[`estimate_credits`](/api-reference/playtables/playtable_fields/estimate-credits) (a `play` action).
+[`estimate_credits`](/api-reference/playtables/playtable_fields/estimate-the-price-of-paid-work) (a `play` action).
 `cadence: "daily"` with `enabled: true` switches a play on, as **Switch on** does: a play created without a
 cadence is `manual`, and a manual play refuses `enabled: true` alone (422 `validation_failed` on `enabled`).
 `enabled: false` stops it. [`run_play`](/api-reference/playtables/plays/run-play) runs a play now. An assistant at
@@ -363,40 +363,41 @@ picked under **When nobody is connected, act as**, else the first that can.
 
 ## What does a play spend?
 
-Only **Keep data fresh**, **Engage with posts** and the find people plays spend credits, and each can carry a
-**Daily ceiling**:
+Only **Keep data fresh**, **Engage with posts** and the find people plays cost money, paid from the workspace's
+balance in US dollars, and each can carry a **Daily ceiling**:
 
 - **Keep data fresh**: each re-read at its column's price when our managed infrastructure makes it, an Enrich lead
-  read 0.1 credit at Basic or 0.5 at Advanced, an Enrich company read 0.1. A read answered from saved data or by one
-  of your own LinkedIn accounts is free. A row read by a step, by hand or by another play within its period is not read
-  again.
+  read $5 per 1,000 at Basic or $0.025 at Advanced, an Enrich company read $5 per 1,000. A read answered from saved
+  data or by one of your own LinkedIn accounts is free. A row read by a step, by hand or by another play within its
+  period is not read again.
 - **Engage with posts**: a like with a reaction you pick is free. The AI's pick of the reaction (the default) and an
   AI comment cost one AI call per post. **Check for new posts** (daily by default) re-reads each person's posts
-  through the table's Latest posts column, when the table has one: free on your own LinkedIn account, 0.1 credit a
-  read on our managed infrastructure.
-- **Find people** plays: 0.1 credit for each account where somebody is found and nothing where nobody is, as in the
-  [Find people column](/kb/tables/find-people-at-companies#what-does-find-people-cost), plus 0.1 credit once to look up
-  an account's LinkedIn id when its row holds only its page or website, and, once, the cost of building the search
-  from the play's words: one AI call and 0.1 credit for each term it looks up.
+  through the table's Latest posts column, when the table has one: free on your own LinkedIn account, $5 per 1,000
+  reads on our managed infrastructure.
+- **Find people** plays: $5 per 1,000 accounts where somebody is found and nothing where nobody is, as in the
+  [Find people column](/kb/tables/find-people-at-companies#what-does-find-people-cost), plus $5 per 1,000 once to look
+  up an account's LinkedIn id when its row holds only its page or website, and, once, the cost of building the search
+  from the play's words: one AI call and $5 per 1,000 terms it looks up.
 - **Congratulate**, **On a job change**, **On a website visit** and the workflow plays spend nothing. A
   Congratulate message counts against the sender profile's daily limits, and a workflow's own steps spend what
   they spend.
 
 ## What does a play's Daily ceiling do?
 
-A play's **Daily ceiling** caps the credits that one play spends in its day, 07:00 to 07:00 in the workspace's time
-zone, across every run of that day. You set it per play in its drawer: **No ceiling** (the default), or 25, 50,
-100, 250, 500, 1,000 or 2,500 credits. Over the API, `daily_credit_limit` takes any whole number from 1 up (null is
-no ceiling). A read or an account that does not fit waits for the next day.
+A play's **Daily ceiling** caps what one play spends in its day, in dollars, 07:00 to 07:00 in the workspace's time
+zone, across every run of that day. You set it per play in its drawer: **No ceiling** (the default), or $1, $2, $5,
+$10, $25, $50 or $100 a day, and a ceiling saved at another amount keeps it. Over the API, `daily_credit_limit` sets
+it as a whole number of $0.05 units from 1 up, 20 to the dollar (null is no ceiling). A read or an account that does
+not fit waits for the next day.
 
 On **Engage with posts** a post whose AI call does not fit (the AI's pick of the reaction, the default, or an AI
 comment) is passed whole, its like included, and a later run with room for it takes it again only while its signal
 landed in the last 2 days and the post is no older than 7 days.
 
-A find people play counts 0.1 credit for every account it hands to its search, found or not, so a ceiling of 50 hands
-over at most 500 accounts a day. The 0.1 credit that looks up an account's LinkedIn id, and the AI call and term
+A find people play counts $5 per 1,000 accounts it hands to its search, found or not, so a ceiling of $1 hands
+over at most 200 accounts a day. The lookup of an account's LinkedIn id ($5 per 1,000), and the AI call and term
 lookups that build the play's search, are charged when the search runs and do not count against the ceiling. So a
-find people play can spend more than its ceiling: up to 0.2 credit for an account whose row holds only its page or
+find people play can spend more than its ceiling: up to $0.01 for an account whose row holds only its page or
 website, and the search's AI call and term lookups on top on the day the search is built.
 
 ## Does the AI SDR mention a visit?
@@ -431,4 +432,4 @@ a profile viewed. A signal may change when it writes and what it offers, never w
 - [Find emails and enrich](/kb/tables/find-emails-and-enrich): the columns **Keep data fresh** re-reads
 - [Build an outreach workflow](/kb/workflows/build-a-workflow): the workflows a play adds people to
 - [Team members and roles](/kb/workspace/team-members-and-roles): the Signals and People permissions
-- [Plans, credits and billing](/kb/workspace/plans-credits-and-billing)
+- [Plans, prices and billing](/kb/workspace/plans-credits-and-billing)

@@ -1,41 +1,41 @@
 ---
-title: "Plans, credits and billing"
-description: "A GetSales plan is a data subscription (Startup $29 a month for one workspace, with the AI SDR as a $99 a month add-on, Sales team $199 for ten workspaces and Agency $499 for any number, both with the AI SDR included in every workspace and Agency with white label) with LinkedIn sender profiles ($59 an account a month for 1 to 4 accounts, down to $16 for 100 to 187, then a $3,000 package for up to 300) and one email inbox package (100 to 10,000 inboxes, $59 to $499 a month, one dedicated email server for the workspace, usually ready within minutes of the purchase), monthly or 12 + 2 months, in USD, EUR or GBP, with no charge per member or per message. Premium data & AI credits are bought once, in dollars, from $50, and show in the app as credits of five cents: $50 is 1,000 credits. AI and email finding are charged at their vendors' prices, and LinkedIn data read on our managed infrastructure at 0.1 or 0.5 credit a read. A new account's first workspace gets a 7-day trial with no card needed: 10 LinkedIn sender profiles, the AI SDR and 100 credits, or 500 credits with a card, with no email inboxes and no email server, so a first campaign sends on LinkedIn. There is no free plan: after a trial or a plan, a workspace with no subscription is frozen, its people sign in, read and export its data, nothing in it runs, and the data is kept two months, with a mail a week before it is deleted. A failed renewal leaves 3 days of grace, then every workspace on the subscription is suspended: it reads and exports, and nothing in it runs until the payment lands. Credits stay while a paid plan runs and are lost when it ends."
+title: "Plans, prices and billing"
+description: "A GetSales plan is a data subscription (Startup $29 a month for one workspace, with the AI SDR as a $99 a month add-on, Sales team $199 for ten workspaces and Agency $499 for any number, both with the AI SDR included in every workspace and Agency with white label) with LinkedIn sender profiles ($59 an account a month for 1 to 4 accounts, down to $16 for 100 to 187, then a $3,000 package for up to 300) and one email inbox package (100 to 10,000 inboxes, $59 to $499 a month, one dedicated email server for the workspace, usually ready within minutes of the purchase), monthly or 12 + 2 months, in USD, EUR or GBP, with no charge per member or per message. Paid work is paid from the workspace's balance, Premium data & AI credits, kept and shown in US dollars at face value: $1 on the balance costs $1 (EUR 1, GBP 0.90), and no promo code or discount ever applies to it. It comes as a line of the plan in whole dollars from $50, such as $100 a month (billed with the plan, granted at the start of every month of service, and billed for all 14 months of a 12 + 2 period), or once with Top up (whole dollars from $50). An AI call costs the model vendor's token price and a found email or a check its finder's or verifier's price, with nothing added, a LinkedIn read on our managed infrastructure costs $5 per 1,000 lite reads or $0.025 an advanced one, and saved data and your own LinkedIn accounts are free. A new account's first workspace gets a 7-day trial with no card needed: 10 LinkedIn sender profiles, the AI SDR and $5 of Premium data & AI credits, or $25 with a card, with no email inboxes and no email server, so a first campaign sends on LinkedIn. There is no free plan: after a trial or a plan, a workspace with no subscription is frozen, its people sign in, read and export its data, nothing in it runs, and the data is kept two months, with a mail a week before it is deleted. A failed renewal leaves 3 days of grace, then every workspace on the subscription is suspended: it reads and exports, and nothing in it runs until the payment lands. The balance stays while a paid plan runs and is lost when the subscription is cancelled."
 ---
 
 A GetSales workspace runs on a plan: a data subscription with LinkedIn sender profiles, email inbox capacity and the
-AI SDR, and Premium data & AI credits bought beside it. This page covers the trial and a workspace with no subscription, what a plan buys and costs, what credits pay for, invoices,
-and what happens when a payment fails.
+AI SDR, and a balance in US dollars, Premium data & AI credits, that pays for data and AI work. This page covers the
+trial and a workspace with no subscription, what a plan buys and costs, how the balance works and what each paid
+action costs, invoices, and what happens when a payment fails.
 
 <Tip>
 **Give this to your AI assistant** (with the [GetSales connector](/kb/ai/connect-your-ai-assistant)):
 
-"Using the GetSales connector: read this workspace's subscription, what it holds and when it renews, the credits
-available and what they went on this period by feature, and the last three invoices. Then quote what adding two
-LinkedIn sender profiles would cost per month. Change nothing."
+"Using the GetSales connector: read this workspace's subscription, what it holds and when it renews, the balance of
+Premium data & AI credits and what it went on this period by feature, and the last three invoices. Then quote what
+adding two LinkedIn sender profiles would cost per month. Change nothing."
 </Tip>
 
 ## What does a GetSales plan buy?
 
 A plan holds a data subscription and adds LinkedIn sender profiles and one email inbox package as you need them. Sales
-team and Agency include the AI SDR, and Startup adds it for $99 a month. Premium data & AI credits are bought beside it,
-once. There is no charge per team member, and no charge per message
-or connection request sent.
+team and Agency include the AI SDR, and Startup adds it for $99 a month. Premium data & AI credits, the balance in
+dollars, come a month with the plan, or once with **Top up**. There is no charge per team member, and no charge per
+message or connection request sent.
 
 | Resource | What it is | When it is full |
 |---|---|---|
 | **LinkedIn sender profiles** (priced as LinkedIn accounts) | Room for the LinkedIn accounts your sender profiles connect. The cloud browser, the proxy and the limits come with each | A new LinkedIn account is refused with `402` `linkedin_sender_profiles_full`: "All 5 LinkedIn sender profiles of this workspace's plan are in use. Detach a LinkedIn account you no longer need, or add LinkedIn sender profiles in Settings, Billing." (the plan's own number). A plan with none: "This workspace's plan has no LinkedIn sender profiles. Pick a plan in Settings, Billing." |
-| **Data subscription** | The base of a plan, required: **Startup** (one workspace), **Sales team** (ten, the AI SDR included in each) or **Agency** (any number, the AI SDR included in all, and white label): the platform, and our data within a day's limits, shared by the workspaces on the plan | An order with none is refused (`422` `data_subscription_required`). A plan bought before 26 November 2026 has none and runs on the Startup limits free until its first change |
+| **Data subscription** | The base of a plan, required: **Startup** (one workspace), **Sales team** (ten, the AI SDR included in each) or **Agency** (any number, the AI SDR included in all, and white label): the platform, and our data within a day's limits, shared by the workspaces on the plan | An order with none is refused (`422` `data_subscription_required`) |
 | **Email inbox capacity** | One package of 100, 500, 2,000 or 10,000 inboxes for the mailboxes your sender profiles connect. The package is one dedicated email server of its size for the workspace, set up after the purchase, usually within minutes. Each mailbox takes one inbox on a server ([Connect a mailbox](/kb/sender-profiles/connect-a-mailbox)) | A new mailbox is refused with `402` `email_inboxes_full`: "All 100 inboxes of this workspace's plan are in use. Detach a mailbox you no longer need, or add inboxes in Settings, Billing." A plan with none: "This workspace's plan has no inboxes. Pick a plan in Settings, Billing." A full email server answers `402` `email_server_full`, and a workspace with no server `409` `email_server_missing`. In the app, **Add mailbox** says it in its **Email server** field, with **Add inboxes** or **Buy email** |
 | **AI SDR** | The agent's work: its scenarios, Playbook, plans, follow-ups, hand-offs and the calendar it books on. Included in every workspace of Sales team and Agency, and on Startup an add-on at $99 a month. It is not sold without a data subscription, and its model calls are paid from the Premium data & AI credits | On a plan that does not hold it the AI SDR only labels replies, and turning an agent on is refused with `402` `ai_sdr_not_in_plan` |
-| **Premium data & AI credits** | Dollars bought once, from $50, for enrichment, AI columns, contact finding, AI searches, Creator and the AI SDR's model calls, at the vendors' prices with no markup, and kept while the subscription runs. The app shows them as credits: $50 is 1,000 | Paid work pauses until credits are added ([what stops](#what-happens-when-credits-run-out)) |
+| **Premium data & AI credits** | The workspace's balance, in US dollars at face value ($1 on it costs $1), for enrichment, AI columns, contact finding, AI searches, Creator and the AI SDR's model calls: AI and email finding at their vendors' prices with no markup, LinkedIn data on our managed infrastructure at its own two prices. It is kept while the subscription runs, and comes as an amount a month in the plan, whole dollars from $50, or once with **Top up**, from $50 | Paid work pauses until the balance is topped up ([what stops](#what-happens-when-the-balance-runs-out)) |
 
 A plan whose recurring lines come to 500 a month or more, in its own currency, includes the Business service: a
 quarterly review, one custom feature a quarter and a dedicated team chat. From 1,500 it includes the Enterprise
 service: everything in Business, the dedicated team chat included, plus a monthly growth review with dedicated
 customer success, one custom feature a month and migration. The month counts the data subscription, LinkedIn, email
-and the AI SDR on Startup. Premium data & AI credits count toward neither. White label comes with Agency, and a plan
-bought before 26 November 2026 keeps it with its Business service until its first change.
+and the AI SDR on Startup. Premium data & AI credits count toward neither. White label comes with Agency.
 
 Over the API or MCP: [`search_billing_subscriptions`](/api-reference/id/billing_subscriptions/search-billing-subscriptions)
 reads a subscription and what it holds.
@@ -44,8 +44,8 @@ reads a subscription and what it holds.
 
 A plan costs the sum of its lines, a month, before tax: a data subscription ($29, $199 or $499), LinkedIn sender
 profiles from $59 an account (1 to 4) down to $16 (100 to 187), one email inbox package from $59 (100 inboxes) to
-$499 (10,000), and on Startup the AI SDR at $99. Premium data & AI credits are paid once, from $50. The purchase
-window prices every order on the server before you pay.
+$499 (10,000), and on Startup the AI SDR at $99. Premium data & AI credits are a line of the plan from $50 a month, or
+paid once from $50, always at face value. The purchase window prices every order on the server before you pay.
 
 **Data subscription.** **Startup** $29, **Sales team** $199 or **Agency** $499 a month, one per plan. What each tier
 holds in a day: Startup 5,000 enrichments, 50 searches and 1,000 results a search, for one workspace. Sales team
@@ -65,8 +65,7 @@ number of workspaces, the AI SDR included in all, and white label.
 | 188 to 300 | A $3,000 package for up to 300 |
 | Over 300 | $3,000 plus $10 for each account over 300 |
 
-So 4 accounts cost $236 a month and 5 cost $195. A plan bought before 26 November 2026 keeps $69 an account on a
-line of 1 to 4 accounts until that line is changed.
+So 4 accounts cost $236 a month and 5 cost $195.
 
 **Email inbox capacity.** One package per workspace: 100 inboxes $59, 500 inboxes $119, 2,000 inboxes $249 or
 10,000 inboxes $499 a month.
@@ -74,28 +73,40 @@ line of 1 to 4 accounts until that line is changed.
 **AI SDR.** Included in every workspace of Sales team and Agency. On Startup it is an add-on at $99 a month, and it
 is not sold without a data subscription.
 
-**Premium data & AI credits.** Paid once, in whole dollars from $50, with no discount and no
-promo code. $50 adds 1,000 credits to the workspace's balance. In EUR the figure is the same and in GBP nine tenths
-of it, and the balance takes the dollars ("£45 paid, $50 on the balance").
+**Premium data & AI credits a month.** A line of the plan in whole dollars from $50, such as "Premium data & AI
+credits: $100 a month", at face value: $100 a month costs $100. It is billed with the plan every month, and the amount
+is granted to the balance at the start of every month of service. On the 12 + 2 months period the line is billed for
+all 14 months, since Premium data & AI credits never take free months. A change of plan adds, raises, lowers or
+removes it from the next renewal, with no charge now.
 
-- **Periods**: **Monthly**, or **12 + 2 months**: you pay 12 months and get 14.
+**Premium data & AI credits once (Top up).** Paid once, in whole dollars from $50, for money needed now: $50 adds $50
+to the workspace's balance. In EUR the figure is the same and in GBP nine tenths of it, and the balance takes the
+dollars ("£45 paid, $50 on the balance").
+
+No promo code and no discount ever applies to Premium data & AI credits, a month or once: $1 on the balance always
+costs $1 (EUR 1, GBP 0.90). A plan that carries a discount cannot add a Premium data & AI credits line a month while
+the discount runs: top up instead.
+
+- **Periods**: **Monthly**, or **12 + 2 months**: you pay 12 months and get 14. The Premium data & AI credits line is
+  billed for all 14.
 - **Currencies**: USD, EUR at the same figures, and GBP at 0.9 of each USD line.
 - **Tax**: "Prices before tax. The payment provider adds the tax of your country at checkout."
 - **Payment**: card, PayPal, Apple Pay or Google Pay, through the payment provider's checkout. GetSales never sees
   the card number.
 
 Over the API or MCP: [`quote_billing_subscription_order`](/api-reference/id/billing_subscriptions/quote-a-billing-order)
-prices an order without buying it. It takes `data_subscription`, `linkedin`, `email`, `ai_sdr`, `vendor_credits` and a
-`promo_code`, and answers the three tiers of the data subscription priced.
+prices an order without buying it. It takes `data_subscription`, `linkedin`, `email`, `ai_sdr`, `vendor_credits`
+(Premium data & AI credits in whole dollars: `usd` once, `monthly_usd` a month) and a `promo_code`, and answers the
+three tiers of the data subscription priced.
 
 ## How does the trial work?
 
 Every new account's first workspace starts on a 7-day trial, and no card is needed. On its first page the app asks
-how you want to start: both ways give 7 days of the whole plan, and the card decides the credits and what happens on
-the trial's last day:
+how you want to start: both ways give 7 days of the whole plan, and the card decides the Premium data & AI credits and
+what happens on the trial's last day:
 
-- **Without a card**: $5 of Premium data & AI credits (100 credits). The trial ends on its date, and outreach stops then.
-- **With a card**: $25 of Premium data & AI credits (500 credits), and $0 until the trial ends. Then the plan shown
+- **Without a card**: $5 of Premium data & AI credits. The trial ends on its date, and outreach stops then.
+- **With a card**: $25 of Premium data & AI credits, and $0 until the trial ends. Then the plan shown
   starts, monthly: by default Startup, one LinkedIn account for each account connected (at least one) and the AI SDR
   add-on, $187 a month with one account. It can be changed before that date, and a cancel before it charges nothing.
 - Either way the trial holds 10 LinkedIn sender profiles and the AI SDR, with no email inboxes, no email
@@ -105,14 +116,14 @@ the trial's last day:
 - Email comes with an email package of a paid plan, whose purchase replaces the trial.
 - One trial per account. A workspace you create later starts without one and is frozen until it gets a plan.
 - **Settings**, **Subscription** shows **Trial** with the date it ends, **Add a card** and **Buy now**. Until two
-  days before the trial ends, a card added also brings $20 of Premium data & AI credits. After that a card adds no
-  credits. **Buy now** opens **Buy resources**, ends the
+  days before the trial ends, a card added also brings $20 of Premium data & AI credits. After that a card adds
+  nothing to the balance. **Buy now** opens **Buy resources**, ends the
   trial and bills at once. With a card on, it reads "Your plan starts on" the date, with **Cancel the plan**, and
   another plan cannot be bought meanwhile: "This trial already has a card, and its plan starts when the trial ends.
   Cancel that plan in Billing first to buy another now."
 - 3 days before the end, the owner is told by email and in the app: "Your trial ends in 3 days".
-- The trial's credits expire when its 7 days end, even when a plan replaced the trial earlier, and they are
-  spent before the plan's.
+- The trial's Premium data & AI credits expire when its 7 days end, even when a plan replaced the trial earlier, and
+  they are spent before the rest of the balance.
 
 Buying a plan during the trial replaces the trial at once. When the trial ends without a plan, the workspace is
 frozen and its owner gets a mail that the trial ended, with the date its data will be deleted.
@@ -122,111 +133,111 @@ frozen and its owner gets a mail that the trial ended, with the date its data wi
 There is no free plan. A workspace whose trial or plan ended with no new subscription is frozen: its people sign in,
 read and export its data, and nothing in it runs.
 
-- **It holds** no LinkedIn sender profiles, no inboxes, no AI SDR and no credits.
+- **It holds** no LinkedIn sender profiles, no inboxes, no AI SDR and no balance.
 - **Nothing runs**: no cell, run or send. A request that would change something answers `402`
   `subscription_required`, an API key is refused on every call, and the LinkedIn accounts and mailboxes are parked.
 - **Its data is kept two months** from the day it was frozen, then deleted. A mail a week before tells the owner.
-  A workspace that ran on the old Free plan was frozen the day that plan ended, and its two months started then.
-- **Credits**: none are granted, and none can be bought without a plan: they come with a plan, so add a card to the
-  trial or buy a plan first.
+- **Premium data & AI credits**: none are granted, and none can be bought without a plan: they come with a plan, so add
+  a card to the trial or buy a plan first.
 
-Picking a subscription starts it again with what the new plan holds. Credits that expired with an earlier plan do not
+Picking a subscription starts it again with what the new plan holds. A balance lost with an earlier plan does not
 return, and **Settings**, **General** shows the workspace as frozen until then.
 
-## What is a credit worth, and how do credits arrive?
+## How does the balance work, and how is it filled?
 
-A credit is $0.05: 20 credits to a US dollar. The workspace's balance is kept in US dollars, and the app shows it,
-and the price of each paid action, in credits. An AI call, a found email and an email check cost what their vendor
-charges, and a read of LinkedIn data on our managed infrastructure costs 0.1 or 0.5 credit. The 20% that was added
-to AI work, and the rate of 25 credits a dollar, ended on 26 November 2026. Credits come three ways:
+The workspace's balance, Premium data & AI credits, is kept and shown in US dollars at face value: $1 on the balance
+costs $1 (EUR 1, GBP 0.90), and it is never sold for less. Every paid action takes its price in dollars from it: an AI
+call costs the model vendor's token price, a found email and an email check cost what their finder and verifier
+charge, and a read of LinkedIn data on our managed infrastructure costs $5 per 1,000 lite reads or $0.025 an advanced
+read. The balance is filled three ways:
 
-1. **Bought once**: **Top up** (on the subscription card, on **Usage**, or under **Credits** in the sidebar) opens
-   the top-up for a workspace on a paid plan: whole dollars from $50, and $50 adds 1,000 credits, landing on the
-   workspace's balance within a minute of the payment. A new plan can take Premium data & AI credits in the same
-   order.
-2. **The trial**: 100 credits, or 500 with a card.
-3. **A plan bought before 26 November 2026** that holds monthly credits keeps its monthly grant.
+1. **A month in the plan**: the plan's Premium data & AI credits line, such as $100 a month, granted at the start of
+   every month of service.
+2. **Bought once**: **Top up** (on the subscription card, on **Usage**, or from the balance in the sidebar) opens the
+   top-up for a workspace on a paid plan: whole dollars from $50, landing on the workspace's balance within a minute
+   of the payment. A new plan can take Premium data & AI credits in the same order, a month or once. A top-up is for
+   money needed now: a line a month added in **Change plan** starts at the next renewal.
+3. **The trial**: $5, or $25 with a card.
 
-How long they last:
+How long it lasts:
 
-- **Plan credits roll over**: the plan's grants, and credits bought while a paid plan runs, stay for as long as the
-  workspace is on a paid plan, and are lost when it leaves one (a cancel at the period's end, or the payment provider
-  ending the subscription after a failed payment). A pause and the 3 days of grace keep them.
-- **Credits bought before 26 November 2026 with no paid plan** last 90 days from the purchase.
-- Credits with an end date are spent first, the soonest first.
+- **The balance rolls over**: the monthly grants, and the top-ups bought while a paid plan runs, stay for as long as
+  the workspace is on a paid plan, and are lost when the subscription is cancelled (a cancel at the period's end, or
+  the payment provider ending the subscription after a failed payment). A pause and the 3 days of grace keep them.
+- Amounts with an end date, such as the trial's, are spent first, the soonest first.
+- A top-up whose payment is refunded leaves the balance: the part of it not spent yet is taken back.
 
-The balance shows under **Credits** in the sidebar ("Credits available", "Used this period", "Next refill") and in
-**Settings**, **Usage**. When the credits left fall to a tenth or less of the credits granted, the workspace's owner
-is told once a period, by email and in the app.
+The balance shows in the sidebar, with what was used this period and the date of the next monthly grant, and in
+**Settings**, **Usage**. When it falls to a tenth or less of what this period granted, the workspace's owner is told
+once a period, by email and in the app.
 
-Over the API or MCP: [`get_credit_lots_metrics`](/api-reference/id/credit_lots/credit-wallet-balance) reads the wallet.
+Over the API or MCP: [`get_credit_lots_metrics`](/api-reference/id/credit_lots/premium-data-&-ai-credits-balance) reads the
+balance.
 
-## What spends credits?
+## What does each paid action cost?
 
-Paid work spends credits: data reads, searches and AI calls. Sending, a workflow's waits, conditions and API calls,
-and CRM syncs do not.
+Paid work is paid from the balance: data reads, searches and AI calls. Sending, a workflow's waits, conditions and API
+calls, and CRM syncs cost nothing. A price under a cent is written per 1,000.
 
-| Action | Credits |
+| Action | Price |
 |---|---|
-| A work email found | The finder's price for each address found: 0.5 with Hunter, 0.4 with Findymail, 1.46 with Anymailfinder. A miss is free. An address the verifier rejects is charged too, the find and its check |
-| An email verified | 0.064 a check with EmailListVerify, 0.4 with Findymail |
-| An Enrich lead read (a LinkedIn profile) | Free from saved data, and free when one of your sender profiles' LinkedIn accounts reads it. On our managed infrastructure: 0.1 at **Basic**, 0.5 at **Advanced** |
-| An Enrich company read (a company's LinkedIn page) | Free the same two ways. On our managed infrastructure: 0.1 at either level |
-| A person's latest posts | Free when one of your sender profiles' LinkedIn accounts reads them, 0.1 on our managed infrastructure |
-| An AI search | 0.5 per page of results that returns somebody (up to 25 people or companies), nothing for a page that returns nobody. Building its filter is one AI call plus 0.1 for each term it looks up, such as a place or an industry. A term already looked up in the past week, or one that matches nothing, costs nothing |
-| Find people | 0.1 per company where somebody is found, nothing where nobody is, and 0.1 more, once per company, to look up its LinkedIn id when the row has only its page or website |
-| Post engagement read on our managed infrastructure | 0.5 per page of 50 people who engaged, and 0.1 to 0.5 for each read that finds the posts. Free when one of your sender profiles can read posts |
-| Use AI columns, Creator, a workflow's **Ask AI** step, dictation and voice-message transcripts | The AI model's own price, at 20 credits per US dollar. A typical Use AI row (about 1,000 tokens in and 300 out) costs about 0.1 credit on Claude Sonnet 5 and under 0.01 on the default model, Claude Haiku 5.5. A web search the model runs adds 0.2 |
-| The AI SDR | What each turn's model calls cost, at 20 credits per US dollar ([what the AI SDR spends](/kb/inbox/ai-sdr#what-does-the-ai-sdr-spend)). The AI SDR itself needs a plan that holds it: Sales team, Agency, or Startup with its add-on |
-| A read of a person the row knows only by their profile link, such as Latest posts | 0.1 more when their LinkedIn id has to be looked up first |
-| An Enrich company read of a company known only by its domain | Up to 0.02 more: one web lookup for its LinkedIn page when GetSales does not already know it, charged whether or not the page is found |
+| A work email found | The finder's price for each address found: $0.025 with Hunter, $0.02 with Findymail, $0.073 with Anymailfinder. A miss is free. An address the verifier rejects is charged too, the find and its check |
+| An email verified | $3.20 per 1,000 checks with EmailListVerify, $0.02 a check with Findymail |
+| An Enrich lead read (a LinkedIn profile) | Free from saved data, and free when one of your sender profiles' LinkedIn accounts reads it. On our managed infrastructure: $5 per 1,000 rows at **Basic**, $0.025 a row at **Advanced** |
+| An Enrich company read (a company's LinkedIn page) | Free the same two ways. On our managed infrastructure: $5 per 1,000 rows at either level |
+| A person's latest posts | Free when one of your sender profiles' LinkedIn accounts reads them, $5 per 1,000 rows on our managed infrastructure |
+| An AI search | $0.025 per page of results that returns somebody (up to 25 people or companies), nothing for a page that returns nobody. Building its filter is one AI call plus $5 per 1,000 terms it looks up, such as a place or an industry. A term already looked up in the past week, or one that matches nothing, costs nothing |
+| Find people | $5 per 1,000 companies where somebody is found, nothing where nobody is, and $5 per 1,000 more, once per company, to look up its LinkedIn id when the row has only its page or website |
+| Post engagement read on our managed infrastructure | $0.025 per page of 50 people who engaged, and $5 to $25 per 1,000 reads that find the posts. Free when one of your sender profiles can read posts |
+| Use AI columns, Creator, a workflow's **Ask AI** step, dictation and voice-message transcripts | The AI model's own token price, with nothing added: Claude Sonnet 5 is $2 a million tokens in and $10 a million out. A typical Use AI row (about 1,000 tokens in and 300 out) costs about $5 per 1,000 rows on Claude Sonnet 5 and about $0.25 per 1,000 rows on the default model, Claude Haiku 5.5. A web search the model runs adds $0.01 |
+| The AI SDR | What each turn's model calls cost, at the model's own price ([what the AI SDR spends](/kb/inbox/ai-sdr#what-does-the-ai-sdr-spend)). The AI SDR itself needs a plan that holds it: Sales team, Agency, or Startup with its add-on |
+| A read of a person the row knows only by their profile link, such as Latest posts | $5 per 1,000 more when their LinkedIn id has to be looked up first |
+| An Enrich company read of a company known only by its domain | Up to $1 per 1,000 more: one web lookup for its LinkedIn page when GetSales does not already know it, charged whether or not the page is found |
 
-Free, at 0 credits: LinkedIn messages, connection requests and emails sent, adding people to a workflow, CRM reads and
-writes, the API call step and your own tools, a miss and a failed call, and Creator's own turns in the
-[**Getting started** chat](/kb/start/get-started#what-does-the-getting-started-chat-cost) until that chat has used 2 US
-dollars of AI (40 credits). What those turns start, such as an AI search, Find people or a paid
-column, is charged as usual. A read answered from saved data is free at both Enrich levels. Some labels in the app
-still print the figures from before 26 November 2026 (an Enrich level at 1 or 3 a row, "1 credit per company
-searched"): the wallet takes the prices above, and a cell's **Log** and **Settings**, **Usage** show what was charged.
+Free: LinkedIn messages, connection requests and emails sent, adding people to a workflow, CRM reads and writes, the
+API call step and your own tools, a miss and a failed call, and Creator's own turns in the
+[**Getting started** chat](/kb/start/get-started#what-does-the-getting-started-chat-cost) until that chat has used $2
+of AI. What those turns start, such as an AI search, Find people or a paid column, is charged as usual. A read answered
+from saved data is free at both Enrich levels. A cell's **Log** and **Settings**, **Usage** show what was charged.
 The details of each price are in
 [Add people and companies](/kb/tables/add-people-and-companies#which-links-does-an-ai-search-take-and-what-does-it-cost)
 (AI search and [post engagement](/kb/tables/add-people-and-companies#what-does-a-post-engagement-bring-and-what-does-it-cost)),
 [Find people at companies](/kb/tables/find-people-at-companies#what-does-find-people-cost),
 [Find emails and enrich](/kb/tables/find-emails-and-enrich) and [AI columns](/kb/tables/ai-columns).
 
-## What caps credit spend before the wallet is empty?
+## What caps spending before the balance is empty?
 
-Four brakes cap credit spend, each with its own number:
+Four brakes cap spending, each with its own amount in dollars:
 
 - A run started from a table stops at its cap, the estimate's maximum: "Run stopped at its budget".
-- A column's daily credit limit stops it for the day (**Daily credit limit** in the drawer of a Find people, Latest
-  posts or API tool call column, `config.daily_credit_limit` over the API for the others). A column that runs on new
-  rows waits and goes on after 00:00 UTC.
-- The AI SDR spends at most 40 credits on a thread by default, then hands the thread to you.
-- A play's **Daily ceiling** (25 to 2,500 credits, or **No ceiling**) caps what it spends in a day
+- A column's daily limit stops it for the day (set in the drawer of a Find people, Latest posts or API tool call
+  column, and with `config.daily_credit_limit` over the API for the others, in units of $0.05, 20 to the dollar). A
+  column that runs on new rows waits and goes on after 00:00 UTC.
+- The AI SDR spends at most $2 on a thread by default, then hands the thread to you.
+- A play's **Daily ceiling** ($1 to $100, or **No ceiling**) caps what it spends in a day
   ([Signals](/kb/signals/signals)).
 
-## What happens when credits run out?
+## What happens when the balance runs out?
 
-When the wallet is empty, paid work stops and nothing is charged for what was refused:
+When the balance is empty, paid work stops and nothing is charged for what was refused:
 
-- A column's cell reads **Out of credits** and the run stops.
-- A data source pauses: "The workspace ran out of credits, so the source paused. Top up, then resume."
-- Creator answers "The workspace is out of credits": "Nothing was changed. Top up the credits, then send the message
-  again."
-- The AI SDR stops writing: "The workspace is out of credits. Top up to let the agent go on, or do this step yourself."
+- A column's cell ends `allowance_exhausted`, saying the balance is empty, and the run stops.
+- A data source pauses with the same reason: top up, then resume it.
+- Creator answers that the workspace's balance is empty and that nothing was changed: top up, then send the message
+  again.
+- The AI SDR stops writing and waits: top up to let it go on, or do the step yourself.
 
-Sending does not use credits, so workflow steps that only send keep going. **Top up**, and resume.
+Sending costs nothing, so workflow steps that only send keep going. **Top up**, and resume.
 
-## Where do I see what the credits went on?
+## Where do I see what the balance went on?
 
-**Settings**, then **Usage** (https://app.getsales.io/settings/usage), open to every member, shows what spent the
-workspace's credits: by product (Playtables, AI SDR, Creator, Other), by table, by sender profile and by person,
-for **This period**, **Last 30 days** or **Last 90 days**, with a chart by day and **Export** as CSV. Each feature
-has its own line: "Work emails found", "Work emails checked", "Use AI columns", "AI search", "Find people",
+**Settings**, then **Usage** (https://app.getsales.io/settings/usage), open to every member, shows what the
+workspace's balance was spent on: by product (Playtables, AI SDR, Creator, Other), by table, by sender profile and by
+person, for **This period**, **Last 30 days** or **Last 90 days**, with a chart by day and **Export** as CSV. Each
+feature has its own line: "Work emails found", "Work emails checked", "Use AI columns", "AI search", "Find people",
 "Enrichment", "Replies written", "Chats" and the rest.
 
-Over the API or MCP: [`get_credit_transactions_metrics`](/api-reference/id/credit_transactions/credit-spend-by-day).
+Over the API or MCP: [`get_credit_transactions_metrics`](/api-reference/id/credit_transactions/spend-by-day).
 
 ## How do I buy or change a plan?
 
@@ -237,23 +248,25 @@ Seeing it needs the Billing View permission, and buying or changing needs Billin
 
 1. Pick the **Currency** and the **Period**.
 2. Pick the **Data subscription** (a new order opens on **Startup**), set the **LinkedIn sender profiles** and the
-   **Email inbox capacity**, on Startup add the AI SDR if you want it, and add Premium data & AI credits if you
-   want them. Below 188 LinkedIn accounts, the window names the next bracket (at 3 accounts: "Add 2 and every
+   **Email inbox capacity**, on Startup add the AI SDR if you want it, and add Premium data & AI credits a month or
+   once if you want them. Below 188 LinkedIn accounts, the window names the next bracket (at 3 accounts: "Add 2 and every
    account costs $39: $195 a month in all.", with **Take 5**) and, when the bigger count costs less, what it saves
    (at 4 accounts: "4 at $236 against 5 at $195: $41 a month saved."). The totals show **Monthly**, **One time**,
    **Due now** and the **Next payment**, and the service the plan includes or how much more a month reaches it (with
    Startup, 3 accounts and 100 inboxes, $265 a month, $235 more a month reaches the Business service).
 3. A promo code goes under **Have a code?**: it takes its discount off the lines it covers, never off Premium
-   data & AI credits (an order that holds them takes no code until they come out of it), and a workspace uses a code
-   once.
+   data & AI credits, a month or once (an order that holds them takes no code until they come out of it), and a
+   workspace uses a code once.
 4. Click **Continue to payment** and pay in the payment provider's window. "Payment received. The plan activates in a
    moment."
 
 A workspace already on a paid plan cannot buy a second one: "This workspace already runs on a paid subscription.
-Change that plan instead of buying a second one." Premium data & AI credits are added to a paid plan with **Top up**.
+Change that plan instead of buying a second one." Premium data & AI credits are added to a paid plan with **Top up**
+for money now, or as a line a month with **Change plan** from the next renewal.
 
-**To change**, click **Change plan** and move the data subscription, the LinkedIn sender profiles, the inbox package
-or Startup's AI SDR, then **Confirm change**. The window previews every step before anything is billed:
+**To change**, click **Change plan** and move the data subscription, the LinkedIn sender profiles, the inbox package,
+Startup's AI SDR or the Premium data & AI credits a month, then **Confirm change**. The window previews every step
+before anything is billed:
 
 - A bigger data subscription is charged now, prorated. A smaller one applies from the next period.
 - On Startup, an added AI SDR is charged now, prorated, and a removed one stays until the end of the period. Sales
@@ -271,10 +284,9 @@ or Startup's AI SDR, then **Confirm change**. The window previews every step bef
   their data is copied, from a few minutes to a few hours. The window's summary says what the change costs and when
   it takes effect. A smaller size the connected mailboxes do not fit is refused before anything is billed ("112
   mailboxes are connected, and a package of 100 inboxes holds 100. Detach 12 first, then change the size.").
-- A plan bought before 26 November 2026 has no data subscription and runs on the Startup limits free. Its first
-  change asks for one: "Your plan has the Startup limits free. A change of plan asks for a data subscription, and
-  the free limits end with it." Monthly credits on such a plan can only be lowered here, from the next period: more
-  credits come with **Top up**.
+- Premium data & AI credits a month are added, raised, lowered or removed from the next renewal, with no charge now:
+  the current period keeps what it was paid for. For money on the balance now, use **Top up**. While a discount on
+  the plan runs, a Premium data & AI credits line a month cannot be added: top up instead.
 - The currency, the period and the renewal date do not change. Removing every line is refused: cancel instead.
 
 <Note>
@@ -286,11 +298,13 @@ one subscription across workspaces is open to partner accounts only, and such a 
 alone ("This workspace holds a share of a subscription its buyer manages. Ask them to change the plan.").
 </Note>
 
-Over the API or MCP: [`change_billing_subscription`](/api-reference/id/billing_subscriptions/change-the-plan:-data-subscription-linkedin-inboxes-ai-sdr-data-line),
+Over the API or MCP: [`change_billing_subscription`](/api-reference/id/billing_subscriptions/change-the-plan:-data-subscription-linkedin-inboxes-ai-sdr-credits-a-month),
 after a priced preview, for the buyer or anyone holding Billing Manage in the workspace the plan feeds. Without
 Billing Manage the answer is `403` `scope_missing`, and on a subscription a partner splits across workspaces anyone
-but its buyer gets `403` `not_subscription_owner`. It takes `data_subscription` and `ai_sdr` beside the LinkedIn and
-inbox lines, and never buys Premium data & AI credits (`422` `vendor_credits_by_checkout`: a checkout in the app buys them).
+but its buyer gets `403` `not_subscription_owner`. It takes `data_subscription`, `ai_sdr` and the Premium data & AI
+credits a month (`vendor_credits.monthly_usd`) beside the LinkedIn and inbox lines. A line a month on a plan that
+carries a discount answers `409` `vendor_credits_under_discount`, and it never tops up the balance (`422`
+`vendor_credits_by_checkout`: a top-up is a checkout in the app).
 
 ## What happens to an email server nobody pays for?
 
@@ -343,15 +357,14 @@ failure. The payment provider retries the payment by itself.
 3. **After 3 days**: every workspace on the subscription is suspended until the payment lands. Its people sign in,
    read and export, every write answers `402` `subscription_required`, an API key is refused on every call, and
    billing stays open to settle the payment. Sends and workflows
-   wait, and the LinkedIn accounts and mailboxes are parked. The data and the credits are kept, but no monthly
-   credits are granted for an unpaid period. Each workspace's owner gets "(the workspace's name) is suspended: the
-   payment is still due".
+   wait, and the LinkedIn accounts and mailboxes are parked. The data and the balance are kept, but no Premium data &
+   AI credits a month are granted for an unpaid period. Each workspace's owner gets "(the workspace's name) is
+   suspended: the payment is still due".
 
 **Retry payment** and **Update card** open the payment provider's page to fix the card, and do not charge by
-themselves. Once the payment lands, the workspaces come back by themselves, with the period's credits. If the
-payment provider gives up and ends the subscription, the workspaces are frozen
-([a workspace with no subscription](#what-happens-to-a-workspace-with-no-subscription)), and the plan's credits are
-lost.
+themselves. Once the payment lands, the workspaces come back by themselves, with the period's Premium data & AI
+credits. If the payment provider gives up and ends the subscription, the workspaces are frozen
+([a workspace with no subscription](#what-happens-to-a-workspace-with-no-subscription)), and the balance is lost.
 
 ## How do I pause or cancel a plan?
 
@@ -359,13 +372,13 @@ Both are on the subscription card in **Settings**, **Subscription**, open to the
 workspace the plan feeds, and both take effect at the end of the current period: nothing changes until then.
 
 - **Cancel plan**: every workspace on the subscription is frozen then: its data can be read and exported for two
-  months and nothing in it runs, LinkedIn and email stop, and the plan's credits expire. **Undo cancel** takes it back
+  months and nothing in it runs, LinkedIn and email stop, and the balance is lost. **Undo cancel** takes it back
   before the date.
   A plan with an inbox package says what its email server does at that date, and the mail that the plan ended says it
   again.
   The plan cannot be changed while a cancel is scheduled. GetSales gives no refunds.
 - **Pause**: "Every workspace on this subscription is suspended until you resume; sender profiles and data are
-  held." The credits wait too. A pause has no time limit. **Resume** starts the plan again, and **Don't pause**
+  held." The balance waits too. A pause has no time limit. **Resume** starts the plan again, and **Don't pause**
   takes back a pause that has not started.
 
 <Warning>
@@ -378,14 +391,16 @@ live: "Cancel it under Billing > Subscription, then try again."
 
 - It does not charge per team member, per message or per connection request.
 - It does not refund a payment or the rest of a period.
-- It does not top up credits by itself: credits are added with **Top up**.
+- It does not top up the balance by itself: money is added with **Top up**, or a month with the plan's Premium data &
+  AI credits line.
+- It does not sell Premium data & AI credits below face value, and no promo code or discount applies to them.
 - It has no free plan: a workspace with no subscription is frozen, and its data is deleted two months later.
 - It does not let a standard account split one plan across several workspaces.
-- It does not turn credits back into money.
+- It does not pay the balance back out to the card.
 - It does not buy, pause, resume or cancel a plan over the API or MCP: those are buttons in **Settings**,
   **Subscription**, open to Billing Manage. The API reads and quotes a plan, and changes it for the buyer or for
-  anyone holding Billing Manage in the workspace the plan feeds. It buys no Premium data & AI credits either: a checkout in the
-  app does.
+  anyone holding Billing Manage in the workspace the plan feeds. It tops up no balance either: a top-up is a checkout
+  in the app.
 
 ## Related
 

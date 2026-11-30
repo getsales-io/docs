@@ -1,6 +1,6 @@
 ---
 title: "Find people at companies"
-description: "The Find people column (action_find_people) of a Companies tab turns your words into one search filter and searches each company for 1 to 25 people (1 by default), ranked by relevance, one company at a time. With Run on new rows on it searches each new company a companies source adds and each company you add by hand, never the companies a people source links, and a run you start covers the others. It costs 0.1 credit a company where somebody is found, plus 0.1 credit once to look up a company's LinkedIn id when the row holds only its page or website, and puts the people on the table's People tab linked to their company. A search tries each company once: running a cell again answers from that try, free."
+description: "The Find people column (action_find_people) of a Companies tab turns your words into one search filter and searches each company for 1 to 25 people (1 by default), ranked by relevance, one company at a time. With Run on new rows on it searches each new company a companies source adds and each company you add by hand, never the companies a people source links, and a run you start covers the others. It costs $5 per 1,000 companies where somebody is found, plus $5 per 1,000 once to look up a company's LinkedIn id when the row holds only its page or website, paid from the workspace's balance in US dollars, and puts the people on the table's People tab linked to their company. A search tries each company once: running a cell again answers from that try, free."
 ---
 
 The Find people column searches each company of a table for the people you describe and adds them to
@@ -18,7 +18,7 @@ each company's first page of results, ranked by relevance.
 
 The people it finds land on the same table's **People** tab, linked to their company. A person who is
 already in a table of the workspace is not added again and stays where they are. The search runs on
-our managed infrastructure, for credits: no sender profile and no account of yours takes part.
+our managed infrastructure, paid from the workspace's balance: no sender profile and no account of yours takes part.
 
 API and MCP: [`create_playtable_field`](/api-reference/playtables/playtable_fields/create-playtable-field)
 with `type: action_find_people`, `payload.prompt` and `payload.per_company_limit` (1 to 25, 1 by
@@ -50,14 +50,14 @@ A Find people column is added from **New column** on a table's Companies tab and
   </Step>
   <Step title="Check the run settings, then save">
     **Run on new rows** is on, so a new company a companies source adds later is searched by itself.
-    **Only run if** starts as **Companies with no people yet**. A **Daily credit limit** is optional.
+    **Only run if** starts as **Companies with no people yet**. A daily limit in dollars is optional.
     Save with **Save and run first 5 rows**, **Save and run rows that haven't run or have errors** to
     cover the companies already in the table, or **Save and don't run**.
   </Step>
 </Steps>
 
 <Frame caption="The Find people drawer of a saved column: the roles to find in your words, 3 people per company, the column's search with its filter and progress, and Run settings with Run on new rows on and Only run if set to Companies with no people yet.">
-  <img src="/images/kb/tables/find-people-drawer.png" alt="Find people drawer. Name: Find people. Who to find: Describe who to find, with the words CFO, VP Finance, Head of Revenue Operations and under them the line 1 credit per company searched, a miss is free. Check on save switched off. People per company: 3, with the hint 1 to 25: the top of one search page, by relevance. The search: the column's own Find people search with an Open in Data sources link, the filter chips CFO, VP Finance and Head of Revenue Operations, a full progress bar and the line 20 of 20 companies searched, 11 people found, new companies join as they land. Run settings: Run on new rows switched on, Only run if reading Companies with no people yet, and an empty Daily credit limit marked optional." />
+  <img src="/images/kb/tables/find-people-drawer.png" alt="Find people drawer. Name: Find people. Who to find: Describe who to find, with the words CFO, VP Finance, Head of Revenue Operations and under them a line with the price of a company searched and that a miss is free. Check on save switched off. People per company: 3, with the hint 1 to 25: the top of one search page, by relevance. The search: the column's own Find people search with an Open in Data sources link, the filter chips CFO, VP Finance and Head of Revenue Operations, a full progress bar and the line 20 of 20 companies searched, 11 people found, new companies join as they land. Run settings: Run on new rows switched on, Only run if reading Companies with no people yet, and an empty daily limit marked optional." />
 </Frame>
 
 ## Can Find people check each person before saving them?
@@ -71,7 +71,7 @@ on save has no rule: write one or switch it off**.
   location. A person it cannot judge is saved, and a person already in the workspace is not checked.
 - A person who fails is not added: the record ends `disqualified` with the AI's reason, and this table
   turns the same person away again without another check.
-- It costs one AI call per 20 people, shown under the switch as **About N credits per 20 records**.
+- It costs one AI call per 20 people, shown under the switch as what 20 records cost.
 - With **Use a search I have** the drawer has no Check on save: the picked search keeps its own.
 
 More in [Add people and companies](/kb/tables/add-people-and-companies#what-does-check-on-save-do).
@@ -103,7 +103,7 @@ Before a company is searched, the column checks it for free:
 A Find people cell shows **Queued…**, then **Searching…** while its company is in the search, then
 **N found** with up to 3 faces, or **None found**. Click the cell for **Found people** (up to 50
 listed), **Open People tab**, and the **Log**, with the **Company identifier lookup** and **Search**
-steps and the credits each spent. The column's drawer shows, under **The search**, the filter AI built
+steps and what each cost. The column's drawer shows, under **The search**, the filter AI built
 from your words and the progress of the whole search: **N of M companies searched · N people found ·
 new companies join as they land**.
 
@@ -146,31 +146,32 @@ with `type: enrich`.
 
 ## What does Find people cost?
 
-Find people costs 0.1 credit for each company where somebody is found and nothing where nobody is, plus
-0.1 credit, once, to look up a company's LinkedIn id when the row has only its page or website, charged
-even if nobody is then found:
+Find people costs $5 per 1,000 companies where somebody is found and nothing where nobody is, plus
+$5 per 1,000, once, to look up a company's LinkedIn id when the row has only its page or website, charged
+even if nobody is then found, all from the workspace's balance:
 
-| What | Credits |
+| What | Price |
 |---|---|
-| A company where somebody is found | 0.1 |
-| A company where nobody is found | 0 |
-| Looking up a company's LinkedIn id when the row has only its page or website | 0.1, once per company, even if nobody is then found |
-| A cell run again for a company the column's search already tried | 0 |
-| Building the search filter from your words | One AI call, plus 0.1 for each term it looks up |
+| A company where somebody is found | $5 per 1,000 companies |
+| A company where nobody is found | Nothing |
+| Looking up a company's LinkedIn id when the row has only its page or website | $5 per 1,000 lookups, once per company, even if nobody is then found |
+| A cell run again for a company the column's search already tried | Nothing |
+| Building the search filter from your words | One AI call, plus $5 per 1,000 terms it looks up |
 | Check on save, when on | One AI call per 20 people |
 
-The drawer's line still reads **1 credit per company searched, a miss is free.**, the figure from before 26
-November 2026: the wallet takes 0.1. The run estimate counts the searches, not the lookups. **Settings**, **Usage** lists the spend as **Find people**, **Identifier
-lookups** and **Source check**.
+The drawer's line under your words gives the price of a company searched and says a miss is free. The run
+estimate counts the searches, not the lookups. **Settings**, **Usage** lists the spend as **Find people**,
+**Identifier lookups** and **Source check**.
 
-## What happens when Find people reaches its daily limit or the credits run out?
+## What happens when Find people reaches its daily limit or the balance runs out?
 
-A **Daily credit limit** counts the column's credits per UTC day. With **Run on new rows** on, a
+The column's daily limit counts what it spends per UTC day, in dollars. With **Run on new rows** on, a
 company past the limit waits, **Daily limit reached. Continues after** a time, and goes on after
 00:00 UTC by itself. With it off, the cell ends **Daily limit reached** and runs again only when you
 run it.
 
-When the workspace runs out of credits, a cell that starts shows **Out of credits** and the run stops.
+When the workspace's balance runs out, a cell that starts ends `allowance_exhausted`, saying the balance is
+empty, and the run stops.
 A search already going pauses, its waiting companies stay at **Searching…**, and **Resume import** on
 the **Data sources** tab restarts it after a top-up.
 
@@ -181,7 +182,7 @@ A Find people cell that found nobody says why:
 | The cell shows | Token | What it means | What to do |
 |---|---|---|---|
 | **None found** | | The search returned nobody for your words at this company | Widen the words in the column's settings, which builds a new search, then run the cell again, or accept it: a miss is free |
-| **No LinkedIn page** | `no_company_anchor` | The row has no LinkedIn id, page or website, or the 1-credit lookup found no LinkedIn page for the page or website it holds | Put the right page in the row's LinkedIn column or enrich the company, then run the cell again |
+| **No LinkedIn page** | `no_company_anchor` | The row has no LinkedIn id, page or website, or the paid lookup found no LinkedIn page for the page or website it holds | Put the right page in the row's LinkedIn column or enrich the company, then run the cell again |
 | **Disqualified** | `company_disqualified` | The company is on the Disqualified stage | Move the company to another stage, then run the cell again |
 | **Condition not met** | `run_condition_not_met` | The company failed **Only run if**, usually because it already has people | Change the condition, or leave it |
 
@@ -201,7 +202,7 @@ A Find people cell whose search could not run says why:
 | **Search stopped** | `collect_failed` | The search stopped on an error | Open it on the **Data sources** tab, fix what it names, then run the cell again |
 | **Filter not built** | `plan_failed` | AI could not turn the column's words into a search filter | Edit the words in the column's settings, then run the rows with errors |
 | **Search missing** or **Search deleted** | `search_missing`, `search_deleted` | The column's search is gone | Open the column's settings and pick or describe a search, then run the rows with errors |
-| **Out of credits** | `allowance_exhausted` | The workspace balance is empty | Top up, then run the rows with errors |
+| That the balance is empty | `allowance_exhausted` | The workspace's balance is empty | Top up, then run the rows with errors |
 
 API and MCP: [`get_playtable_field_value`](/api-reference/playtables/playtable_field_values/get-playtable-field-value)
 reads one cell in full, with its error and every step it took.
@@ -244,4 +245,4 @@ how many companies were searched and how many people were found."
 
 - [Add people and companies](/kb/tables/add-people-and-companies): bring the companies in first
 - [Find emails and enrich](/kb/tables/find-emails-and-enrich): work emails for the people found
-- [Tables](/kb/tables/tables): one person once per workspace, and what spends credits
+- [Tables](/kb/tables/tables): one person once per workspace, and what costs money
