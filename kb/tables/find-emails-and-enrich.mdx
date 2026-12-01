@@ -99,14 +99,16 @@ with no such column opens **New column** first, since the finders and their orde
 ## What does Find work email cost?
 
 Find work email charges for every address a finder finds, at that finder's price, and for the checks it runs, from the
-workspace's balance in US dollars, with nothing added to the provider's price. A miss costs nothing.
+workspace's balance in US dollars, with nothing added to the provider's price. GetSales earns nothing on either: when a
+provider charges, the balance pays the same, so an address the verifier rejects is paid, the find and the check, since
+the finder and the verifier both charged for them. A miss costs nothing.
 
 | Outcome | Price |
 |---|---|
 | An address found and accepted | The finder's price, shown beside it in the drawer: $0.025 for Hunter, $0.02 for Findymail, $0.073 for Anymailfinder |
 | Each check by the verifier | The verifier's price, shown beside it in the drawer: $3.20 per 1,000 checks for EmailListVerify, $0.02 a check for Findymail. An EmailListVerify check that comes back **Couldn't check**, or finds the address malformed, costs nothing, and so does a check that fails |
 | A finder that finds nothing, or skips the row | Nothing |
-| An address found and then rejected by the verifier | The find and its check |
+| An address found and then rejected by the verifier | The find and its check, at the finder's and the verifier's prices: both providers charged for them |
 | The row's own address | Nothing, plus a check at the verifier's price unless its status is already **Verified** |
 
 A lookup the platform already answered, by the same provider for the same inputs, is answered again at
