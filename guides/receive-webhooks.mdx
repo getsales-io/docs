@@ -184,12 +184,12 @@ The log holds **one row per event per subscription**, not one per attempt: a ret
 
 ## 6. The event catalog
 
-37 types across the producing services, each a business fact an integrator can act on, never a per-row progress tick (a 5,000-row import tells you once, with `data-sources.completed`, not 5,000 times).
+36 types across the producing services, each a business fact an integrator can act on, never a per-row progress tick (a 5,000-row import tells you once, with `data-sources.completed`, not 5,000 times).
 
 | Service | Events |
 | --- | --- |
 | Playtables | `data-sources.completed`, `data-sources.failed`, `data-sources.paused`, `data-sources.deleted`, `playtable-runs.finished`, `playtable-runs.cancelled`, `workflows.published`, `workflow-records.entered`, `workflow-records.completed`, `workflow-records.failed`, `workflow-records.exited`, `workflow-records.paused`, `workflow-records.resumed`, `linkedin-connection-requests.sent`, `linkedin-connection-requests.accepted` |
-| Unibox | `messages.sent`, `messages.received`, `messages.bounced`, `conversations.created` (not for the old threads a mailbox's history import brings in), `conversations.state-changed`, `conversations.scenario-changed`, `conversations.signals-changed`, `conversations.merged`, `conversations.person-linked`, `conversations.person-unlinked`, `tasks.created`, `tasks.completed`, `sender-profiles.created`, `sender-profiles.deleted`, `sender-profiles.health-changed`, `sender-profiles.limit-reached`, `sender-profiles.limit-released`, `agents.mode-changed` |
+| Unibox | `messages.sent`, `messages.received`, `messages.bounced`, `conversations.created` (not for the old threads a mailbox's history import brings in), `conversations.state-changed`, `conversations.scenario-changed`, `conversations.signals-changed`, `conversations.merged`, `conversations.person-linked`, `conversations.person-unlinked`, `tasks.created`, `tasks.completed`, `sender-profiles.created`, `sender-profiles.deleted`, `sender-profiles.health-changed`, `sender-profiles.limit-reached`, `sender-profiles.limit-released` |
 | Signals | `signals.website-visited`, `website-sites.broken`, `website-sites.recovered` |
 | Integrations | `webhooks.failed` |
 

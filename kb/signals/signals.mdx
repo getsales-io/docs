@@ -410,9 +410,10 @@ a profile viewed. A signal may change when it writes and what it offers, never w
   (`reveals_tracking`): the agent rewrites the message or hands a task to a person. A message in another language
   rests on the instruction alone, and a message a person types is never checked.
 - A form the lead sent may be mentioned: they told you themselves.
-- A visit after your last message with no reply since can lead the AI SDR to propose a next move, unless a workflow
-  still owns the thread, and that move always waits for a person's approval. A visit to a key page is a person's
-  cue (the live alert), not the AI SDR's.
+- A visit after your last message with no reply since can lead the AI SDR to a next move, unless a workflow still
+  owns the thread. By default it drafts that move for your OK, and **What it does** under **When a signal comes** in
+  its Dialog Rules can let it write on its own or do nothing. A visit to a key page is a person's cue (the live
+  alert), not the AI SDR's.
 - An **Engage with posts** comment is written from the post and your brief only.
 
 ## What does Signals not do?

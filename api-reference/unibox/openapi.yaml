@@ -11,7 +11,7 @@ info:
 
     GENERATED. This document is projected from the Zod MCP tool registry in `product/mcp/gs.mcp` (one tool per public endpoint, 1:1). Do not edit it by hand; edit the tool definition and regenerate with `pnpm openapi:public`.
 
-    Surface: the public `/api` contract of `gs.service.unibox`, 108 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
+    Surface: the public `/api` contract of `gs.service.unibox`, 109 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
 
     Conventions:
     - Auth is a bearer JWT, optionally narrowed by the `Team-SID` header.
@@ -786,7 +786,7 @@ paths:
       description: |-
         Commit the plan a strategize run produced for one thread: steps [{kind, params}] in order, 1..8, a message step's params carrying its text, each kind's payload in the params describe. ACCESS: the AI SDR's own turn token alone (the agent-runtime mount); any other caller is 403 agent_toolset_only; a human approves or edits one with update_agent_plan.
 
-        It supersedes the plan the thread held and points the thread at this one, in one transaction; the agent's unsent messages there are withdrawn (the plan carries its own). Ids and step states are server-assigned. The requested state is a ceiling: under copilot the plan lands proposed, every step parked for approval. A run commits one plan: a second create by the same run answers 200 already_exists with the plan it made. A turn whose run no longer stands commits nothing (the lead wrote again, or the run was settled): 409 plan_turn_superseded, end the turn.
+        It supersedes the plan the thread held and points the thread at this one, in one transaction; the agent's unsent messages there are withdrawn (the plan carries its own). Ids and step states are server-assigned. The requested state is a ceiling: where the run's move is made on copilot the plan lands proposed, every step parked for approval. A run commits one plan: a second create by the same run answers 200 already_exists with the plan it made. A turn whose run no longer stands commits nothing (the lead wrote again, or the run was settled): 409 plan_turn_superseded, end the turn.
 
         Steps are frozen here, texts included: each executes with no further LLM call, and a send_message step sends its text as written through the send door under the plan's approval (422 rule required without one). Write the reply; when a reply is expected end with a wait_for_reply, the follow-up with its own text, and a last wait_for_reply. A stage move sets the linked person to the outcome stage the step names; a people search starts a paid search at that person's company; on a thread linked to no person both are skipped when due.
 
@@ -830,7 +830,7 @@ paths:
       operationId: schedule_followups
       summary: Schedule follow-ups
       description: |-
-        The follow-ups after the team's last message on a thread, as a plan of the followup_after_person behavior: a reply wait before each, then the end the settings name. With followups the texts are the person's and the plan is active at once; without them the AI SDR writes them from count, every_days, voice and guidance, active under autopilot or waiting for approval under copilot. A reply supersedes the plan. 409 agent_disabled_on_thread; 503 composer_unavailable; the agent's token is 403.
+        The follow-ups after the team's last message on a thread, as a plan of the followup_after_person behavior: a reply wait before each, then the end the settings name. With followups the texts are the person's and the plan is active at once; without them the AI SDR writes them from count, every_days, voice and guidance and the plan is up for the person's approval. A reply supersedes the plan. 409 agent_disabled_on_thread; 503 composer_unavailable; the agent's token is 403.
 
         Contract:
         - MCP tool `schedule_followups`, registry package `mcp.unibox/agent_plans`, mount `ai-sdr.agents`.
@@ -967,7 +967,7 @@ paths:
       operationId: steer_agent_plan
       summary: Steer agent plan
       description: |-
-        Have the agent rewrite a live plan on one line of guidance: a strategize turn changes what the guidance names, keeps every other step as written and commits a fresh plan over it. Asynchronous: item is the old plan, result.run the armed run. While it is written agent_work reads rewriting_plan and update_agent_plan is 409 plan_rewrite_in_flight. One step precisely: update_agent_plan. The agent's token is 403 (human_verb_only); 409 plan_not_editable once completed, superseded or canceled.
+        Have the agent rewrite a live plan on one line of guidance: a turn changes what it names, keeps the other steps and commits a fresh plan over it. Asynchronous: item is the old plan, result.run the armed run; meanwhile update_agent_plan is 409 plan_rewrite_in_flight. One step precisely: update_agent_plan. The agent's token is 403; 409 plan_not_editable once it ended, 409 plan_written_for_a_person for the follow-ups after a person's message (schedule_followups with guidance).
 
         Contract:
         - MCP tool `steer_agent_plan`, registry package `mcp.unibox/agent_plans`, mount `ai-sdr.agents`.
@@ -1267,7 +1267,7 @@ paths:
       operationId: update_agent_scenario
       summary: Update agent scenario
       description: |-
-        Edit a scenario: by sid (a row of the team's), or by platform key (the first edit bears the team's row). The steps (the list replaced whole: switch one off, reorder, delete, add, reword a step's instructions, its when, its parameters), the instructions over them (context), the level with its conditions (autopilot, copilot, conditional, off); a team's own scenario also its title and trigger. A locked step stays on as it is; a parameter outside its dictionary is a 422.
+        Edit a scenario by sid or by platform key (the first edit bears the team's row): the steps (replaced whole), the instructions over them (context), the level with its conditions. The level says how its moves go: a reply scenario's replies, followup_no_reply's follow-ups into silence, signal_followup's signal moves; set to autopilot, copilot or off it reaches the threads read as the scenario at once. A team's own scenario also its title and trigger. A parameter outside its dictionary is a 422.
 
         Contract:
         - MCP tool `update_agent_scenario`, registry package `mcp.unibox/agent_scenarios`, mount `ai-sdr.agents`.
@@ -1365,7 +1365,7 @@ paths:
       operationId: reset_agent_scenario
       summary: Reset agent scenario
       description: |-
-        A platform scenario back to its default: the team's version (its fork of the steps, its instructions, its level and conditions) goes and the seed shows again. By key only.
+        A platform scenario back to its default: the team's version (its fork of the steps, its instructions, its level and conditions) goes and the seed shows again. The seed's level reaches the threads read as the scenario at once when it is autopilot, copilot or off; a conditional one at their next reply. followup_no_reply and signal_followup keep their level (the Dialog Rules' setting): their steps and instructions alone go back. By key only.
 
         Contract:
         - MCP tool `reset_agent_scenario`, registry package `mcp.unibox/agent_scenarios`, mount `ai-sdr.agents`.
@@ -1954,7 +1954,7 @@ paths:
       operationId: create_agent
       summary: Create agent
       description: |-
-        Another AI SDR for the team (at most 20): a draft like the first (setup_required, co-pilot, an empty Knowledge and Golden set, the platform scenarios at their defaults) with a name; with website its Brief is drafted from the site (422 website_invalid or website_unreadable, 503 composer_unavailable), else the template. Then update_agent (brief.text, state on), create_agent_answer and create_agent_source with its sid. Not the default until update_agent {is_default: true}.
+        Another AI SDR for the team (at most 20): a draft like the first (setup_required, works_outside_workflows true, an empty Knowledge and Golden set, the platform scenarios at their defaults) with a name; with website its Brief is drafted from the site (422 website_invalid or website_unreadable, 503 composer_unavailable), else the template. Then update_agent (brief.text, state on), create_agent_answer and create_agent_source with its sid. Not the default until update_agent {is_default: true}.
 
         Contract:
         - MCP tool `create_agent`, registry package `mcp.unibox/agents`, mount `ai-sdr.agents`.
@@ -2033,12 +2033,48 @@ paths:
       x-gs-step-eligible: false
       x-gs-schedule-required: false
       x-gs-tool-class: complex
+  /api/agents/resume:
+    post:
+      operationId: resume_agent_work
+      summary: Start the AI SDR again after a top-up
+      description: |-
+        Start the AI SDR's waiting work again after the workspace's balance was topped up ("I topped up, get the AI SDR going"). Use it when get_agent include hold reads allowance_exhausted. The balance is asked first: still short is 429 limit_exceeded (reason allowance_exhausted, available_usd); covered, every waiting run is offered at once (released) and the ones too old to answer end (ended_stale). It also happens by itself within the hour. 402 ai_sdr_not_in_plan without the license.
+
+        Contract:
+        - MCP tool `resume_agent_work`, registry package `mcp.unibox/agents`, mount `ai-sdr.agents`.
+        - Operation `action`, response envelope `action`.
+        - Flags: none.
+      tags:
+        - agents
+      responses:
+        "200":
+          description: "`action` success envelope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumeAgentWorkResponse"
+        4XX:
+          $ref: "#/components/responses/McpClientError"
+        5XX:
+          $ref: "#/components/responses/McpServerError"
+      x-gs-mcp-tool: resume_agent_work
+      x-gs-mcp-mount: ai-sdr.agents
+      x-gs-entity: agents
+      x-gs-operation: action
+      x-gs-envelope: action
+      x-gs-availability: ga
+      x-gs-surface: both
+      x-gs-dangerous: false
+      x-gs-mass-action: false
+      x-gs-step-eligible: false
+      x-gs-schedule-required: false
+      x-gs-tool-class: typical
   /api/agents/search:
     post:
       operationId: search_agents
       summary: Search agents
       description: |-
-        The team's AI SDRs, oldest first (at most 20), each with its state, mode, name and is_default. A playtable or a workflow picks one by sid; a thread with none follows the default.
+        The team's AI SDRs, oldest first (at most 20), each with its state, name, is_default and works_outside_workflows. A playtable or a workflow picks one by sid; a thread with none follows the default.
 
         Contract:
         - MCP tool `search_agents`, registry package `mcp.unibox/agents`, mount `ai-sdr.agents`.
@@ -2164,7 +2200,7 @@ paths:
       operationId: get_agent
       summary: Get agent
       description: |-
-        One AI SDR by sid (search_agents lists them): state, mode, the Brief, knowledge, caps, is_default. include availability (is our runtime taking its work), readiness (steps to go live).
+        One AI SDR by sid (search_agents lists them): state, works_outside_workflows, Brief, knowledge, caps, is_default. include availability (runtime up), readiness (go-live steps), hold (license, balance).
 
         Contract:
         - MCP tool `get_agent`, registry package `mcp.unibox/agents`, mount `ai-sdr.agents`.
@@ -2186,7 +2222,7 @@ paths:
         - name: include[]
           in: query
           required: false
-          description: "availability: whether our runtime is taking the team's agent work, since when it is not, and how many conversations wait. readiness: the five steps to go live with their states and counts. Anything else is a 422."
+          description: "availability: is our runtime taking the team's work. readiness: the steps to go live. hold: why nothing of the AI SDR moves in the workspace (no license, or the balance does not cover a turn), or null. Else 422."
           style: form
           explode: true
           schema:
@@ -2196,7 +2232,8 @@ paths:
               enum:
                 - availability
                 - readiness
-            description: "availability: whether our runtime is taking the team's agent work, since when it is not, and how many conversations wait. readiness: the five steps to go live with their states and counts. Anything else is a 422."
+                - hold
+            description: "availability: is our runtime taking the team's work. readiness: the steps to go live. hold: why nothing of the AI SDR moves in the workspace (no license, or the balance does not cover a turn), or null. Else 422."
       responses:
         "200":
           description: "`get` success envelope."
@@ -2224,7 +2261,7 @@ paths:
       operationId: update_agent
       summary: Update agent
       description: |-
-        Change an AI SDR by sid, PATCH: a key not sent keeps its value, inside knowledge, settings, goal and llm_config too (a list sent replaces the list). state, mode, name, is_default, setup, golden_set and the Brief as its whole text (brief.text: read it first). The compaction's copies and the voice are read-only; Rules, hosts and voice have their own doors (update_agent_rules, update_agent_hosts, update_agent_voice; rules and hosts here are 422); per-thread autonomy is update_conversation.
+        Change an AI SDR by sid, PATCH: a key not sent keeps its value, inside knowledge, settings, goal and llm_config too (a list sent replaces the list). state, works_outside_workflows, name, is_default, setup, golden_set and the Brief as its whole text (brief.text: read it first). No mode (422): a scenario's level is update_agent_scenario, one thread's switch update_conversation. Rules, hosts and voice have their own doors (update_agent_rules, update_agent_hosts, update_agent_voice; 422 here).
 
         Contract:
         - MCP tool `update_agent`, registry package `mcp.unibox/agents`, mount `ai-sdr.agents`.
@@ -2648,7 +2685,7 @@ paths:
       operationId: update_conversation
       summary: Update conversation
       description: |-
-        The user-owned surface of a thread: close or reopen it (state), snooze it (snoozed_until), set the per-lead autonomy (agent_mode_override), mark it read or unread (unread_count 0 | 1, replied threads only). Everything else on the row is pipeline-owned: the scenario, the automation ref, the active plan and the agent counter are rejected, and a pipeline state such as agent or waiting is 422 invalid_transition. No changeable field is 422 nothing_to_update.
+        The user-owned surface of a thread: close or reopen it (state), snooze it (snoozed_until), turn the AI SDR on or off for the lead or hand the thread back (agent_mode_override), mark it read or unread (unread_count 0 | 1, replied threads only). Everything else on the row is pipeline-owned: the scenario, the automation ref, the active plan and the agent counter are rejected, and a pipeline state such as agent or waiting is 422 invalid_transition. No changeable field is 422 nothing_to_update.
 
         Contract:
         - MCP tool `update_conversation`, registry package `mcp.unibox/conversations`, mount `inbox`.
@@ -2811,7 +2848,7 @@ paths:
       operationId: get_conversation_llm_context
       summary: Get conversation LLM context
       description: |-
-        The whole thread, both channels merged and serialized for a model to read before drafting. One string: a header with the counterpart identity and link state, the sender profile, the current scenario and attention state, the resolved autonomy ladder, the active plan and the open tasks, then the message tail in chronological order with the timeline events inline.
+        The whole thread, both channels merged and serialized for a model to read before drafting. One string: a header with the counterpart identity and link state, the sender profile, the current scenario and attention state, the thread's AI SDR switch and owning workflow, the active plan and the open tasks, then the message tail in chronological order with the timeline events inline.
 
         Use it instead of stitching get_conversation and search_messages together by hand: the budget is applied across messages AND events at once, so what you get back is the most recent coherent slice rather than two lists to merge. result.truncated says the tail was cut; raise max_tokens (500..50000, default 8000) or page the real history with search_messages.
 
@@ -2977,7 +3014,7 @@ paths:
       operationId: return_conversation_to_orchestration
       summary: Return conversation to orchestration
       description: |-
-        Hand the lead back to the playtables sequence and close the thread: the linked person's records paused on reply resume, then the thread moves to done. Autopilot runs it as a plan step, copilot offers it as one click, a human calls it from the agent menu. Needs a linked primary person, else 409 not_linked; 503 playtables_unavailable closes nothing, try again later. Idempotent: with nothing paused it still closes the thread (resumed_records_count 0).
+        Hand the lead back to the playtables sequence and close the thread: the linked person's records paused on reply resume, then the thread moves to done. The AI SDR runs it as a plan step (on its own at a scenario level of autopilot, after an OK at copilot); a human calls it from the agent menu. Needs a linked primary person, else 409 not_linked; 503 playtables_unavailable closes nothing, try again later. Idempotent: with nothing paused it still closes the thread (resumed_records_count 0).
 
         Contract:
         - MCP tool `return_conversation_to_orchestration`, registry package `mcp.unibox/conversations`, mount `inbox`.
@@ -3367,7 +3404,7 @@ paths:
       description: |-
         The one outbound door, for a person or an agent: reply into a thread (conversation_sid) or start one (new_thread), one of the two, else 422. channel picks the arm and kind must belong to it; a first email needs subject. new_thread.to takes the axes or what was pasted (a LinkedIn link, slug, URN or member id, or a mailbox address), resolved inside. A resolve with no answer refuses the send whole (429 gtm_busy, 403 gtm_access_lost or gtm_scope_missing, 503 gtm_unavailable): try again later.
 
-        Guards: an agent-authored send whose reason is gone is 409 message_superseded (end the turn); a billing hold is 402; no active account for the channel on the sender profile is 409 sender_unavailable; a counterpart on the workspace's stoplist is 409 stoplisted for any author (context.cause workspace_stoplist; delete_stoplist_entry lifts it); an agent send is also refused on a do_not_contact thread (409 stoplisted), past the per-thread auto-message cap (429 limit_exceeded) and where the agent is switched off (409 agent_disabled_on_thread). Mode gate: an agent-authored send on a copilot thread is stored as a draft, result.gate = "pending_approval" (do not retry: a person approves it); a user-authored send is never drafted. The author is the token's.
+        Guards: an agent-authored send whose reason is gone is 409 message_superseded (end the turn); a billing hold is 402; no active account for the channel on the sender profile is 409 sender_unavailable; a counterpart on the workspace's stoplist is 409 stoplisted for any author (context.cause workspace_stoplist; delete_stoplist_entry lifts it); an agent send is also refused on a do_not_contact thread (409 stoplisted), past the per-thread auto-message cap (429 limit_exceeded) and where the agent is switched off (409 agent_disabled_on_thread). Mode gate: an agent-authored send made on copilot is stored as a draft, result.gate = "pending_approval" (do not retry: a person approves it); a user-authored send is never drafted. The author is the token's.
 
         The answer is an accepted row, not a receipt: dispatch runs later (scheduled_at, the sender profile's pace) and re-checks the sender, a reply landed meanwhile and the stoplist. result.conversation is the thread, new on the new_thread arm.
 
@@ -4932,7 +4969,7 @@ paths:
       operationId: list_sender_profile_mailbox_tracking_domains
       summary: List a sender profile mailbox tracking domains
       description: |-
-        The tracking domains a mailbox's email_tracking_domain_sid may point at: the live ones of the workspace that holds the mailbox, by host name, each with its check and dns_records, the CNAME a pending one waits for. Only a verified one can be set (update_sender_profile_mailbox). While one is being set up, read this again rather than verifying it again. 403 gtm_scope_missing when the workspace's grant cannot read them.
+        The tracking domains a mailbox's email_tracking_domain_sid may point at: the live ones of the workspace that holds the mailbox, by host name, each with its check and dns_records. Only a verified one can be set (update_sender_profile_mailbox). workspace says where they are made: managed, with the tools here; linked, in the team's own gtm-api workspace (workspace_name), never here. One being set up turns verified by itself: read this again. 403 gtm_scope_missing: the grant cannot read them.
 
         Contract:
         - MCP tool `list_sender_profile_mailbox_tracking_domains`, registry package `mcp.unibox/sender_profiles`, mount `sender-accounts`.
@@ -4989,7 +5026,7 @@ paths:
       operationId: create_sender_profile_mailbox_tracking_domain
       summary: Create a sender profile mailbox tracking domain
       description: |-
-        Register a tracking domain of the workspace's own: the host a mailbox's open pixel, click links and unsubscribe link are served from. Use it for "track opens and clicks" or "add an unsubscribe link" when list_sender_profile_mailbox_tracking_domains has none to set. The answer carries the one CNAME the person adds at their DNS host; then verify_sender_profile_mailbox_tracking_domain, then update_sender_profile_mailbox sets it. 409 tracking_domain_taken: another workspace holds the hostname.
+        Register a tracking domain: the host a mailbox's open pixel, click and unsubscribe links run through. Use it for "track opens and clicks" or "add an unsubscribe link" when list_sender_profile_mailbox_tracking_domains has none and says workspace managed. The answer carries the CNAME the person adds at their DNS host; then verify, then update_sender_profile_mailbox sets it. 409 tracking_domain_taken: another workspace has it. 409 tracking_domain_in_linked_workspace: made in gtm-api instead.
 
         Contract:
         - MCP tool `create_sender_profile_mailbox_tracking_domain`, registry package `mcp.unibox/sender_profiles`, mount `sender-accounts`.
@@ -5052,7 +5089,7 @@ paths:
       operationId: delete_sender_profile_mailbox_tracking_domain
       summary: Delete a sender profile mailbox tracking domain
       description: |-
-        Delete a tracking domain of the workspace for good: its host stops answering, so the tracked links and unsubscribe links of emails already sent through it stop working. 409 tracking_domain_in_use (context.mailboxes) while mailboxes are still set on it: give them another domain, or none, with update_sender_profile_mailbox first. To stop tracking on one mailbox, clear its email_tracking_domain_sid instead. The domain is the workspace's, whichever of its mailboxes the call names.
+        Delete a workspace's tracking domain for good, whichever of its mailboxes the call names: its host stops answering, so tracked and unsubscribe links of emails already sent through it stop working. 409 tracking_domain_in_use (context.mailboxes) while mailboxes are set on it: give them another domain, or none, with update_sender_profile_mailbox first. To stop tracking on one mailbox, clear its email_tracking_domain_sid instead. 409 tracking_domain_in_linked_workspace: deleted in gtm-api instead.
 
         Contract:
         - MCP tool `delete_sender_profile_mailbox_tracking_domain`, registry package `mcp.unibox/sender_profiles`, mount `sender-accounts`.
@@ -5119,7 +5156,7 @@ paths:
       operationId: verify_sender_profile_mailbox_tracking_domain
       summary: Verify a sender profile mailbox tracking domain
       description: |-
-        Check a tracking domain now: verified once its CNAME is found and its host serves, else pending or failed with how the record reads, and host_reason with host_message when the record is right and the host is not ready. Call it once after the person added the record (DNS takes minutes to hours to spread) and once after a fix a reason asks for, never in a loop: a domain being set up turns verified by itself within minutes, so read list_sender_profile_mailbox_tracking_domains again instead.
+        Check a tracking domain now: verified once its CNAME is found and its host serves, else pending or failed with how the record reads, and host_reason with host_message when the record is right and the host is not ready. Call it once after the person added the record (DNS takes minutes to hours) and once after a fix a reason asks for, never in a loop: one being set up turns verified by itself, so read the list again instead. 409 tracking_domain_in_linked_workspace: checked in gtm-api instead.
 
         Contract:
         - MCP tool `verify_sender_profile_mailbox_tracking_domain`, registry package `mcp.unibox/sender_profiles`, mount `sender-accounts`.
@@ -10305,7 +10342,7 @@ components:
           enum:
             - proposed
             - active
-          description: Default proposed. The mode gate is server-side, so a plan asked for as active under copilot is still parked for approval, and a post-goal plan, or one that carries a reach_objective step, is floored to proposed whatever is sent.
+          description: "Default proposed, and a ceiling: active stands only where the run's move is on autopilot (a reply by its scenario's level, a follow-up by followup_no_reply's, a signal by signal_followup's). A post-goal plan, or one with reach_objective, is proposed."
         behavior:
           type: string
           nullable: true
@@ -10520,7 +10557,7 @@ components:
             approved_by_user_sid:
               type: string
               nullable: true
-              description: User that approved a proposed plan; null while unapproved or when the plan was born active under autopilot.
+              description: User that approved a proposed plan; null while unapproved or when the plan was born active, its move made on autopilot.
             created_at:
               type: string
               description: ISO 8601 UTC.
@@ -10627,14 +10664,10 @@ components:
                 - setup_required
                 - "on"
                 - "off"
-              description: setup_required = provisioned but disabled, inbox classifies only; on = planning and acting per the mode ladder; off = classification continues, nothing is planned or sent.
-            mode:
-              type: string
-              enum:
-                - copilot
-                - autopilot
-                - "off"
-              description: FALLBACK autonomy. The effective mode of a thread is the per-thread override, else the owning automation, else this.
+              description: setup_required = provisioned but disabled, inbox classifies only; on = planning and acting on the threads it works, each move at its scenario's level; off = classification continues, nothing is planned or sent.
+            works_outside_workflows:
+              type: boolean
+              description: "Whether it works the threads no workflow owns (true on a new agent). A workflow's threads follow its After a reply (automation_ref.ai_agent_mode), and a thread's own switch (agent_mode_override) wins over both. The agent holds no mode (2026-11-26): how much it does on its own is the level of the scenario a move belongs to (search_agent_scenarios)."
             name:
               type: string
               description: Display name, 1..255 chars. The first agent ships as "AI SDR".
@@ -10749,7 +10782,7 @@ components:
                   enum:
                     - task
                     - agent_continues
-                  description: "What ends them when none is answered: task (default) opens a task for the person and the thread is theirs again; agent_continues lets the AI SDR follow up on its own, under its caps."
+                  description: "What ends them when none is answered: task (default) opens a task for the person and the thread is theirs again; agent_continues lets the AI SDR go on with follow-ups of its own, under its caps, as followup_no_reply's level says."
                 reply_split:
                   type: string
                   enum:
@@ -11157,7 +11190,7 @@ components:
             - sid
             - team_sid
             - state
-            - mode
+            - works_outside_workflows
             - name
             - is_default
             - knowledge
@@ -11536,7 +11569,7 @@ components:
                 - copilot
                 - conditional
                 - "off"
-              description: "The row's level (block AC4): autopilot, copilot, conditional or off; null on a platform row that keeps the seed's (playbook.level says which stands). A team's own row is born autopilot."
+              description: "The row's level, how much the agent does on its own on a move of this scenario: autopilot (it goes on its own), copilot (a draft waits for a person's OK), conditional (autopilot unless a condition holds) or off (no reply is written, the chain's other steps run). The two moments take fewer: followup_no_reply (a follow-up into the lead's silence) autopilot or copilot, signal_followup (the move a signal earned) autopilot, copilot or off (no move). null on a platform row that keeps the seed's (playbook.level says which stands). A team's own row is born autopilot."
             conditions:
               type: array
               nullable: true
@@ -16848,7 +16881,7 @@ components:
                         description: Its table (pt_tb_…); null on refs frozen before it rode along.
                       ai_agent_mode:
                         type: string
-                        description: "Its After a reply as the refs carry it: autopilot, copilot or off."
+                        description: "Its After a reply as the refs carry it: on (its replies go to the AI SDR) or off (stop or continue)."
                       threads:
                         type: integer
                         description: The threads the workflow owns in the inbox.
@@ -16954,14 +16987,10 @@ components:
                 - setup_required
                 - "on"
                 - "off"
-              description: setup_required = provisioned but disabled, inbox classifies only; on = planning and acting per the mode ladder; off = classification continues, nothing is planned or sent.
-            mode:
-              type: string
-              enum:
-                - copilot
-                - autopilot
-                - "off"
-              description: FALLBACK autonomy. The effective mode of a thread is the per-thread override, else the owning automation, else this.
+              description: setup_required = provisioned but disabled, inbox classifies only; on = planning and acting on the threads it works, each move at its scenario's level; off = classification continues, nothing is planned or sent.
+            works_outside_workflows:
+              type: boolean
+              description: "Whether it works the threads no workflow owns (true on a new agent). A workflow's threads follow its After a reply (automation_ref.ai_agent_mode), and a thread's own switch (agent_mode_override) wins over both. The agent holds no mode (2026-11-26): how much it does on its own is the level of the scenario a move belongs to (search_agent_scenarios)."
             name:
               type: string
               description: Display name, 1..255 chars. The first agent ships as "AI SDR".
@@ -17076,7 +17105,7 @@ components:
                   enum:
                     - task
                     - agent_continues
-                  description: "What ends them when none is answered: task (default) opens a task for the person and the thread is theirs again; agent_continues lets the AI SDR follow up on its own, under its caps."
+                  description: "What ends them when none is answered: task (default) opens a task for the person and the thread is theirs again; agent_continues lets the AI SDR go on with follow-ups of its own, under its caps, as followup_no_reply's level says."
                 reply_split:
                   type: string
                   enum:
@@ -17484,7 +17513,7 @@ components:
             - sid
             - team_sid
             - state
-            - mode
+            - works_outside_workflows
             - name
             - is_default
             - knowledge
@@ -17687,6 +17716,27 @@ components:
                 - test
                 - go_live
               description: "How ready the agent is to go live: the five steps with their states and counts, and the percent."
+            hold:
+              type: object
+              nullable: true
+              properties:
+                reason:
+                  type: string
+                  maxLength: 64
+                  description: "A reason token. ai_sdr_not_in_plan: the workspace holds no AI SDR license, so no reply is read (no label), nothing is written and nothing is charged, until the plan brings the AI SDR. allowance_exhausted: the balance does not cover a turn; the runs it did not cover wait with no clock until the balance is topped up and resume_agent_work is called, a later turn is covered, or the hourly check finds the balance back. Treat a token you do not know as a hold."
+                since:
+                  type: string
+                  nullable: true
+                  description: ISO 8601 UTC. The oldest wait under the reason; null when nothing waits yet.
+                waiting_conversations:
+                  type: integer
+                  minimum: 0
+                  description: How many conversations hold a run that waits under the reason (each reads agent_hold on get_conversation where the agent works the thread).
+              required:
+                - reason
+                - since
+                - waiting_conversations
+              description: "Why none of the AI SDR's work moves in this workspace: no AI SDR license, or a balance that does not cover a turn. null when neither holds it."
         includes:
           type: array
           items:
@@ -18502,7 +18552,7 @@ components:
                 - copilot
                 - conditional
                 - "off"
-              description: "The row's level (block AC4): autopilot, copilot, conditional or off; null on a platform row that keeps the seed's (playbook.level says which stands). A team's own row is born autopilot."
+              description: "The row's level, how much the agent does on its own on a move of this scenario: autopilot (it goes on its own), copilot (a draft waits for a person's OK), conditional (autopilot unless a condition holds) or off (no reply is written, the chain's other steps run). The two moments take fewer: followup_no_reply (a follow-up into the lead's silence) autopilot or copilot, signal_followup (the move a signal earned) autopilot, copilot or off (no move). null on a platform row that keeps the seed's (playbook.level says which stands). A team's own row is born autopilot."
             conditions:
               type: array
               nullable: true
@@ -20461,10 +20511,10 @@ components:
               type: string
               nullable: true
               enum:
-                - autopilot_ok
+                - "on"
                 - copilot_only
                 - "off"
-              description: Per-lead autonomy override; null means no override, so the ladder falls through to the automation and then the agent default. A manual user send on an agent-engaged thread auto-writes copilot_only until a human clears it.
+              description: "The thread's own switch for the AI SDR. null = none set: the thread follows its place, under a workflow its After a reply (automation_ref.ai_agent_mode), outside one the agent's works_outside_workflows. on = the agent works the thread; off = it stays out (no reply is read, nothing drafted); copilot_only = a person took the thread over (a manual user send on a thread the Playbook leads writes it): the agent only drafts there, every move waiting for approval, until a person hands it back."
             automation_ref:
               type: object
               nullable: true
@@ -20478,10 +20528,9 @@ components:
                 ai_agent_mode:
                   type: string
                   enum:
-                    - copilot
-                    - autopilot
+                    - "on"
                     - "off"
-                  description: "The automation rung of the ladder (ConversationAutomationModeEnum): what the owning workflow's on_reply asked of the AI SDR. copilot = drafts wait for approval (what a hand-over sends), autopilot = the agent acts within its caps (only on threads stamped before 2026-11-07), off = the agent leaves the thread alone (no classification, no drafts; a workflow whose on_reply is stop or continue, 2026-09-25). agent_mode_override wins over it, and it wins over the agent default."
+                  description: "Whether the owning workflow hands its replies to the AI SDR: on = its After a reply is the AI SDR; off = it is stop or continue, and the agent leaves the thread alone (no classification, no drafts). The thread's own switch (agent_mode_override) wins over it. It names no mode: on a thread the agent works, each move goes at its scenario's level."
                 playtable_sid:
                   type: string
                   nullable: true
@@ -20695,7 +20744,7 @@ components:
                 - condition_kind
                 - run_sid
                 - decided_at
-              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. The mode ladder reads it after agent_mode_override and before the automation and the agent default (an off level shapes the plan, not the mode). Written by the classify report; null until the first classify."
+              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. On a thread the agent works it is the mode of every reply move, the answer and the rest of that scenario's chain: autopilot goes on its own, copilot waits for a person, off writes no reply and what is left of the chain runs on its own. Null until the first classify: an answer written before one waits for a person (a follow-up and a signal's move go at their own moments' levels, followup_no_reply and signal_followup). Written by the classify report, and again when the scenario's level is changed to a plain one (2026-11-26)."
             lead_timezone:
               type: string
               nullable: true
@@ -20784,7 +20833,7 @@ components:
           properties:
             context:
               type: string
-              description: "The serialized context pack: a header (counterpart identity and link state, sender profile, scenario, state, the resolved mode ladder, active plan, open tasks) followed by the merged message tail with the timeline events inline, oldest first."
+              description: "The serialized context pack: a header (counterpart identity and link state, sender profile, scenario, state, the thread's AI SDR switch and the workflow that owns it, active plan, open tasks) followed by the merged message tail with the timeline events inline, oldest first."
             truncated:
               type: boolean
               description: True when the tail was cut to fit max_tokens. Raise max_tokens, or read the full history with search_messages.
@@ -20972,10 +21021,10 @@ components:
               type: string
               nullable: true
               enum:
-                - autopilot_ok
+                - "on"
                 - copilot_only
                 - "off"
-              description: Per-lead autonomy override; null means no override, so the ladder falls through to the automation and then the agent default. A manual user send on an agent-engaged thread auto-writes copilot_only until a human clears it.
+              description: "The thread's own switch for the AI SDR. null = none set: the thread follows its place, under a workflow its After a reply (automation_ref.ai_agent_mode), outside one the agent's works_outside_workflows. on = the agent works the thread; off = it stays out (no reply is read, nothing drafted); copilot_only = a person took the thread over (a manual user send on a thread the Playbook leads writes it): the agent only drafts there, every move waiting for approval, until a person hands it back."
             automation_ref:
               type: object
               nullable: true
@@ -20989,10 +21038,9 @@ components:
                 ai_agent_mode:
                   type: string
                   enum:
-                    - copilot
-                    - autopilot
+                    - "on"
                     - "off"
-                  description: "The automation rung of the ladder (ConversationAutomationModeEnum): what the owning workflow's on_reply asked of the AI SDR. copilot = drafts wait for approval (what a hand-over sends), autopilot = the agent acts within its caps (only on threads stamped before 2026-11-07), off = the agent leaves the thread alone (no classification, no drafts; a workflow whose on_reply is stop or continue, 2026-09-25). agent_mode_override wins over it, and it wins over the agent default."
+                  description: "Whether the owning workflow hands its replies to the AI SDR: on = its After a reply is the AI SDR; off = it is stop or continue, and the agent leaves the thread alone (no classification, no drafts). The thread's own switch (agent_mode_override) wins over it. It names no mode: on a thread the agent works, each move goes at its scenario's level."
                 playtable_sid:
                   type: string
                   nullable: true
@@ -21206,7 +21254,7 @@ components:
                 - condition_kind
                 - run_sid
                 - decided_at
-              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. The mode ladder reads it after agent_mode_override and before the automation and the agent default (an off level shapes the plan, not the mode). Written by the classify report; null until the first classify."
+              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. On a thread the agent works it is the mode of every reply move, the answer and the rest of that scenario's chain: autopilot goes on its own, copilot waits for a person, off writes no reply and what is left of the chain runs on its own. Null until the first classify: an answer written before one waits for a person (a follow-up and a signal's move go at their own moments' levels, followup_no_reply and signal_followup). Written by the classify report, and again when the scenario's level is changed to a plain one (2026-11-26)."
             lead_timezone:
               type: string
               nullable: true
@@ -21748,14 +21796,14 @@ components:
                 reason:
                   type: string
                   maxLength: 64
-                  description: "Why the agent's work is not moving, as a reason token. escalated: the AI SDR handed the thread to a person (a hand-off fired: the lead asked about pricing, for a call, a legal or security question, something its knowledge does not answer, a third reschedule, a reply it could not read with confidence, or one of the team's own conditions in agents.settings.custom_escalation_triggers): the hand-off task is open, and the agent plans and writes nothing on the thread until a person closes it (update_task state done), then answers the lead's next message. ai_sdr_unavailable: our runtime does not take the thread's due run, or takes it and cannot reach its model provider (ours to fix; no try is counted, the run is offered again by itself, nothing to press; after seven days the run fails and the thread reads ai_sdr_failed). ai_sdr_failed: the agent tried and gave up, the thread's newest run ended failed with no plan step behind it, and for a plan turn no live plan on the thread either (retry_conversation_agent, or answer by hand). sender_unavailable: a reply is held because the sender's account cannot send, or a plan's reaction or Like waits because the account cannot act or its browser could not be run (the sender profile; the plan step carries the exact cause). subscription_required: the same hold on the workspace's billing hold. Treat a token you do not know as a generic hold."
+                  description: "Why the agent's work is not moving, as a reason token. escalated: the AI SDR handed the thread to a person (a hand-off fired: the lead asked about pricing, for a call, a legal or security question, something its knowledge does not answer, a third reschedule, a reply it could not read with confidence, or one of the team's own conditions in agents.settings.custom_escalation_triggers): the hand-off task is open, and the agent plans and writes nothing on the thread until a person closes it (update_task state done), then answers the lead's next message. ai_sdr_unavailable: our runtime does not take the thread's due run, or takes it and cannot reach its model provider (ours to fix; no try is counted, the run is offered again by itself, nothing to press; after seven days the run fails and the thread reads ai_sdr_failed). ai_sdr_failed: the agent tried and gave up, the thread's newest run ended failed with no plan step behind it, and for a plan turn no live plan on the thread either (retry_conversation_agent, or answer by hand). sender_unavailable: a reply is held because the sender's account cannot send, or a plan's reaction or Like waits because the account cannot act or its browser could not be run (the sender profile; the plan step carries the exact cause). subscription_required: the same hold on the workspace's billing hold. allowance_exhausted: the workspace's balance does not cover a turn of the AI SDR, so the run waits with no clock until the balance is topped up and the work is started again (resume_agent_work), a later turn of the team is covered, or the hourly check finds the balance back; get_agent include hold says it for the whole workspace. Treat a token you do not know as a generic hold."
                 since:
                   type: string
                   description: ISO 8601 UTC. When the hold began, or when the run gave up (ai_sdr_failed).
               required:
                 - reason
                 - since
-              description: "Why the AI SDR's work on the thread is not moving and since when, or null when nothing holds it (the normal state). Null too on a thread the agent does not work: the team's agent is not on, the thread's effective mode is off, it is do_not_contact, or it is done. ai_sdr_unavailable appears only once the runtime has not answered for two minutes, or has been at capacity for ten (a queue is not an outage). Read from the run ledger on both search and get, so it is current either way."
+              description: "Why the AI SDR's work on the thread is not moving and since when, or null when nothing holds it (the normal state). Null too on a thread the agent does not work: its agent is not on, the thread's switch or its place says off, it is do_not_contact, or it is done. ai_sdr_unavailable appears only once the runtime has not answered for two minutes, or has been at capacity for ten (a queue is not an outage). Read from the run ledger on both search and get, so it is current either way."
             agent_work:
               type: object
               nullable: true
@@ -22584,10 +22632,10 @@ components:
               type: string
               nullable: true
               enum:
-                - autopilot_ok
+                - "on"
                 - copilot_only
                 - "off"
-              description: Per-lead autonomy override; null means no override, so the ladder falls through to the automation and then the agent default. A manual user send on an agent-engaged thread auto-writes copilot_only until a human clears it.
+              description: "The thread's own switch for the AI SDR. null = none set: the thread follows its place, under a workflow its After a reply (automation_ref.ai_agent_mode), outside one the agent's works_outside_workflows. on = the agent works the thread; off = it stays out (no reply is read, nothing drafted); copilot_only = a person took the thread over (a manual user send on a thread the Playbook leads writes it): the agent only drafts there, every move waiting for approval, until a person hands it back."
             automation_ref:
               type: object
               nullable: true
@@ -22601,10 +22649,9 @@ components:
                 ai_agent_mode:
                   type: string
                   enum:
-                    - copilot
-                    - autopilot
+                    - "on"
                     - "off"
-                  description: "The automation rung of the ladder (ConversationAutomationModeEnum): what the owning workflow's on_reply asked of the AI SDR. copilot = drafts wait for approval (what a hand-over sends), autopilot = the agent acts within its caps (only on threads stamped before 2026-11-07), off = the agent leaves the thread alone (no classification, no drafts; a workflow whose on_reply is stop or continue, 2026-09-25). agent_mode_override wins over it, and it wins over the agent default."
+                  description: "Whether the owning workflow hands its replies to the AI SDR: on = its After a reply is the AI SDR; off = it is stop or continue, and the agent leaves the thread alone (no classification, no drafts). The thread's own switch (agent_mode_override) wins over it. It names no mode: on a thread the agent works, each move goes at its scenario's level."
                 playtable_sid:
                   type: string
                   nullable: true
@@ -22818,7 +22865,7 @@ components:
                 - condition_kind
                 - run_sid
                 - decided_at
-              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. The mode ladder reads it after agent_mode_override and before the automation and the agent default (an off level shapes the plan, not the mode). Written by the classify report; null until the first classify."
+              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. On a thread the agent works it is the mode of every reply move, the answer and the rest of that scenario's chain: autopilot goes on its own, copilot waits for a person, off writes no reply and what is left of the chain runs on its own. Null until the first classify: an answer written before one waits for a person (a follow-up and a signal's move go at their own moments' levels, followup_no_reply and signal_followup). Written by the classify report, and again when the scenario's level is changed to a plain one (2026-11-26)."
             lead_timezone:
               type: string
               nullable: true
@@ -23038,10 +23085,10 @@ components:
                   type: string
                   nullable: true
                   enum:
-                    - autopilot_ok
+                    - "on"
                     - copilot_only
                     - "off"
-                  description: Per-lead autonomy override; null means no override, so the ladder falls through to the automation and then the agent default. A manual user send on an agent-engaged thread auto-writes copilot_only until a human clears it.
+                  description: "The thread's own switch for the AI SDR. null = none set: the thread follows its place, under a workflow its After a reply (automation_ref.ai_agent_mode), outside one the agent's works_outside_workflows. on = the agent works the thread; off = it stays out (no reply is read, nothing drafted); copilot_only = a person took the thread over (a manual user send on a thread the Playbook leads writes it): the agent only drafts there, every move waiting for approval, until a person hands it back."
                 automation_ref:
                   type: object
                   nullable: true
@@ -23055,10 +23102,9 @@ components:
                     ai_agent_mode:
                       type: string
                       enum:
-                        - copilot
-                        - autopilot
+                        - "on"
                         - "off"
-                      description: "The automation rung of the ladder (ConversationAutomationModeEnum): what the owning workflow's on_reply asked of the AI SDR. copilot = drafts wait for approval (what a hand-over sends), autopilot = the agent acts within its caps (only on threads stamped before 2026-11-07), off = the agent leaves the thread alone (no classification, no drafts; a workflow whose on_reply is stop or continue, 2026-09-25). agent_mode_override wins over it, and it wins over the agent default."
+                      description: "Whether the owning workflow hands its replies to the AI SDR: on = its After a reply is the AI SDR; off = it is stop or continue, and the agent leaves the thread alone (no classification, no drafts). The thread's own switch (agent_mode_override) wins over it. It names no mode: on a thread the agent works, each move goes at its scenario's level."
                     playtable_sid:
                       type: string
                       nullable: true
@@ -23272,7 +23318,7 @@ components:
                     - condition_kind
                     - run_sid
                     - decided_at
-                  description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. The mode ladder reads it after agent_mode_override and before the automation and the agent default (an off level shapes the plan, not the mode). Written by the classify report; null until the first classify."
+                  description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. On a thread the agent works it is the mode of every reply move, the answer and the rest of that scenario's chain: autopilot goes on its own, copilot waits for a person, off writes no reply and what is left of the chain runs on its own. Null until the first classify: an answer written before one waits for a person (a follow-up and a signal's move go at their own moments' levels, followup_no_reply and signal_followup). Written by the classify report, and again when the scenario's level is changed to a plain one (2026-11-26)."
                 lead_timezone:
                   type: string
                   nullable: true
@@ -23744,10 +23790,10 @@ components:
               type: string
               nullable: true
               enum:
-                - autopilot_ok
+                - "on"
                 - copilot_only
                 - "off"
-              description: Per-lead autonomy override; null means no override, so the ladder falls through to the automation and then the agent default. A manual user send on an agent-engaged thread auto-writes copilot_only until a human clears it.
+              description: "The thread's own switch for the AI SDR. null = none set: the thread follows its place, under a workflow its After a reply (automation_ref.ai_agent_mode), outside one the agent's works_outside_workflows. on = the agent works the thread; off = it stays out (no reply is read, nothing drafted); copilot_only = a person took the thread over (a manual user send on a thread the Playbook leads writes it): the agent only drafts there, every move waiting for approval, until a person hands it back."
             automation_ref:
               type: object
               nullable: true
@@ -23761,10 +23807,9 @@ components:
                 ai_agent_mode:
                   type: string
                   enum:
-                    - copilot
-                    - autopilot
+                    - "on"
                     - "off"
-                  description: "The automation rung of the ladder (ConversationAutomationModeEnum): what the owning workflow's on_reply asked of the AI SDR. copilot = drafts wait for approval (what a hand-over sends), autopilot = the agent acts within its caps (only on threads stamped before 2026-11-07), off = the agent leaves the thread alone (no classification, no drafts; a workflow whose on_reply is stop or continue, 2026-09-25). agent_mode_override wins over it, and it wins over the agent default."
+                  description: "Whether the owning workflow hands its replies to the AI SDR: on = its After a reply is the AI SDR; off = it is stop or continue, and the agent leaves the thread alone (no classification, no drafts). The thread's own switch (agent_mode_override) wins over it. It names no mode: on a thread the agent works, each move goes at its scenario's level."
                 playtable_sid:
                   type: string
                   nullable: true
@@ -23978,7 +24023,7 @@ components:
                 - condition_kind
                 - run_sid
                 - decided_at
-              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. The mode ladder reads it after agent_mode_override and before the automation and the agent default (an off level shapes the plan, not the mode). Written by the classify report; null until the first classify."
+              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. On a thread the agent works it is the mode of every reply move, the answer and the rest of that scenario's chain: autopilot goes on its own, copilot waits for a person, off writes no reply and what is left of the chain runs on its own. Null until the first classify: an answer written before one waits for a person (a follow-up and a signal's move go at their own moments' levels, followup_no_reply and signal_followup). Written by the classify report, and again when the scenario's level is changed to a plain one (2026-11-26)."
             lead_timezone:
               type: string
               nullable: true
@@ -25261,6 +25306,13 @@ components:
                   - status
                   - dns_records
               description: The live tracking domains of the workspace that holds the mailbox, by host name.
+            workspace:
+              type: string
+              description: "Whose workspace the domains live in: managed (GetSales Managed Workspace: made, checked and deleted with the tools here) | linked (a gtm-api workspace of the team's own: made in gtm-api, only picked here). Absent from a service older than 2026-11-30."
+            workspace_name:
+              type: string
+              nullable: true
+              description: The linked workspace's own name, to tell the person where a domain is added; null when it carries none, and on the managed workspace.
           required:
             - tracking_domains
         meta:
@@ -25582,10 +25634,10 @@ components:
               type: string
               nullable: true
               enum:
-                - autopilot_ok
+                - "on"
                 - copilot_only
                 - "off"
-              description: Per-lead autonomy override; null means no override, so the ladder falls through to the automation and then the agent default. A manual user send on an agent-engaged thread auto-writes copilot_only until a human clears it.
+              description: "The thread's own switch for the AI SDR. null = none set: the thread follows its place, under a workflow its After a reply (automation_ref.ai_agent_mode), outside one the agent's works_outside_workflows. on = the agent works the thread; off = it stays out (no reply is read, nothing drafted); copilot_only = a person took the thread over (a manual user send on a thread the Playbook leads writes it): the agent only drafts there, every move waiting for approval, until a person hands it back."
             automation_ref:
               type: object
               nullable: true
@@ -25599,10 +25651,9 @@ components:
                 ai_agent_mode:
                   type: string
                   enum:
-                    - copilot
-                    - autopilot
+                    - "on"
                     - "off"
-                  description: "The automation rung of the ladder (ConversationAutomationModeEnum): what the owning workflow's on_reply asked of the AI SDR. copilot = drafts wait for approval (what a hand-over sends), autopilot = the agent acts within its caps (only on threads stamped before 2026-11-07), off = the agent leaves the thread alone (no classification, no drafts; a workflow whose on_reply is stop or continue, 2026-09-25). agent_mode_override wins over it, and it wins over the agent default."
+                  description: "Whether the owning workflow hands its replies to the AI SDR: on = its After a reply is the AI SDR; off = it is stop or continue, and the agent leaves the thread alone (no classification, no drafts). The thread's own switch (agent_mode_override) wins over it. It names no mode: on a thread the agent works, each move goes at its scenario's level."
                 playtable_sid:
                   type: string
                   nullable: true
@@ -25816,7 +25867,7 @@ components:
                 - condition_kind
                 - run_sid
                 - decided_at
-              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. The mode ladder reads it after agent_mode_override and before the automation and the agent default (an off level shapes the plan, not the mode). Written by the classify report; null until the first classify."
+              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. On a thread the agent works it is the mode of every reply move, the answer and the rest of that scenario's chain: autopilot goes on its own, copilot waits for a person, off writes no reply and what is left of the chain runs on its own. Null until the first classify: an answer written before one waits for a person (a follow-up and a signal's move go at their own moments' levels, followup_no_reply and signal_followup). Written by the classify report, and again when the scenario's level is changed to a plain one (2026-11-26)."
             lead_timezone:
               type: string
               nullable: true
@@ -29543,7 +29594,7 @@ components:
                 - copilot
                 - conditional
                 - "off"
-              description: "The row's level (block AC4): autopilot, copilot, conditional or off; null on a platform row that keeps the seed's (playbook.level says which stands). A team's own row is born autopilot."
+              description: "The row's level, how much the agent does on its own on a move of this scenario: autopilot (it goes on its own), copilot (a draft waits for a person's OK), conditional (autopilot unless a condition holds) or off (no reply is written, the chain's other steps run). The two moments take fewer: followup_no_reply (a follow-up into the lead's silence) autopilot or copilot, signal_followup (the move a signal earned) autopilot, copilot or off (no move). null on a platform row that keeps the seed's (playbook.level says which stands). A team's own row is born autopilot."
             conditions:
               type: array
               nullable: true
@@ -30241,6 +30292,72 @@ components:
         result:
           type: object
           properties: {}
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+              description: UUID v7; same 128-bit value as the X-Trace-Id header.
+            span_id:
+              type: string
+              pattern: ^[0-9a-f]{16}$
+              description: 16 hex chars, root span of this request.
+            timestamp:
+              type: string
+              description: ISO 8601 UTC (Y-m-dTH:i:sZ), response time.
+            duration_ms:
+              type: integer
+              minimum: 0
+              description: Server-side wall clock.
+            team_sid:
+              type: string
+              nullable: true
+              description: The team this call ran in (the token team, or the team_sid override). Null when unauthenticated; absent from pre-2026-08-20 backends.
+            actor_type:
+              type: string
+              nullable: true
+              description: user | agent | api_key | system. Null when unauthenticated; absent from pre-2026-08-20 backends.
+          required:
+            - trace_id
+            - span_id
+            - timestamp
+            - duration_ms
+      required:
+        - success
+        - operation
+        - action
+        - item
+        - result
+        - meta
+    ResumeAgentWorkResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        operation:
+          type: string
+          enum:
+            - action
+        action:
+          type: string
+          description: kebab-case verb; matches the route segment.
+        item: {}
+        result:
+          type: object
+          properties:
+            released:
+              type: integer
+              minimum: 0
+              description: The runs that waited for the balance and are offered again now; the next tick takes them.
+            ended_stale:
+              type: integer
+              minimum: 0
+              description: "The runs that waited past their agent's recency window: ended as too old instead of being offered."
+          required:
+            - released
+            - ended_stale
         meta:
           type: object
           properties:
@@ -31003,10 +31120,10 @@ components:
               type: string
               nullable: true
               enum:
-                - autopilot_ok
+                - "on"
                 - copilot_only
                 - "off"
-              description: Per-lead autonomy override; null means no override, so the ladder falls through to the automation and then the agent default. A manual user send on an agent-engaged thread auto-writes copilot_only until a human clears it.
+              description: "The thread's own switch for the AI SDR. null = none set: the thread follows its place, under a workflow its After a reply (automation_ref.ai_agent_mode), outside one the agent's works_outside_workflows. on = the agent works the thread; off = it stays out (no reply is read, nothing drafted); copilot_only = a person took the thread over (a manual user send on a thread the Playbook leads writes it): the agent only drafts there, every move waiting for approval, until a person hands it back."
             automation_ref:
               type: object
               nullable: true
@@ -31020,10 +31137,9 @@ components:
                 ai_agent_mode:
                   type: string
                   enum:
-                    - copilot
-                    - autopilot
+                    - "on"
                     - "off"
-                  description: "The automation rung of the ladder (ConversationAutomationModeEnum): what the owning workflow's on_reply asked of the AI SDR. copilot = drafts wait for approval (what a hand-over sends), autopilot = the agent acts within its caps (only on threads stamped before 2026-11-07), off = the agent leaves the thread alone (no classification, no drafts; a workflow whose on_reply is stop or continue, 2026-09-25). agent_mode_override wins over it, and it wins over the agent default."
+                  description: "Whether the owning workflow hands its replies to the AI SDR: on = its After a reply is the AI SDR; off = it is stop or continue, and the agent leaves the thread alone (no classification, no drafts). The thread's own switch (agent_mode_override) wins over it. It names no mode: on a thread the agent works, each move goes at its scenario's level."
                 playtable_sid:
                   type: string
                   nullable: true
@@ -31237,7 +31353,7 @@ components:
                 - condition_kind
                 - run_sid
                 - decided_at
-              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. The mode ladder reads it after agent_mode_override and before the automation and the agent default (an off level shapes the plan, not the mode). Written by the classify report; null until the first classify."
+              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. On a thread the agent works it is the mode of every reply move, the answer and the rest of that scenario's chain: autopilot goes on its own, copilot waits for a person, off writes no reply and what is left of the chain runs on its own. Null until the first classify: an answer written before one waits for a person (a follow-up and a signal's move go at their own moments' levels, followup_no_reply and signal_followup). Written by the classify report, and again when the scenario's level is changed to a plain one (2026-11-26)."
             lead_timezone:
               type: string
               nullable: true
@@ -32231,10 +32347,10 @@ components:
               type: string
               nullable: true
               enum:
-                - autopilot_ok
+                - "on"
                 - copilot_only
                 - "off"
-              description: Per-lead autonomy override; null means no override, so the ladder falls through to the automation and then the agent default. A manual user send on an agent-engaged thread auto-writes copilot_only until a human clears it.
+              description: "The thread's own switch for the AI SDR. null = none set: the thread follows its place, under a workflow its After a reply (automation_ref.ai_agent_mode), outside one the agent's works_outside_workflows. on = the agent works the thread; off = it stays out (no reply is read, nothing drafted); copilot_only = a person took the thread over (a manual user send on a thread the Playbook leads writes it): the agent only drafts there, every move waiting for approval, until a person hands it back."
             automation_ref:
               type: object
               nullable: true
@@ -32248,10 +32364,9 @@ components:
                 ai_agent_mode:
                   type: string
                   enum:
-                    - copilot
-                    - autopilot
+                    - "on"
                     - "off"
-                  description: "The automation rung of the ladder (ConversationAutomationModeEnum): what the owning workflow's on_reply asked of the AI SDR. copilot = drafts wait for approval (what a hand-over sends), autopilot = the agent acts within its caps (only on threads stamped before 2026-11-07), off = the agent leaves the thread alone (no classification, no drafts; a workflow whose on_reply is stop or continue, 2026-09-25). agent_mode_override wins over it, and it wins over the agent default."
+                  description: "Whether the owning workflow hands its replies to the AI SDR: on = its After a reply is the AI SDR; off = it is stop or continue, and the agent leaves the thread alone (no classification, no drafts). The thread's own switch (agent_mode_override) wins over it. It names no mode: on a thread the agent works, each move goes at its scenario's level."
                 playtable_sid:
                   type: string
                   nullable: true
@@ -32465,7 +32580,7 @@ components:
                 - condition_kind
                 - run_sid
                 - decided_at
-              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. The mode ladder reads it after agent_mode_override and before the automation and the agent default (an off level shapes the plan, not the mode). Written by the classify report; null until the first classify."
+              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. On a thread the agent works it is the mode of every reply move, the answer and the rest of that scenario's chain: autopilot goes on its own, copilot waits for a person, off writes no reply and what is left of the chain runs on its own. Null until the first classify: an answer written before one waits for a person (a follow-up and a signal's move go at their own moments' levels, followup_no_reply and signal_followup). Written by the classify report, and again when the scenario's level is changed to a plain one (2026-11-26)."
             lead_timezone:
               type: string
               nullable: true
@@ -33067,7 +33182,7 @@ components:
               - text
           minItems: 1
           maxItems: 3
-          description: "The follow-ups in order, 1 to 3, their count the plan's; the plan is active at once. Left out, the AI SDR writes them (count, guidance) and the plan follows the thread's mode: active under autopilot, up for approval under copilot."
+          description: The follow-ups in order, 1 to 3, their count the plan's; the plan is active at once. Left out, the AI SDR writes them (count, guidance) and the plan waits for the person's approval, whatever any level says.
         count:
           type: integer
           minimum: 1
@@ -33083,7 +33198,7 @@ components:
           enum:
             - task
             - agent_continues
-          description: "What ends them when none is answered: task opens a task for the person; agent_continues lets the AI SDR follow up on its own. Default the agent settings' person_followups_then."
+          description: "What ends them when none is answered: task opens a task for the person; agent_continues lets the AI SDR go on with follow-ups of its own, which go as followup_no_reply's level says. Default the agent settings' person_followups_then."
       required:
         - conversation_sid
     ScheduleFollowupsResponse:
@@ -33222,7 +33337,7 @@ components:
             approved_by_user_sid:
               type: string
               nullable: true
-              description: User that approved a proposed plan; null while unapproved or when the plan was born active under autopilot.
+              description: User that approved a proposed plan; null while unapproved or when the plan was born active, its move made on autopilot.
             created_at:
               type: string
               description: ISO 8601 UTC.
@@ -35776,7 +35891,7 @@ components:
                   approved_by_user_sid:
                     type: string
                     nullable: true
-                    description: User that approved a proposed plan; null while unapproved or when the plan was born active under autopilot.
+                    description: User that approved a proposed plan; null while unapproved or when the plan was born active, its move made on autopilot.
                   created_at:
                     type: string
                     description: ISO 8601 UTC.
@@ -37179,7 +37294,7 @@ components:
                       - copilot
                       - conditional
                       - "off"
-                    description: "The row's level (block AC4): autopilot, copilot, conditional or off; null on a platform row that keeps the seed's (playbook.level says which stands). A team's own row is born autopilot."
+                    description: "The row's level, how much the agent does on its own on a move of this scenario: autopilot (it goes on its own), copilot (a draft waits for a person's OK), conditional (autopilot unless a condition holds) or off (no reply is written, the chain's other steps run). The two moments take fewer: followup_no_reply (a follow-up into the lead's silence) autopilot or copilot, signal_followup (the move a signal earned) autopilot, copilot or off (no move). null on a platform row that keeps the seed's (playbook.level says which stands). A team's own row is born autopilot."
                   conditions:
                     type: array
                     nullable: true
@@ -39061,24 +39176,6 @@ components:
                       - "off"
               additionalProperties: false
               description: '{ eq: "on" } is the agents at work.'
-            mode:
-              type: object
-              properties:
-                eq:
-                  type: string
-                  enum:
-                    - copilot
-                    - autopilot
-                    - "off"
-                in:
-                  type: array
-                  items:
-                    type: string
-                    enum:
-                      - copilot
-                      - autopilot
-                      - "off"
-              additionalProperties: false
             is_default:
               type: object
               properties:
@@ -39171,14 +39268,10 @@ components:
                       - setup_required
                       - "on"
                       - "off"
-                    description: setup_required = provisioned but disabled, inbox classifies only; on = planning and acting per the mode ladder; off = classification continues, nothing is planned or sent.
-                  mode:
-                    type: string
-                    enum:
-                      - copilot
-                      - autopilot
-                      - "off"
-                    description: FALLBACK autonomy. The effective mode of a thread is the per-thread override, else the owning automation, else this.
+                    description: setup_required = provisioned but disabled, inbox classifies only; on = planning and acting on the threads it works, each move at its scenario's level; off = classification continues, nothing is planned or sent.
+                  works_outside_workflows:
+                    type: boolean
+                    description: "Whether it works the threads no workflow owns (true on a new agent). A workflow's threads follow its After a reply (automation_ref.ai_agent_mode), and a thread's own switch (agent_mode_override) wins over both. The agent holds no mode (2026-11-26): how much it does on its own is the level of the scenario a move belongs to (search_agent_scenarios)."
                   name:
                     type: string
                     description: Display name, 1..255 chars. The first agent ships as "AI SDR".
@@ -39293,7 +39386,7 @@ components:
                         enum:
                           - task
                           - agent_continues
-                        description: "What ends them when none is answered: task (default) opens a task for the person and the thread is theirs again; agent_continues lets the AI SDR follow up on its own, under its caps."
+                        description: "What ends them when none is answered: task (default) opens a task for the person and the thread is theirs again; agent_continues lets the AI SDR go on with follow-ups of its own, under its caps, as followup_no_reply's level says."
                       reply_split:
                         type: string
                         enum:
@@ -39701,7 +39794,7 @@ components:
                   - sid
                   - team_sid
                   - state
-                  - mode
+                  - works_outside_workflows
                   - name
                   - is_default
                   - knowledge
@@ -39943,7 +40036,7 @@ components:
                 eq:
                   type: string
                   enum:
-                    - autopilot_ok
+                    - "on"
                     - copilot_only
                     - "off"
                 in:
@@ -39951,13 +40044,13 @@ components:
                   items:
                     type: string
                     enum:
-                      - autopilot_ok
+                      - "on"
                       - copilot_only
                       - "off"
                 is_null:
                   type: boolean
               additionalProperties: false
-              description: Audit of per-lead overrides; is_null true = threads that inherit the ladder.
+              description: "The thread's own AI SDR switch: on, off, or copilot_only (a person took it over). is_null true = threads that follow their place (the workflow's After a reply, else the agent's works_outside_workflows)."
             workflow_sid:
               type: object
               properties:
@@ -39995,7 +40088,7 @@ components:
                 is_null:
                   type: boolean
               additionalProperties: false
-              description: ES-only. The workflow that owns the lead now (automation_ref.workflow_sid), whose After a reply set the AI SDR's mode; workflow_sid is any workflow that sent on the thread. is_null true = no workflow owns it.
+              description: ES-only. The workflow that owns the lead now (automation_ref.workflow_sid), whose After a reply says whether the AI SDR works the thread; workflow_sid is any workflow that sent on the thread. is_null true = no workflow owns it.
             agent_sid:
               type: object
               properties:
@@ -40019,19 +40112,17 @@ components:
                 eq:
                   type: string
                   enum:
-                    - autopilot
-                    - copilot
+                    - "on"
                     - "off"
                 in:
                   type: array
                   items:
                     type: string
                     enum:
-                      - autopilot
-                      - copilot
+                      - "on"
                       - "off"
               additionalProperties: false
-              description: "ES-only. The mode the ladder resolves on the thread: agent_mode_override, else automation_ref.ai_agent_mode, else the agent default."
+              description: "ES-only. Whether the AI SDR works the thread, on or off: agent_mode_override when set, else automation_ref.ai_agent_mode, else the agent's works_outside_workflows. The agent's own state is not read into it."
             agent_state:
               type: object
               properties:
@@ -40545,10 +40636,10 @@ components:
                     type: string
                     nullable: true
                     enum:
-                      - autopilot_ok
+                      - "on"
                       - copilot_only
                       - "off"
-                    description: Per-lead autonomy override; null means no override, so the ladder falls through to the automation and then the agent default. A manual user send on an agent-engaged thread auto-writes copilot_only until a human clears it.
+                    description: "The thread's own switch for the AI SDR. null = none set: the thread follows its place, under a workflow its After a reply (automation_ref.ai_agent_mode), outside one the agent's works_outside_workflows. on = the agent works the thread; off = it stays out (no reply is read, nothing drafted); copilot_only = a person took the thread over (a manual user send on a thread the Playbook leads writes it): the agent only drafts there, every move waiting for approval, until a person hands it back."
                   automation_ref:
                     type: object
                     nullable: true
@@ -40562,10 +40653,9 @@ components:
                       ai_agent_mode:
                         type: string
                         enum:
-                          - copilot
-                          - autopilot
+                          - "on"
                           - "off"
-                        description: "The automation rung of the ladder (ConversationAutomationModeEnum): what the owning workflow's on_reply asked of the AI SDR. copilot = drafts wait for approval (what a hand-over sends), autopilot = the agent acts within its caps (only on threads stamped before 2026-11-07), off = the agent leaves the thread alone (no classification, no drafts; a workflow whose on_reply is stop or continue, 2026-09-25). agent_mode_override wins over it, and it wins over the agent default."
+                        description: "Whether the owning workflow hands its replies to the AI SDR: on = its After a reply is the AI SDR; off = it is stop or continue, and the agent leaves the thread alone (no classification, no drafts). The thread's own switch (agent_mode_override) wins over it. It names no mode: on a thread the agent works, each move goes at its scenario's level."
                       playtable_sid:
                         type: string
                         nullable: true
@@ -40779,7 +40869,7 @@ components:
                       - condition_kind
                       - run_sid
                       - decided_at
-                    description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. The mode ladder reads it after agent_mode_override and before the automation and the agent default (an off level shapes the plan, not the mode). Written by the classify report; null until the first classify."
+                    description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. On a thread the agent works it is the mode of every reply move, the answer and the rest of that scenario's chain: autopilot goes on its own, copilot waits for a person, off writes no reply and what is left of the chain runs on its own. Null until the first classify: an answer written before one waits for a person (a follow-up and a signal's move go at their own moments' levels, followup_no_reply and signal_followup). Written by the classify report, and again when the scenario's level is changed to a plain one (2026-11-26)."
                   lead_timezone:
                     type: string
                     nullable: true
@@ -41321,14 +41411,14 @@ components:
                       reason:
                         type: string
                         maxLength: 64
-                        description: "Why the agent's work is not moving, as a reason token. escalated: the AI SDR handed the thread to a person (a hand-off fired: the lead asked about pricing, for a call, a legal or security question, something its knowledge does not answer, a third reschedule, a reply it could not read with confidence, or one of the team's own conditions in agents.settings.custom_escalation_triggers): the hand-off task is open, and the agent plans and writes nothing on the thread until a person closes it (update_task state done), then answers the lead's next message. ai_sdr_unavailable: our runtime does not take the thread's due run, or takes it and cannot reach its model provider (ours to fix; no try is counted, the run is offered again by itself, nothing to press; after seven days the run fails and the thread reads ai_sdr_failed). ai_sdr_failed: the agent tried and gave up, the thread's newest run ended failed with no plan step behind it, and for a plan turn no live plan on the thread either (retry_conversation_agent, or answer by hand). sender_unavailable: a reply is held because the sender's account cannot send, or a plan's reaction or Like waits because the account cannot act or its browser could not be run (the sender profile; the plan step carries the exact cause). subscription_required: the same hold on the workspace's billing hold. Treat a token you do not know as a generic hold."
+                        description: "Why the agent's work is not moving, as a reason token. escalated: the AI SDR handed the thread to a person (a hand-off fired: the lead asked about pricing, for a call, a legal or security question, something its knowledge does not answer, a third reschedule, a reply it could not read with confidence, or one of the team's own conditions in agents.settings.custom_escalation_triggers): the hand-off task is open, and the agent plans and writes nothing on the thread until a person closes it (update_task state done), then answers the lead's next message. ai_sdr_unavailable: our runtime does not take the thread's due run, or takes it and cannot reach its model provider (ours to fix; no try is counted, the run is offered again by itself, nothing to press; after seven days the run fails and the thread reads ai_sdr_failed). ai_sdr_failed: the agent tried and gave up, the thread's newest run ended failed with no plan step behind it, and for a plan turn no live plan on the thread either (retry_conversation_agent, or answer by hand). sender_unavailable: a reply is held because the sender's account cannot send, or a plan's reaction or Like waits because the account cannot act or its browser could not be run (the sender profile; the plan step carries the exact cause). subscription_required: the same hold on the workspace's billing hold. allowance_exhausted: the workspace's balance does not cover a turn of the AI SDR, so the run waits with no clock until the balance is topped up and the work is started again (resume_agent_work), a later turn of the team is covered, or the hourly check finds the balance back; get_agent include hold says it for the whole workspace. Treat a token you do not know as a generic hold."
                       since:
                         type: string
                         description: ISO 8601 UTC. When the hold began, or when the run gave up (ai_sdr_failed).
                     required:
                       - reason
                       - since
-                    description: "Why the AI SDR's work on the thread is not moving and since when, or null when nothing holds it (the normal state). Null too on a thread the agent does not work: the team's agent is not on, the thread's effective mode is off, it is do_not_contact, or it is done. ai_sdr_unavailable appears only once the runtime has not answered for two minutes, or has been at capacity for ten (a queue is not an outage). Read from the run ledger on both search and get, so it is current either way."
+                    description: "Why the AI SDR's work on the thread is not moving and since when, or null when nothing holds it (the normal state). Null too on a thread the agent does not work: its agent is not on, the thread's switch or its place says off, it is do_not_contact, or it is done. ai_sdr_unavailable appears only once the runtime has not answered for two minutes, or has been at capacity for ten (a queue is not an outage). Read from the run ledger on both search and get, so it is current either way."
                   agent_work:
                     type: object
                     nullable: true
@@ -44814,7 +44904,7 @@ components:
           properties:
             gate:
               type: string
-              description: 'What the mode gate decided: "queued" (accepted for dispatch) or "pending_approval" (an agent send on a copilot thread was parked as a draft, which is a success, not an error - do not retry it).'
+              description: "What the mode gate decided: \"queued\" (accepted for dispatch) or \"pending_approval\" (an agent send made on copilot, by its scenario's level or on a thread a person took over, was parked as a draft, which is a success, not an error - do not retry it)."
             conversation:
               type: object
               properties:
@@ -45547,7 +45637,7 @@ components:
             approved_by_user_sid:
               type: string
               nullable: true
-              description: User that approved a proposed plan; null while unapproved or when the plan was born active under autopilot.
+              description: User that approved a proposed plan; null while unapproved or when the plan was born active, its move made on autopilot.
             created_at:
               type: string
               description: ISO 8601 UTC.
@@ -45773,10 +45863,10 @@ components:
               type: string
               nullable: true
               enum:
-                - autopilot_ok
+                - "on"
                 - copilot_only
                 - "off"
-              description: Per-lead autonomy override; null means no override, so the ladder falls through to the automation and then the agent default. A manual user send on an agent-engaged thread auto-writes copilot_only until a human clears it.
+              description: "The thread's own switch for the AI SDR. null = none set: the thread follows its place, under a workflow its After a reply (automation_ref.ai_agent_mode), outside one the agent's works_outside_workflows. on = the agent works the thread; off = it stays out (no reply is read, nothing drafted); copilot_only = a person took the thread over (a manual user send on a thread the Playbook leads writes it): the agent only drafts there, every move waiting for approval, until a person hands it back."
             automation_ref:
               type: object
               nullable: true
@@ -45790,10 +45880,9 @@ components:
                 ai_agent_mode:
                   type: string
                   enum:
-                    - copilot
-                    - autopilot
+                    - "on"
                     - "off"
-                  description: "The automation rung of the ladder (ConversationAutomationModeEnum): what the owning workflow's on_reply asked of the AI SDR. copilot = drafts wait for approval (what a hand-over sends), autopilot = the agent acts within its caps (only on threads stamped before 2026-11-07), off = the agent leaves the thread alone (no classification, no drafts; a workflow whose on_reply is stop or continue, 2026-09-25). agent_mode_override wins over it, and it wins over the agent default."
+                  description: "Whether the owning workflow hands its replies to the AI SDR: on = its After a reply is the AI SDR; off = it is stop or continue, and the agent leaves the thread alone (no classification, no drafts). The thread's own switch (agent_mode_override) wins over it. It names no mode: on a thread the agent works, each move goes at its scenario's level."
                 playtable_sid:
                   type: string
                   nullable: true
@@ -46007,7 +46096,7 @@ components:
                 - condition_kind
                 - run_sid
                 - decided_at
-              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. The mode ladder reads it after agent_mode_override and before the automation and the agent default (an off level shapes the plan, not the mode). Written by the classify report; null until the first classify."
+              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. On a thread the agent works it is the mode of every reply move, the answer and the rest of that scenario's chain: autopilot goes on its own, copilot waits for a person, off writes no reply and what is left of the chain runs on its own. Null until the first classify: an answer written before one waits for a person (a follow-up and a signal's move go at their own moments' levels, followup_no_reply and signal_followup). Written by the classify report, and again when the scenario's level is changed to a plain one (2026-11-26)."
             lead_timezone:
               type: string
               nullable: true
@@ -47960,14 +48049,10 @@ components:
                 - setup_required
                 - "on"
                 - "off"
-              description: setup_required = provisioned but disabled, inbox classifies only; on = planning and acting per the mode ladder; off = classification continues, nothing is planned or sent.
-            mode:
-              type: string
-              enum:
-                - copilot
-                - autopilot
-                - "off"
-              description: FALLBACK autonomy. The effective mode of a thread is the per-thread override, else the owning automation, else this.
+              description: setup_required = provisioned but disabled, inbox classifies only; on = planning and acting on the threads it works, each move at its scenario's level; off = classification continues, nothing is planned or sent.
+            works_outside_workflows:
+              type: boolean
+              description: "Whether it works the threads no workflow owns (true on a new agent). A workflow's threads follow its After a reply (automation_ref.ai_agent_mode), and a thread's own switch (agent_mode_override) wins over both. The agent holds no mode (2026-11-26): how much it does on its own is the level of the scenario a move belongs to (search_agent_scenarios)."
             name:
               type: string
               description: Display name, 1..255 chars. The first agent ships as "AI SDR".
@@ -48082,7 +48167,7 @@ components:
                   enum:
                     - task
                     - agent_continues
-                  description: "What ends them when none is answered: task (default) opens a task for the person and the thread is theirs again; agent_continues lets the AI SDR follow up on its own, under its caps."
+                  description: "What ends them when none is answered: task (default) opens a task for the person and the thread is theirs again; agent_continues lets the AI SDR go on with follow-ups of its own, under its caps, as followup_no_reply's level says."
                 reply_split:
                   type: string
                   enum:
@@ -48490,7 +48575,7 @@ components:
             - sid
             - team_sid
             - state
-            - mode
+            - works_outside_workflows
             - name
             - is_default
             - knowledge
@@ -48741,7 +48826,7 @@ components:
             approved_by_user_sid:
               type: string
               nullable: true
-              description: User that approved a proposed plan; null while unapproved or when the plan was born active under autopilot.
+              description: User that approved a proposed plan; null while unapproved or when the plan was born active, its move made on autopilot.
             created_at:
               type: string
               description: ISO 8601 UTC.
@@ -48827,13 +48912,9 @@ components:
             - "on"
             - "off"
           description: "on starts planning and acting, off stops it (classification keeps running either way). setup_required is system-owned and rejected. Going to on the first time needs the Brief complete (no slot left, every section answered): else a 422 naming what is left."
-        mode:
-          type: string
-          enum:
-            - copilot
-            - autopilot
-            - "off"
-          description: The FALLBACK autonomy mode only. A per-thread override or an owning automation still wins over it.
+        works_outside_workflows:
+          type: boolean
+          description: "true: it works the threads no workflow owns; false: it stays out of them (a thread switched on by hand is still worked). No mode is set here: each scenario's level says how much it does on its own (update_agent_scenario)."
         name:
           type: string
           minLength: 1
@@ -48954,7 +49035,7 @@ components:
               enum:
                 - task
                 - agent_continues
-              description: "What ends them when none is answered: task (default) opens a task for the person and the thread is theirs again; agent_continues lets the AI SDR follow up on its own, under its caps."
+              description: "What ends them when none is answered: task (default) opens a task for the person and the thread is theirs again; agent_continues lets the AI SDR go on with follow-ups of its own, under its caps, as followup_no_reply's level says."
             reply_split:
               type: string
               enum:
@@ -49085,14 +49166,10 @@ components:
                 - setup_required
                 - "on"
                 - "off"
-              description: setup_required = provisioned but disabled, inbox classifies only; on = planning and acting per the mode ladder; off = classification continues, nothing is planned or sent.
-            mode:
-              type: string
-              enum:
-                - copilot
-                - autopilot
-                - "off"
-              description: FALLBACK autonomy. The effective mode of a thread is the per-thread override, else the owning automation, else this.
+              description: setup_required = provisioned but disabled, inbox classifies only; on = planning and acting on the threads it works, each move at its scenario's level; off = classification continues, nothing is planned or sent.
+            works_outside_workflows:
+              type: boolean
+              description: "Whether it works the threads no workflow owns (true on a new agent). A workflow's threads follow its After a reply (automation_ref.ai_agent_mode), and a thread's own switch (agent_mode_override) wins over both. The agent holds no mode (2026-11-26): how much it does on its own is the level of the scenario a move belongs to (search_agent_scenarios)."
             name:
               type: string
               description: Display name, 1..255 chars. The first agent ships as "AI SDR".
@@ -49207,7 +49284,7 @@ components:
                   enum:
                     - task
                     - agent_continues
-                  description: "What ends them when none is answered: task (default) opens a task for the person and the thread is theirs again; agent_continues lets the AI SDR follow up on its own, under its caps."
+                  description: "What ends them when none is answered: task (default) opens a task for the person and the thread is theirs again; agent_continues lets the AI SDR go on with follow-ups of its own, under its caps, as followup_no_reply's level says."
                 reply_split:
                   type: string
                   enum:
@@ -49615,7 +49692,7 @@ components:
             - sid
             - team_sid
             - state
-            - mode
+            - works_outside_workflows
             - name
             - is_default
             - knowledge
@@ -49822,14 +49899,10 @@ components:
                 - setup_required
                 - "on"
                 - "off"
-              description: setup_required = provisioned but disabled, inbox classifies only; on = planning and acting per the mode ladder; off = classification continues, nothing is planned or sent.
-            mode:
-              type: string
-              enum:
-                - copilot
-                - autopilot
-                - "off"
-              description: FALLBACK autonomy. The effective mode of a thread is the per-thread override, else the owning automation, else this.
+              description: setup_required = provisioned but disabled, inbox classifies only; on = planning and acting on the threads it works, each move at its scenario's level; off = classification continues, nothing is planned or sent.
+            works_outside_workflows:
+              type: boolean
+              description: "Whether it works the threads no workflow owns (true on a new agent). A workflow's threads follow its After a reply (automation_ref.ai_agent_mode), and a thread's own switch (agent_mode_override) wins over both. The agent holds no mode (2026-11-26): how much it does on its own is the level of the scenario a move belongs to (search_agent_scenarios)."
             name:
               type: string
               description: Display name, 1..255 chars. The first agent ships as "AI SDR".
@@ -49944,7 +50017,7 @@ components:
                   enum:
                     - task
                     - agent_continues
-                  description: "What ends them when none is answered: task (default) opens a task for the person and the thread is theirs again; agent_continues lets the AI SDR follow up on its own, under its caps."
+                  description: "What ends them when none is answered: task (default) opens a task for the person and the thread is theirs again; agent_continues lets the AI SDR go on with follow-ups of its own, under its caps, as followup_no_reply's level says."
                 reply_split:
                   type: string
                   enum:
@@ -50352,7 +50425,7 @@ components:
             - sid
             - team_sid
             - state
-            - mode
+            - works_outside_workflows
             - name
             - is_default
             - knowledge
@@ -50593,7 +50666,7 @@ components:
               - id
               - kind
           maxItems: 16
-          description: "FULL-REPLACE of the step list: on a platform scenario the fork (null drops it, the seed applies again; a locked step stays on, as it is); on the team's own scenario its steps."
+          description: "FULL-REPLACE of the step list (switch one off, reorder, delete, add, reword: send the whole list back): on a platform scenario the fork (null drops it, the seed applies again; a locked step stays on, as it is); on the team's own scenario its steps."
         level:
           type: string
           enum:
@@ -50601,7 +50674,7 @@ components:
             - copilot
             - conditional
             - "off"
-          description: "The level: autopilot, copilot, conditional (with conditions) or off. On a platform key the first edit bears the team's row; reset_agent_scenario puts the seed's level back."
+          description: "autopilot, copilot, conditional or off. On followup_no_reply: how follow-ups into silence go, autopilot (on their own) or copilot (after an OK). On signal_followup: what a signal earns, autopilot, copilot or off (nothing). Else 422, reason moment_level."
         conditions:
           type: array
           nullable: true
@@ -50740,7 +50813,7 @@ components:
                 - copilot
                 - conditional
                 - "off"
-              description: "The row's level (block AC4): autopilot, copilot, conditional or off; null on a platform row that keeps the seed's (playbook.level says which stands). A team's own row is born autopilot."
+              description: "The row's level, how much the agent does on its own on a move of this scenario: autopilot (it goes on its own), copilot (a draft waits for a person's OK), conditional (autopilot unless a condition holds) or off (no reply is written, the chain's other steps run). The two moments take fewer: followup_no_reply (a follow-up into the lead's silence) autopilot or copilot, signal_followup (the move a signal earned) autopilot, copilot or off (no move). null on a platform row that keeps the seed's (playbook.level says which stands). A team's own row is born autopilot."
             conditions:
               type: array
               nullable: true
@@ -51510,14 +51583,10 @@ components:
                 - setup_required
                 - "on"
                 - "off"
-              description: setup_required = provisioned but disabled, inbox classifies only; on = planning and acting per the mode ladder; off = classification continues, nothing is planned or sent.
-            mode:
-              type: string
-              enum:
-                - copilot
-                - autopilot
-                - "off"
-              description: FALLBACK autonomy. The effective mode of a thread is the per-thread override, else the owning automation, else this.
+              description: setup_required = provisioned but disabled, inbox classifies only; on = planning and acting on the threads it works, each move at its scenario's level; off = classification continues, nothing is planned or sent.
+            works_outside_workflows:
+              type: boolean
+              description: "Whether it works the threads no workflow owns (true on a new agent). A workflow's threads follow its After a reply (automation_ref.ai_agent_mode), and a thread's own switch (agent_mode_override) wins over both. The agent holds no mode (2026-11-26): how much it does on its own is the level of the scenario a move belongs to (search_agent_scenarios)."
             name:
               type: string
               description: Display name, 1..255 chars. The first agent ships as "AI SDR".
@@ -51632,7 +51701,7 @@ components:
                   enum:
                     - task
                     - agent_continues
-                  description: "What ends them when none is answered: task (default) opens a task for the person and the thread is theirs again; agent_continues lets the AI SDR follow up on its own, under its caps."
+                  description: "What ends them when none is answered: task (default) opens a task for the person and the thread is theirs again; agent_continues lets the AI SDR go on with follow-ups of its own, under its caps, as followup_no_reply's level says."
                 reply_split:
                   type: string
                   enum:
@@ -52040,7 +52109,7 @@ components:
             - sid
             - team_sid
             - state
-            - mode
+            - works_outside_workflows
             - name
             - is_default
             - knowledge
@@ -52124,10 +52193,10 @@ components:
           type: string
           nullable: true
           enum:
-            - autopilot_ok
+            - "on"
             - copilot_only
             - "off"
-          description: "Per-lead autonomy. null clears the override and falls back to the automation, then the agent default. Fanned out to EVERY live thread of the same primary person. copilot_only takes over: pending autopilot steps are re-parked as awaiting_approval."
+          description: "On EVERY live thread of the person. on: the AI SDR works it; off: it stays out; copilot_only: taken over, it only drafts; null hands back: the thread follows its workflow's After a reply, else the agent's works_outside_workflows (on where those say off)."
         unread_count:
           anyOf:
             - type: number
@@ -52281,10 +52350,10 @@ components:
               type: string
               nullable: true
               enum:
-                - autopilot_ok
+                - "on"
                 - copilot_only
                 - "off"
-              description: Per-lead autonomy override; null means no override, so the ladder falls through to the automation and then the agent default. A manual user send on an agent-engaged thread auto-writes copilot_only until a human clears it.
+              description: "The thread's own switch for the AI SDR. null = none set: the thread follows its place, under a workflow its After a reply (automation_ref.ai_agent_mode), outside one the agent's works_outside_workflows. on = the agent works the thread; off = it stays out (no reply is read, nothing drafted); copilot_only = a person took the thread over (a manual user send on a thread the Playbook leads writes it): the agent only drafts there, every move waiting for approval, until a person hands it back."
             automation_ref:
               type: object
               nullable: true
@@ -52298,10 +52367,9 @@ components:
                 ai_agent_mode:
                   type: string
                   enum:
-                    - copilot
-                    - autopilot
+                    - "on"
                     - "off"
-                  description: "The automation rung of the ladder (ConversationAutomationModeEnum): what the owning workflow's on_reply asked of the AI SDR. copilot = drafts wait for approval (what a hand-over sends), autopilot = the agent acts within its caps (only on threads stamped before 2026-11-07), off = the agent leaves the thread alone (no classification, no drafts; a workflow whose on_reply is stop or continue, 2026-09-25). agent_mode_override wins over it, and it wins over the agent default."
+                  description: "Whether the owning workflow hands its replies to the AI SDR: on = its After a reply is the AI SDR; off = it is stop or continue, and the agent leaves the thread alone (no classification, no drafts). The thread's own switch (agent_mode_override) wins over it. It names no mode: on a thread the agent works, each move goes at its scenario's level."
                 playtable_sid:
                   type: string
                   nullable: true
@@ -52515,7 +52583,7 @@ components:
                 - condition_kind
                 - run_sid
                 - decided_at
-              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. The mode ladder reads it after agent_mode_override and before the automation and the agent default (an off level shapes the plan, not the mode). Written by the classify report; null until the first classify."
+              description: "The level the newest classified reply resolved to (block AC4, 2026-10-26): the scenario it was read as, the scenario's setting, autopilot or copilot or off, the condition that held on a Conditional scenario, the classify run and when. On a thread the agent works it is the mode of every reply move, the answer and the rest of that scenario's chain: autopilot goes on its own, copilot waits for a person, off writes no reply and what is left of the chain runs on its own. Null until the first classify: an answer written before one waits for a person (a follow-up and a signal's move go at their own moments' levels, followup_no_reply and signal_followup). Written by the classify report, and again when the scenario's level is changed to a plain one (2026-11-26)."
             lead_timezone:
               type: string
               nullable: true

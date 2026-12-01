@@ -17172,7 +17172,7 @@ components:
                 - ai_sdr
                 - stop
                 - continue
-              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as its automation_ref mode (copilot under the scenarios' levels; off for stop and continue)."
+              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as automation_ref.ai_agent_mode: on for ai_sdr, off for stop and continue."
             agent_sid:
               type: string
               nullable: true
@@ -21258,7 +21258,7 @@ components:
                 - ai_sdr
                 - stop
                 - continue
-              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as its automation_ref mode (copilot under the scenarios' levels; off for stop and continue)."
+              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as automation_ref.ai_agent_mode: on for ai_sdr, off for stop and continue."
             agent_sid:
               type: string
               nullable: true
@@ -28131,7 +28131,7 @@ components:
                 - ai_sdr
                 - stop
                 - continue
-              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as its automation_ref mode (copilot under the scenarios' levels; off for stop and continue)."
+              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as automation_ref.ai_agent_mode: on for ai_sdr, off for stop and continue."
             agent_sid:
               type: string
               nullable: true
@@ -39613,7 +39613,7 @@ components:
                 - ai_sdr
                 - stop
                 - continue
-              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as its automation_ref mode (copilot under the scenarios' levels; off for stop and continue)."
+              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as automation_ref.ai_agent_mode: on for ai_sdr, off for stop and continue."
             agent_sid:
               type: string
               nullable: true
@@ -41827,7 +41827,7 @@ components:
                 - ai_sdr
                 - stop
                 - continue
-              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as its automation_ref mode (copilot under the scenarios' levels; off for stop and continue)."
+              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as automation_ref.ai_agent_mode: on for ai_sdr, off for stop and continue."
             agent_sid:
               type: string
               nullable: true
@@ -45549,7 +45549,7 @@ components:
                 - ai_sdr
                 - stop
                 - continue
-              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as its automation_ref mode (copilot under the scenarios' levels; off for stop and continue)."
+              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as automation_ref.ai_agent_mode: on for ai_sdr, off for stop and continue."
             agent_sid:
               type: string
               nullable: true
@@ -71181,7 +71181,7 @@ components:
                       - ai_sdr
                       - stop
                       - continue
-                    description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as its automation_ref mode (copilot under the scenarios' levels; off for stop and continue)."
+                    description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as automation_ref.ai_agent_mode: on for ai_sdr, off for stop and continue."
                   agent_sid:
                     type: string
                     nullable: true
@@ -82001,7 +82001,7 @@ components:
                 - ai_sdr
                 - stop
                 - continue
-              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as its automation_ref mode (copilot under the scenarios' levels; off for stop and continue)."
+              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as automation_ref.ai_agent_mode: on for ai_sdr, off for stop and continue."
             agent_sid:
               type: string
               nullable: true
@@ -85421,7 +85421,7 @@ components:
                 - ai_sdr
                 - stop
                 - continue
-              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as its automation_ref mode (copilot under the scenarios' levels; off for stop and continue)."
+              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as automation_ref.ai_agent_mode: on for ai_sdr, off for stop and continue."
             agent_sid:
               type: string
               nullable: true

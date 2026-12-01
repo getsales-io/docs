@@ -2354,7 +2354,7 @@ paths:
       operationId: search_teams
       summary: Search teams
       description: |-
-        The caller's workspaces: the ones they own plus their active memberships. status.eq suspended: those held still (no live share, or a plan ended, paused or unpaid), subscription_sid.is_null the ones nothing pays for, q matches the name. include owner / members_counts / entitlements (its data subscription and AI SDR now). page_size 0 returns the counts only. The capacity a workspace holds is its allocation (search_subscription_allocations on /mcp/workspace/billing); limits here is its snapshot.
+        The workspaces the caller owns or is an active member of. status.eq suspended: held still (no live share, a plan ended, paused or unpaid, a balance debt), subscription_sid.is_null the ones nothing pays for, q matches the name. include owner / members_counts / entitlements (data subscription, AI SDR now) / balance_debt (what the balance owes after a refund, frozen until paid). page_size 0: counts. limits is a snapshot of the allocation (search_subscription_allocations, /mcp/workspace/billing).
 
         Contract:
         - MCP tool `search_teams`, registry package `mcp.id/teams`, mount `workspace.team`.
@@ -2396,7 +2396,7 @@ paths:
       operationId: get_team
       summary: Get team
       description: |-
-        One workspace by sid, visible to its owner and active members, with optional includes (owner, members_counts, entitlements: its data subscription and AI SDR now).
+        One workspace by sid, for its owner and active members; includes owner, members_counts, entitlements (data subscription, AI SDR), balance_debt (owed after a refund, the workspace frozen until paid).
 
         Contract:
         - MCP tool `get_team`, registry package `mcp.id/teams`, mount `workspace.team`.
@@ -2429,6 +2429,7 @@ paths:
                 - owner
                 - members_counts
                 - entitlements
+                - balance_debt
             description: Relations to attach to the row; omit for the bare row.
       responses:
         "200":
@@ -6625,7 +6626,7 @@ components:
                       description: Premium data & AI credits (vendor_credits) in US dollars.
                     lifetime_enrichments:
                       type: integer
-                      description: Enrichments for the whole trial.
+                      description: "The trial tier's enrichments a day (Startup's, 5,000), card or none, since 2026-12-01: no trial counts a number for the whole run any more. The key keeps its name for the app of before."
                   required:
                     - vendor_credits_usd
                     - lifetime_enrichments
@@ -6641,7 +6642,7 @@ components:
                           description: Premium data & AI credits (vendor_credits) in US dollars.
                         lifetime_enrichments:
                           type: integer
-                          description: Enrichments for the whole trial.
+                          description: "The trial tier's enrichments a day (Startup's, 5,000), card or none, since 2026-12-01: no trial counts a number for the whole run any more. The key keeps its name for the app of before."
                       required:
                         - vendor_credits_usd
                         - lifetime_enrichments
@@ -6654,7 +6655,7 @@ components:
                           description: Premium data & AI credits (vendor_credits) in US dollars.
                         lifetime_enrichments:
                           type: integer
-                          description: Enrichments for the whole trial.
+                          description: "The trial tier's enrichments a day (Startup's, 5,000), card or none, since 2026-12-01: no trial counts a number for the whole run any more. The key keeps its name for the app of before."
                         vendor_credits_until:
                           type: string
                           nullable: true
@@ -9429,6 +9430,25 @@ components:
                 - data_subscription
                 - ai_sdr
               description: What the workspace's share entitles it to now; any member reads it.
+            balance_debt:
+              type: object
+              properties:
+                usd:
+                  type: number
+                  description: What the balance owes, in US dollars; 0 for none.
+                frozen_reason:
+                  type: string
+                  nullable: true
+                  description: "balance_debt while it owes: the workspace is frozen (suspended, nothing runs, its API keys answer 402) until a payment pays the debt; null when it owes nothing."
+                message:
+                  type: string
+                  nullable: true
+                  description: The person's words for it, the debt rounded up to the cent ("Your balance owes $12.41 after a refund. Top up to go on."); null when it owes nothing.
+              required:
+                - usd
+                - frozen_reason
+                - message
+              description: What the workspace's balance owes after a refund or a chargeback took back more than it held; any member reads it.
         includes:
           type: array
           items:
@@ -12728,7 +12748,7 @@ components:
                             description: Premium data & AI credits (vendor_credits) in US dollars.
                           lifetime_enrichments:
                             type: integer
-                            description: Enrichments for the whole trial.
+                            description: "The trial tier's enrichments a day (Startup's, 5,000), card or none, since 2026-12-01: no trial counts a number for the whole run any more. The key keeps its name for the app of before."
                         required:
                           - vendor_credits_usd
                           - lifetime_enrichments
@@ -12744,7 +12764,7 @@ components:
                                 description: Premium data & AI credits (vendor_credits) in US dollars.
                               lifetime_enrichments:
                                 type: integer
-                                description: Enrichments for the whole trial.
+                                description: "The trial tier's enrichments a day (Startup's, 5,000), card or none, since 2026-12-01: no trial counts a number for the whole run any more. The key keeps its name for the app of before."
                             required:
                               - vendor_credits_usd
                               - lifetime_enrichments
@@ -12757,7 +12777,7 @@ components:
                                 description: Premium data & AI credits (vendor_credits) in US dollars.
                               lifetime_enrichments:
                                 type: integer
-                                description: Enrichments for the whole trial.
+                                description: "The trial tier's enrichments a day (Startup's, 5,000), card or none, since 2026-12-01: no trial counts a number for the whole run any more. The key keeps its name for the app of before."
                               vendor_credits_until:
                                 type: string
                                 nullable: true
@@ -15317,6 +15337,7 @@ components:
               - owner
               - members_counts
               - entitlements
+              - balance_debt
           description: Relations to attach to every item; omit for the bare rows.
         sort:
           type: object
@@ -15545,6 +15566,25 @@ components:
                       - data_subscription
                       - ai_sdr
                     description: What the workspace's share entitles it to now; any member reads it.
+                  balance_debt:
+                    type: object
+                    properties:
+                      usd:
+                        type: number
+                        description: What the balance owes, in US dollars; 0 for none.
+                      frozen_reason:
+                        type: string
+                        nullable: true
+                        description: "balance_debt while it owes: the workspace is frozen (suspended, nothing runs, its API keys answer 402) until a payment pays the debt; null when it owes nothing."
+                      message:
+                        type: string
+                        nullable: true
+                        description: The person's words for it, the debt rounded up to the cent ("Your balance owes $12.41 after a refund. Top up to go on."); null when it owes nothing.
+                    required:
+                      - usd
+                      - frozen_reason
+                      - message
+                    description: What the workspace's balance owes after a refund or a chargeback took back more than it held; any member reads it.
             required:
               - item
               - included

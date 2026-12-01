@@ -1,12 +1,12 @@
 ---
 title: "Plans, prices and billing"
-description: "A GetSales plan is a data subscription (Startup $29 a month for one workspace, with the AI SDR as a $99 a month add-on, Sales team $199 for ten workspaces and Agency $499 for any number, both with the AI SDR included in every workspace and Agency with white label) with LinkedIn sender profiles ($59 an account a month for 1 to 4 accounts, down to $16 for 100 to 187, then a $3,000 package for up to 300) and one email inbox package (100 to 10,000 inboxes, $59 to $499 a month, one dedicated email server for the workspace, usually ready within minutes of the purchase), monthly or 12 + 2 months, in USD, EUR or GBP, with no charge per member or per message. Paid work is paid from the workspace's balance, Premium data & AI credits, kept and shown in US dollars at face value: $1 on the balance costs $1 (EUR 1, GBP 0.90), and no promo code or discount ever applies to it. It comes as a line of the plan in whole dollars from $50, such as $100 a month (billed with the plan, granted at the start of every month of service, and billed for all 14 months of a 12 + 2 period), or once with Top up (whole dollars from $50). An AI call costs the model vendor's token price and a found email or a check its finder's or verifier's price, with nothing added and nothing earned by GetSales (a found email the verifier rejects is charged the find and the check, as both vendors charged), a LinkedIn read on our managed infrastructure costs $5 per 1,000 lite reads or $0.025 an advanced one, and saved data and your own LinkedIn accounts are free. A new account's first workspace gets a 7-day trial with no card needed: 10 LinkedIn sender profiles, the AI SDR and $5 of Premium data & AI credits, or $25 with a card, with no email inboxes and no email server, so a first campaign sends on LinkedIn. There is no free plan: after a trial or a plan, a workspace with no subscription is frozen, its people sign in, read and export its data, nothing in it runs, and the data is kept two months, with a mail a week before it is deleted. A failed renewal leaves 3 days of grace, then every workspace on the subscription is suspended: it reads and exports, and nothing in it runs until the payment lands. The balance stays while a paid plan runs and is lost when the subscription is cancelled."
+description: "A GetSales plan is a data subscription (Startup $29 a month for one workspace, with the AI SDR as a $99 a month add-on, Sales team $199 for ten workspaces and Agency $499 for any number, both with the AI SDR included in every workspace and Agency with white label) with LinkedIn sender profiles ($59 an account a month for 1 to 4 accounts, down to $16 for 100 to 187, then a $3,000 package for up to 300) and one email inbox package (100 to 10,000 inboxes, $59 to $499 a month, one dedicated email server for the workspace, usually ready within minutes of the purchase), monthly or 12 + 2 months, in USD, EUR or GBP, with no charge per member or per message. Paid work is paid from the workspace's balance, Premium data & AI credits, kept and shown in US dollars at face value: $1 on the balance costs $1 (EUR 1, GBP 0.90), and no promo code or discount ever applies to it. It comes as a line of the plan in whole dollars from $50, such as $100 a month (billed with the plan, granted at the start of every month of service, and billed for all 14 months of a 12 + 2 period), or once with Top up (whole dollars from $50). An AI call costs the model vendor's token price and a found email or a check its finder's or verifier's price, with nothing added and nothing earned by GetSales (a found email the verifier rejects is charged the find and the check, as both vendors charged), a LinkedIn read on our managed infrastructure costs $5 per 1,000 lite reads or $0.025 an advanced one, and saved data and your own LinkedIn accounts are free. A new account's first workspace gets a 7-day trial with no card needed: 10 LinkedIn sender profiles, the AI SDR, the data of a Startup plan (5,000 enrichments a day, 50 searches a day and 1,000 results a search, with a card or without) and $5 of Premium data & AI credits, or $25 with a card, with no email inboxes and no email server, so a first campaign sends on LinkedIn. There is no free plan: after a trial or a plan, a workspace with no subscription is frozen, its people sign in, read and export its data, nothing in it runs, and the data is kept two months, with a mail a week before it is deleted. A failed renewal leaves 3 days of grace, then every workspace on the subscription is suspended: it reads and exports, and nothing in it runs until the payment lands. The balance stays while a paid plan runs and is lost when the subscription is cancelled. A refund or a chargeback takes back what it refunds: the Premium data & AI credits the payment bought come off the balance, spent or not, what the balance cannot give is a debt that freezes the workspace until a payment pays it, and a plan whose payment is refunded in full or charged back is cancelled at once."
 ---
 
 A GetSales workspace runs on a plan: a data subscription with LinkedIn sender profiles, email inbox capacity and the
 AI SDR, and a balance in US dollars, Premium data & AI credits, that pays for data and AI work. This page covers the
 trial and a workspace with no subscription, what a plan buys and costs, how the balance works and what each paid
-action costs, invoices, and what happens when a payment fails.
+action costs, invoices, what happens when a payment fails, and what a refund takes back.
 
 <Tip>
 **Give this to your AI assistant** (with the [GetSales connector](/kb/ai/connect-your-ai-assistant)):
@@ -28,7 +28,7 @@ message or connection request sent.
 | **LinkedIn sender profiles** (priced as LinkedIn accounts) | Room for the LinkedIn accounts your sender profiles connect. The cloud browser, the proxy and the limits come with each | A new LinkedIn account is refused with `402` `linkedin_sender_profiles_full`: "All 5 LinkedIn sender profiles of this workspace's plan are in use. Detach a LinkedIn account you no longer need, or add LinkedIn sender profiles in Settings, Billing." (the plan's own number). A plan with none: "This workspace's plan has no LinkedIn sender profiles. Pick a plan in Settings, Billing." |
 | **Data subscription** | The base of a plan, required: **Startup** (one workspace), **Sales team** (ten, the AI SDR included in each) or **Agency** (any number, the AI SDR included in all, and white label): the platform, and our data within a day's limits, shared by the workspaces on the plan | An order with none is refused (`422` `data_subscription_required`) |
 | **Email inbox capacity** | One package of 100, 500, 2,000 or 10,000 inboxes for the mailboxes your sender profiles connect. The package is one dedicated email server of its size for the workspace, set up after the purchase, usually within minutes. Each mailbox takes one inbox on a server ([Connect a mailbox](/kb/sender-profiles/connect-a-mailbox)) | A new mailbox is refused with `402` `email_inboxes_full`: "All 100 inboxes of this workspace's plan are in use. Detach a mailbox you no longer need, or add inboxes in Settings, Billing." A plan with none: "This workspace's plan has no inboxes. Pick a plan in Settings, Billing." A full email server answers `402` `email_server_full`, and a workspace with no server `409` `email_server_missing`. In the app, **Add mailbox** says it in its **Email server** field, with **Add inboxes** or **Buy email** |
-| **AI SDR** | The agent's work: its scenarios, Playbook, plans, follow-ups, hand-offs and the calendar it books on. Included in every workspace of Sales team and Agency, and on Startup an add-on at $99 a month. It is not sold without a data subscription, and its model calls are paid from the Premium data & AI credits | On a plan that does not hold it the AI SDR only labels replies, and turning an agent on is refused with `402` `ai_sdr_not_in_plan` |
+| **AI SDR** | The agent's work: its scenarios, Playbook, plans, follow-ups, hand-offs and the calendar it books on. Included in every workspace of Sales team and Agency, and on Startup an add-on at $99 a month. It is not sold without a data subscription, and its model calls are paid from the Premium data & AI credits | On a plan that does not hold it nothing of the AI SDR runs: no reply is labelled, nothing is charged for it, and turning an agent on is refused with `402` `ai_sdr_not_in_plan`. With the AI SDR and a balance that does not cover a turn it pauses until the balance is topped up ([AI SDR](/kb/inbox/ai-sdr)) |
 | **Premium data & AI credits** | The workspace's balance, in US dollars at face value ($1 on it costs $1), for enrichment, AI columns, contact finding, AI searches, Creator and the AI SDR's model calls: AI and email finding at their vendors' prices with no markup, LinkedIn data on our managed infrastructure at its own two prices. It is kept while the subscription runs, and comes as an amount a month in the plan, whole dollars from $50, or once with **Top up**, from $50 | Paid work pauses until the balance is topped up ([what stops](#what-happens-when-the-balance-runs-out)) |
 
 A plan whose recurring lines come to 500 a month or more, in its own currency, includes the Business service: a
@@ -109,8 +109,9 @@ what happens on the trial's last day:
 - **With a card**: $25 of Premium data & AI credits, and $0 until the trial ends. Then the plan shown
   starts, monthly: by default Startup, one LinkedIn account for each account connected (at least one) and the AI SDR
   add-on, $187 a month with one account. It can be changed before that date, and a cancel before it charges nothing.
-- Either way the trial holds 10 LinkedIn sender profiles and the AI SDR, with no email inboxes, no email
-  server and no white label, so a first campaign sends on LinkedIn. **Add mailbox** reads **No email in your plan yet**, with **Buy email**, and a
+- Either way the trial holds 10 LinkedIn sender profiles, the AI SDR and the data of a Startup plan: 5,000
+  enrichments a day, 50 searches a day and 1,000 results a search, the same with a card or without. It has no email
+  inboxes, no email server and no white label, so a first campaign sends on LinkedIn. **Add mailbox** reads **No email in your plan yet**, with **Buy email**, and a
   mailbox connect over the API is refused (`402` `email_inboxes_full`: "This workspace's plan has no inboxes. Pick a
   plan in Settings, Billing.") ([Connect a mailbox](/kb/sender-profiles/connect-a-mailbox)).
 - Email comes with an email package of a paid plan, whose purchase replaces the trial.
@@ -165,7 +166,9 @@ How long it lasts:
   the workspace is on a paid plan, and are lost when the subscription is cancelled (a cancel at the period's end, or
   the payment provider ending the subscription after a failed payment). A pause and the 3 days of grace keep them.
 - Amounts with an end date, such as the trial's, are spent first, the soonest first.
-- A top-up whose payment is refunded leaves the balance: the part of it not spent yet is taken back.
+- A payment that is refunded or charged back takes its Premium data & AI credits off the balance, spent or not, and
+  what the balance cannot give is a debt that freezes the workspace:
+  [what a refund takes back](#what-does-a-refund-or-a-chargeback-take-back).
 
 The balance shows in the sidebar, with what was used this period and the date of the next monthly grant, and in
 **Settings**, **Usage**. When it falls to a tenth or less of what this period granted, the workspace's owner is told
@@ -370,6 +373,37 @@ failure. The payment provider retries the payment by itself.
 themselves. Once the payment lands, the workspaces come back by themselves, with the period's Premium data & AI
 credits. If the payment provider gives up and ends the subscription, the workspaces are frozen
 ([a workspace with no subscription](#what-happens-to-a-workspace-with-no-subscription)), and the balance is lost.
+
+## What does a refund or a chargeback take back?
+
+A refund, in full or in part, or a chargeback takes back what the payment bought: its Premium data & AI credits from
+the balance, and its lines from the plan.
+
+- **The credits come off the balance, spent or not.** The Premium data & AI credits the payment bought, once or a
+  month, leave the workspace's balance at once: first what is left of them, then the rest of the balance. A partial
+  refund takes back the same share, and credits of that payment that already expired unused are not taken again.
+- **What the balance cannot give is a debt, and the workspace is frozen until it is paid.** Its people sign in, read
+  and export its data, and nothing in it runs: every write answers `402` `subscription_required`, an API key is
+  refused on every call, and sends, workflows and enrichment wait. Every page reads "(the workspace's name) is
+  frozen. Your balance owes $12.35 after a refund. Top up to go on.", the debt rounded up to the cent, and
+  **Settings**, **General** reads **Balance in debt**. **Top up** opens the top-up on the amount owed (at least $50)
+  for a member with Billing Manage on a paid plan, and **Settings**, **Subscription** otherwise. The owner gets the mail
+  "(the workspace's name) is frozen: the balance owes $12.35". The plan and the data are kept while the debt waits.
+- **The next money on the balance pays the debt first**: a top-up, the plan's Premium data & AI credits of the
+  month, or credits GetSales grants. What is left of it stays on the balance, and the workspace runs again the moment
+  nothing is owed.
+- **The plan gives back what was refunded.** A chargeback of a plan's payment, or a refund of all of it, cancels the
+  subscription at once, and so does a refund of its data subscription, which every plan needs. A line refunded in
+  full, such as the LinkedIn sender profiles or the inbox package, leaves the subscription with nothing billed for
+  the change, and a refund of part of a line's price keeps the line. A refunded top-up takes nothing off the plan.
+
+When the refund also cancelled the plan, the workspace is frozen for that too
+([a workspace with no subscription](#what-happens-to-a-workspace-with-no-subscription)): paying the debt alone does
+not bring it back, and it needs a plan again.
+
+Over the API or MCP: [`get_team`](/api-reference/id/teams/get-team) and
+[`search_teams`](/api-reference/id/teams/search-teams) with `include` `balance_debt` read what the balance owes
+(`usd`), why the workspace is frozen (`frozen_reason` `balance_debt`) and the words it shows (`message`).
 
 ## How do I pause or cancel a plan?
 

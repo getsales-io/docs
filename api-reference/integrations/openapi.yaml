@@ -1278,7 +1278,6 @@ paths:
                 - `sender-profiles.health-changed`: A sender profile's LinkedIn channel changed health.
                 - `sender-profiles.limit-reached`: A sending cap of a sender profile's LinkedIn account closed: the day's cap filled, or LinkedIn's own quota refused.
                 - `sender-profiles.limit-released`: A sending cap of a sender profile's LinkedIn account opened again.
-                - `agents.mode-changed`: The AI SDR changed mode.
                 - `signals.website-visited`: A website visit was tied to a person or a company.
                 - `website-sites.broken`: A registered site's tracking broke.
                 - `website-sites.recovered`: A registered site's tracking works again.
@@ -2759,7 +2758,6 @@ components:
               - website_visit
               - collection_finished
               - webhook_failed
-              - agent_mode_changed
           minItems: 1
           description: "What the channel hears, at least one. reply_interested: a reply the AI SDR read as interested or a meeting ask; reply_received: every reply (noisy); agent_handoff: the AI SDR needs a person; task_created: a task by anyone else."
         sender_profile_sids:
@@ -2827,7 +2825,6 @@ components:
                   - website_visit
                   - collection_finished
                   - webhook_failed
-                  - agent_mode_changed
               description: The alert kinds the channel hears, at least one.
             sender_profile_sids:
               type: array
@@ -3067,7 +3064,6 @@ components:
               - sender-profiles.health-changed
               - sender-profiles.limit-reached
               - sender-profiles.limit-released
-              - agents.mode-changed
               - signals.website-visited
               - website-sites.broken
               - website-sites.recovered
@@ -5972,7 +5968,6 @@ components:
               - sender-profiles.health-changed
               - sender-profiles.limit-reached
               - sender-profiles.limit-released
-              - agents.mode-changed
               - signals.website-visited
               - website-sites.broken
               - website-sites.recovered
@@ -8042,7 +8037,6 @@ components:
                     - website_visit
                     - collection_finished
                     - webhook_failed
-                    - agent_mode_changed
                 in:
                   type: array
                   items:
@@ -8056,7 +8050,6 @@ components:
                       - website_visit
                       - collection_finished
                       - webhook_failed
-                      - agent_mode_changed
               additionalProperties: false
               description: "eq: the channels that hear this kind; in: that hear any of these."
             consecutive_failed_attempts:
@@ -8226,7 +8219,6 @@ components:
                         - website_visit
                         - collection_finished
                         - webhook_failed
-                        - agent_mode_changed
                     description: The alert kinds the channel hears, at least one.
                   sender_profile_sids:
                     type: array
@@ -10397,7 +10389,6 @@ components:
                   - website_visit
                   - collection_finished
                   - webhook_failed
-                  - agent_mode_changed
               description: The alert kinds the channel hears, at least one.
             sender_profile_sids:
               type: array
@@ -11935,7 +11926,6 @@ components:
               - website_visit
               - collection_finished
               - webhook_failed
-              - agent_mode_changed
           minItems: 1
           description: FULL replacement of the alert kinds the channel hears, at least one.
         sender_profile_sids:
@@ -11998,7 +11988,6 @@ components:
                   - website_visit
                   - collection_finished
                   - webhook_failed
-                  - agent_mode_changed
               description: The alert kinds the channel hears, at least one.
             sender_profile_sids:
               type: array
@@ -12249,7 +12238,6 @@ components:
               - sender-profiles.health-changed
               - sender-profiles.limit-reached
               - sender-profiles.limit-released
-              - agents.mode-changed
               - signals.website-visited
               - website-sites.broken
               - website-sites.recovered
@@ -12511,7 +12499,7 @@ components:
         - previous_values
         - meta
     WebhookDelivery:
-      description: "One delivery of one event, the body POSTed to a subscription's target_url, by its `type` (37 catalog events). Headers: X-Webhook-Signature t=<unix seconds>,v1=<hex>, where hex = HMAC-SHA256(secret, \"<t>.<raw body>\"), to verify over the raw body; X-Webhook-Id (the subscription), X-Webhook-Log-Id (= webhook_log_sid, the same on every retry), X-Webhook-Event, X-Webhook-Timestamp, X-Trace-Id. Any 2xx counts as delivered; a 3xx (redirects are not followed), 5xx, 408, 429 or no answer is retried (5 attempts in all, 1 minute, 5 minutes, 30 minutes and 2 hours apart); a 410, or 20 failures in a row, switch the subscription off (webhooks.failed). On a forwarded event every string of the payload arrives trimmed, an empty string as null and an empty object as []."
+      description: "One delivery of one event, the body POSTed to a subscription's target_url, by its `type` (36 catalog events). Headers: X-Webhook-Signature t=<unix seconds>,v1=<hex>, where hex = HMAC-SHA256(secret, \"<t>.<raw body>\"), to verify over the raw body; X-Webhook-Id (the subscription), X-Webhook-Log-Id (= webhook_log_sid, the same on every retry), X-Webhook-Event, X-Webhook-Timestamp, X-Trace-Id. Any 2xx counts as delivered; a 3xx (redirects are not followed), 5xx, 408, 429 or no answer is retried (5 attempts in all, 1 minute, 5 minutes, 30 minutes and 2 hours apart); a 410, or 20 failures in a row, switch the subscription off (webhooks.failed). On a forwarded event every string of the payload arrives trimmed, an empty string as null and an empty object as []."
       oneOf:
         - $ref: "#/components/schemas/WebhookDeliveryDataSourcesCompleted"
         - $ref: "#/components/schemas/WebhookDeliveryDataSourcesFailed"
@@ -12545,7 +12533,6 @@ components:
         - $ref: "#/components/schemas/WebhookDeliverySenderProfilesHealthChanged"
         - $ref: "#/components/schemas/WebhookDeliverySenderProfilesLimitReached"
         - $ref: "#/components/schemas/WebhookDeliverySenderProfilesLimitReleased"
-        - $ref: "#/components/schemas/WebhookDeliveryAgentsModeChanged"
         - $ref: "#/components/schemas/WebhookDeliverySignalsWebsiteVisited"
         - $ref: "#/components/schemas/WebhookDeliveryWebsiteSitesBroken"
         - $ref: "#/components/schemas/WebhookDeliveryWebsiteSitesRecovered"
@@ -12585,82 +12572,10 @@ components:
           sender-profiles.health-changed: "#/components/schemas/WebhookDeliverySenderProfilesHealthChanged"
           sender-profiles.limit-reached: "#/components/schemas/WebhookDeliverySenderProfilesLimitReached"
           sender-profiles.limit-released: "#/components/schemas/WebhookDeliverySenderProfilesLimitReleased"
-          agents.mode-changed: "#/components/schemas/WebhookDeliveryAgentsModeChanged"
           signals.website-visited: "#/components/schemas/WebhookDeliverySignalsWebsiteVisited"
           website-sites.broken: "#/components/schemas/WebhookDeliveryWebsiteSitesBroken"
           website-sites.recovered: "#/components/schemas/WebhookDeliveryWebsiteSitesRecovered"
           webhooks.failed: "#/components/schemas/WebhookDeliveryWebhooksFailed"
-    WebhookDeliveryAgentsModeChanged:
-      type: object
-      properties:
-        webhook_log_sid:
-          type: string
-          minLength: 18
-          maxLength: 18
-          pattern: ^wh_lg_
-          description: "This delivery: the same on every retry of it, the receiver's dedup key (also X-Webhook-Log-Id) (wh_lg_...)."
-        type:
-          type: string
-          enum:
-            - agents.mode-changed
-          description: The event type (also X-Webhook-Event).
-        emitted_at:
-          type: string
-          description: "When the event was emitted: ISO 8601 in UTC to the second, e.g. 2026-11-03T10:15:30+00:00."
-        occurred_at:
-          type: string
-          description: "Equal to emitted_at today, the object's own moment once a producer names one; absent on a delivery stored before 2026-11-03: ISO 8601 in UTC to the second, e.g. 2026-11-03T10:15:30+00:00."
-        team_sid:
-          type: string
-          minLength: 18
-          maxLength: 18
-          pattern: ^ts_tm_
-          description: The workspace (ts_tm_...).
-        trace_id:
-          type: string
-          description: The trace of the request that caused the event (also X-Trace-Id).
-        payload:
-          type: object
-          properties:
-            sid:
-              type: string
-              minLength: 18
-              maxLength: 18
-              pattern: ^ub_ag_
-              description: The agent (ub_ag_...).
-            team_sid:
-              type: string
-              minLength: 18
-              maxLength: 18
-              pattern: ^ts_tm_
-              description: The workspace (ts_tm_...).
-            mode:
-              type: string
-              enum:
-                - copilot
-                - autopilot
-                - "off"
-              description: The new mode.
-            previous_mode:
-              type: string
-              enum:
-                - copilot
-                - autopilot
-                - "off"
-              description: The mode before.
-          required:
-            - sid
-            - team_sid
-            - mode
-            - previous_mode
-      required:
-        - webhook_log_sid
-        - type
-        - emitted_at
-        - team_sid
-        - trace_id
-        - payload
-      description: The AI SDR changed mode.
     WebhookDeliveryConversationsCreated:
       type: object
       properties:

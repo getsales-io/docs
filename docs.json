@@ -44,6 +44,7 @@
               "guides/pipedrive",
               "guides/salesforce",
               "guides/folk",
+              "guides/close",
               "guides/slack"
             ]
           }

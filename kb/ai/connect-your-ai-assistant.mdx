@@ -1,6 +1,6 @@
 ---
 title: "Connect your AI assistant"
-description: "Connect Claude, ChatGPT, Cursor, Claude Code or any MCP client to GetSales at https://mcp2.getsales.io/mcp/public (272 tools in 20 groups behind four meta-tools): you sign in on a GetSales consent page and pick the workspaces, and the assistant works tables, workflows, the inbox, the AI SDR, signals and settings with your permissions. A delete, a cancel, a publish or a plan change answers a preview first, whose token expires in 300 seconds. This address has no tool that sends a message, approves a draft or connects an account, but a workflow the assistant publishes still sends, and so does the AI SDR where a reply's scenario is on Autopilot. 600 calls and 120 writes a minute per workspace. Disconnect it under Settings, Connected apps. A headless client uses an API key (gs_live_)."
+description: "Connect Claude, ChatGPT, Cursor, Claude Code or any MCP client to GetSales at https://mcp2.getsales.io/mcp/public (272 tools in 20 groups behind four meta-tools): you sign in on a GetSales consent page and pick the workspaces, and the assistant works tables, workflows, the inbox, the AI SDR, signals and settings with your permissions. A delete, a cancel, a publish or a plan change answers a preview first, whose token expires in 300 seconds. This address has no tool that sends a message, approves a draft or connects an account, but a workflow the assistant publishes still sends, and so does the AI SDR where a scenario's level lets it. 600 calls and 120 writes a minute per workspace. Disconnect it under Settings, Connected apps. A headless client uses an API key (gs_live_)."
 ---
 
 Connect an AI assistant to GetSales once, and it works in your workspace when you ask: it builds tables and
@@ -42,9 +42,10 @@ The assistant never does more than you can: in each workspace it holds at most t
 The connection itself costs nothing: what the assistant runs is paid from the workspace's balance as the same work is
 in the app. A suspended workspace is frozen: over a sign-in its tools that read still answer, so its data can be read
 and exported, and every tool that changes something answers `payment_required` (reason `subscription_required`) until
-a plan covers it, the plan resumes or the payment lands. A workspace is suspended when no plan covers it (one whose trial or plan
+a plan covers it, the plan resumes, the payment lands or a top-up pays what the balance owes. A workspace is suspended when no plan covers it (one whose trial or plan
 ended with no new subscription, one you created later, or one whose share was taken back under **Settings**,
-**Subscription**), when its plan is paused, or when its renewal is still unpaid 3 days after it failed. Over a sign-in,
+**Subscription**), when its plan is paused, when its renewal is still unpaid 3 days after it failed, or when its
+balance owes after a refund ([what a refund takes back](/kb/workspace/plans-credits-and-billing#what-does-a-refund-or-a-chargeback-take-back)). Over a sign-in,
 a suspended workspace's billing, General and Teammates settings, API keys, connected apps, white label, integrations
 and webhooks still answer in full, and an API key is refused on every call. There is no free plan: a workspace with no
 subscription keeps its data two months
@@ -188,9 +189,9 @@ and if it looks in the wrong place, name the group: "look in playtables.crm".
 | `playtables.sources` | Create a source (an AI search, a sender search on a sender profile's own account, a post engagement source, a Find people search, a webhook, a list of your CRM), see the companies a description fits before a source exists, import a CSV through an upload link, read a source's funnel, pause or delete it | "Why did only 80 of the 120 rows of yesterday's CSV make it in?" |
 | `playtables.workflows` | Build a workflow from a description (validated first), set its senders and sending windows, attach an audience, publish, pause, resume, delete | "Draft a workflow: an email, two days of waiting, a follow-up. Show me before you publish." |
 | `playtables.workflow-records` | See where each person is and why one stopped, pause, resume, restart or take a person out, edit a planned text or its time, skip a step | "Which step is Anna Keller on, and why did she stop?" |
-| `inbox` | Find and read threads, edit an AI SDR draft or ask for a new one, dismiss a draft or cancel a message not sent yet, close, snooze, set one thread's AI SDR mode, link a thread to a person, merge two threads, tasks | "Which replies are waiting for me, and what did the AI SDR draft for each?" |
+| `inbox` | Find and read threads, edit an AI SDR draft or ask for a new one, dismiss a draft or cancel a message not sent yet, close, snooze, turn the AI SDR on or off on one thread, link a thread to a person, merge two threads, tasks | "Which replies are waiting for me, and what did the AI SDR draft for each?" |
 | `sender-profiles` | List sender profiles with their LinkedIn account and mailboxes, what each did today against its daily limits, who is on hold and why, sender variables | "Which sender profiles are on hold, and why?" |
-| `ai-sdr.agents` | Read and change an AI SDR's Brief, mode, Dialog Rules and scenarios, read its plans and why it acted, see how it did | "What does the AI SDR do when someone asks for pricing?" |
+| `ai-sdr.agents` | Read and change an AI SDR's Brief, state, Dialog Rules and scenarios, read its plans and why it acted, see how it did | "What does the AI SDR do when someone asks for pricing?" |
 | `ai-sdr.training` | The AI SDR's Knowledge and documents, the golden set, the hints, a test reply on a real thread with nothing sent | "Test the AI SDR on Lina's last reply and show me what it would send." |
 | `signals` | The visitor feed, who visited, binding a visitor to a person, who viewed your sender profiles, the plays of a table (create, price, switch on or off) | "Who visited the pricing page this week and has not replied?" |
 | `workspace.team` | Your account and workspaces, the workspace profile, members and invites, notifications | "Invite dana@acme.example with the same permissions as Marta." |
@@ -230,8 +231,8 @@ The actions that preview first:
 - [`publish_workflow`](/api-reference/playtables/workflows/publish-workflow) and resuming a workflow, and resuming,
   restarting or taking out one person.
 - Merging two threads, and stoplisting a person from a thread.
-- Every change through `update_agent` (an AI SDR's Brief, mode, state or default), resetting a scenario, and
-  forgetting golden-set replies.
+- Every change through `update_agent` (an AI SDR's Brief, state, default or its switch for the threads outside
+  workflows), resetting a scenario, and forgetting golden-set replies.
 - Unlinking a visitor from a person, and rotating a site key or a webhook source's ingest key.
 - A subscription change, disconnecting an app, and creating, changing or replaying a webhook.
 
@@ -242,7 +243,7 @@ These run on the first call, with no server preview:
   them.
 - Merging two companies (it moves the people, with no undo).
 - Adding people to a workflow, pausing a workflow, and editing a planned step's text or time.
-- Switching a play on (it then runs by itself), and changing a scenario's level or one thread's AI SDR mode.
+- Switching a play on (it then runs by itself), and changing a scenario's level or one thread's AI SDR switch.
 - Inviting a member (the email goes out).
 
 A well-behaved assistant asks you first, but the server does not hold these, so say "show me before you run
@@ -278,7 +279,7 @@ that row costs. Prices are in
 
 An assistant connected at `https://mcp2.getsales.io/mcp/public` has no tool that acts on a channel: it never sends a
 message, approves a draft or connects a LinkedIn account or mailbox itself, though a workflow it publishes still
-sends, and so does the AI SDR where a reply's scenario is on Autopilot
+sends, and so does the AI SDR where a scenario's level lets it
 ([which changes lead to sends](#which-of-the-assistant%E2%80%99s-changes-lead-to-messages-being-sent)). These stay
 in the GetSales app, where you do them yourself or ask Creator, the assistant inside the app, which has the tools for
 most of them and runs each one on your word. Keys, cards and the workspace itself are yours alone, and so is signing
@@ -312,7 +313,8 @@ The assistant cannot send, but GetSales sends on its own after these changes the
 resuming a workflow, adding people to a live workflow, attaching an audience to one, widening a view or filter
 audience (or changing tags or values so more people match it), moving a person into another table, handing a thread
 back to its workflow, resuming or restarting one person, moving a planned step's time into the past, switching a play
-on, putting a thread on **Auto-pilot**, setting the AI SDR live, and raising a scenario's level to **Autopilot**. When it matters, tell it to show you before any of these:
+on, setting the AI SDR live, turning it on for a thread (or for the threads outside workflows), and setting a
+scenario's level, or how follow-ups or signals go, to **Autopilot**. When it matters, tell it to show you before any of these:
 
 - **A workflow it publishes and resumes** sends its steps on schedule, and both calls preview first. People it
   adds to a live workflow ([`add_workflow_people`](/api-reference/playtables/workflows/add-people-to-workflow), or a
@@ -335,15 +337,17 @@ on, putting a thread on **Auto-pilot**, setting the AI SDR live, and raising a s
   a time moved into the past sends the step at once.
 - **A play it switches on** runs every day by itself, and a people play adds people to its workflow
   ([plays](/kb/signals/signals#what-is-a-play-and-how-do-i-switch-one-on)).
-- **The AI SDR's scenarios and modes**: the AI SDR sends without approval where the reply's scenario is on
-  **Autopilot**, as most are, unless the thread's own mode, set from its pill, is **Co-pilot** or **Off**. So raising
-  a scenario's level, or setting the agent live, leads to sends from each lead's next reply.
-  How a thread's mode is decided:
+- **The AI SDR's levels**: on a thread the AI SDR works, the level of a scenario decides. It sends a reply without
+  approval when the reply's scenario is on **Autopilot**, a follow-up while follow-ups go on their own (the
+  default), and what a signal earns only when that is set to write on its own. On **Copilot** what it writes waits
+  for your OK. So setting the AI SDR live, or raising a level, leads to sends. How it decides:
   [AI SDR](/kb/inbox/ai-sdr#how-does-the-ai-sdr-decide-between-sending-on-its-own-and-waiting-for-your-ok). The
-  assistant can change the agent's **Outside a workflow** mode
-  ([`update_agent`](/api-reference/unibox/agents/update-agent), after a preview), a scenario's level
-  ([`update_agent_scenario`](/api-reference/unibox/agent_scenarios/update-agent-scenario)) and one thread's mode
-  ([`update_conversation`](/api-reference/unibox/conversations/update-conversation)), the last two on the first call.
+  assistant can turn the agent on, or on for the threads outside workflows
+  ([`update_agent`](/api-reference/unibox/agents/update-agent), after a preview), change a scenario's level, the one
+  for follow-ups or for signals included
+  ([`update_agent_scenario`](/api-reference/unibox/agent_scenarios/update-agent-scenario)), and turn the AI SDR on
+  for one thread ([`update_conversation`](/api-reference/unibox/conversations/update-conversation)), the last two on
+  the first call.
 
 ## What limits apply to an assistant?
 

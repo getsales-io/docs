@@ -3,6 +3,92 @@ title: "Changelog"
 description: "What's new in the GetSales platform and this documentation."
 ---
 
+<Update label="2026-12-01" description="A refund or a chargeback takes back what it refunds, and what the balance cannot give is a debt">
+  **A refund takes back the credits it paid for.** A payment that is refunded or charged back takes the Premium
+  data & AI credits it bought off the workspace's balance at once, spent or not: first what is left of them, then
+  the rest of the balance. A partial refund takes back its share. Until this date a refunded top-up took back only
+  its unspent part.
+
+  **What the balance cannot give is a debt.** The workspace is frozen until a payment pays it: its people sign in,
+  read and export, nothing runs, every write answers `402` `subscription_required` and an API key is refused on
+  every call. The app and the owner's mail say "Your balance owes $12.35 after a refund. Top up to go on." The next
+  top-up, the plan's Premium data & AI credits of the month or a grant pays the debt first, and the workspace runs
+  again the moment nothing is owed.
+
+  **The plan gives back what was refunded.** A chargeback of a plan's payment, or a refund of all of it, cancels the
+  subscription at once, and so does a refund of its data subscription. A line refunded in full, such as the
+  LinkedIn sender profiles or the inbox package, leaves the subscription with nothing billed for the change. A
+  refunded top-up takes nothing off the plan.
+
+  **The debt over the API.** `GET /api/teams/{sid}` and `POST /api/teams/search` take the include `balance_debt`:
+  `usd` (what the balance owes, 0 for none), `frozen_reason` (`balance_debt` while it owes, else null) and `message`
+  (the words the app shows, null when nothing is owed). A workspace that owes reads `status` `suspended`. The rules
+  are in [Plans, prices and billing](/kb/workspace/plans-credits-and-billing#what-does-a-refund-or-a-chargeback-take-back).
+</Update>
+
+<Update label="2026-12-01" description="Every trial runs on a Startup plan's data, with a card or without">
+  **A trial holds a Startup plan's data.** Every trial gets 5,000 enrichments a day, 50 searches a day and 1,000
+  results a search, with a card or without. Until this date the trial offered 5,000 enrichments for its whole run,
+  and 25,000 with a card. A card still brings Premium data & AI credits, and no more data:
+  [the trial](/kb/workspace/plans-credits-and-billing#how-does-the-trial-work).
+
+  **The trial card counts a day.** In the `card` include of a trial's subscription
+  (`POST /api/billing-subscriptions/search`, `GET /api/billing-subscriptions/{sid}`), `lifetime_enrichments` in
+  `holds` and in both `offers` answers the trial's enrichments a day, 5,000 with a card or without. The key keeps its
+  name.
+</Update>
+
+<Update label="2026-12-01" description="Labelling a reply is part of the AI SDR, and an AI SDR out of balance waits and starts again">
+  **No AI SDR, no label.** In a workspace whose plan does not hold the AI SDR, no reply is labelled and nothing is
+  charged for it: the replies land for a person to answer. Until this date the agent still labelled them.
+
+  **The AI SDR says why it waits.** `GET /api/agents/{sid}` takes the include `hold`: why none of the AI SDR's work
+  moves in the workspace, as `reason` (`ai_sdr_not_in_plan`, or `allowance_exhausted` when the balance does not
+  cover a turn), `since` and `waiting_conversations`, or null when nothing holds it. A thread's `agent_hold` names
+  `allowance_exhausted` too.
+
+  **Start it again after a top-up.** `POST /api/agents/resume` asks the balance first. While it is still short the
+  answer is `429` `limit_exceeded` with `reason` `allowance_exhausted` and `available_usd`. Once it covers a turn,
+  every run that waited is offered again (`released`), and the ones older than the agent's recency window end
+  (`ended_stale`). Without the license it answers `402` `ai_sdr_not_in_plan`. The work also starts by itself within
+  the hour once the balance is back: [AI SDR](/kb/inbox/ai-sdr#how-does-the-ai-sdr-go-live).
+</Update>
+
+<Update label="2026-12-01" description="A linked workspace's tracking domains are made in that workspace">
+  **The tracking domain list says where its domains are made.**
+  `POST /api/sender-profiles/{sid}/mailboxes/{emailAccountSid}/tracking-domains` answers `workspace`: `managed` for a
+  mailbox connected through GetSales, `linked` for one whose email server belongs to a workspace of your own that
+  your team linked, with that workspace's name in `workspace_name`. A linked workspace's domains are added, checked
+  and deleted in that workspace, and GetSales only sets a mailbox on a verified one there: the create, the verify and
+  the delete answer `409` `tracking_domain_in_linked_workspace`, with `connection_sid` and `workspace_name` in
+  `error.context`, and change nothing. The steps are in [Set up a tracking domain](/kb/sender-profiles/tracking-domains).
+</Update>
+
+<Update label="2026-12-01" description="The AI SDR is on or off: an agent and a thread hold no mode, and a scenario's level decides">
+  **An agent has no mode.** `mode` leaves the agent: `PATCH /api/agents/{sid}` refuses it with `422`, and
+  `POST /api/agents/search` no longer filters on it. An agent is on or off (`state`), and `works_outside_workflows`
+  (true on a new agent) says whether it works the threads no workflow hands over.
+
+  **A thread is on or off.** `agent_mode_override` on `PATCH /api/conversations/{sid}` takes `on`, `off` or
+  `copilot_only` (a person took the thread over, and the AI SDR only drafts there), for every live thread of the
+  person, and `null` hands the thread back to its workflow's **After a reply**, else to the agent's
+  `works_outside_workflows`. `autopilot_ok` is gone. A thread's `automation_ref.ai_agent_mode` reads `on` or `off`:
+  whether its workflow hands replies to the AI SDR. In `POST /api/conversations/search` the filter
+  `agent_mode_override` takes the new values and `agent_mode` takes `on` or `off`.
+
+  **A scenario's level decides how each move goes.** A reply goes at its scenario's level, a follow-up into the
+  lead's silence at the level of `followup_no_reply` (`autopilot` or `copilot`) and a signal's move at the level of
+  `signal_followup` (`autopilot`, `copilot` or `off`). `PATCH /api/agent-scenarios/{sid}` refuses any other level
+  for those two (`422`, `moment_level`), and a level set to `autopilot`, `copilot` or `off` reaches the threads read
+  as that scenario at once. A reset (`POST /api/agent-scenarios/{sid}/reset`) leaves the two moments' levels as they
+  are. Follow-ups the AI SDR writes after a person's message (`POST /api/agent-plans/schedule-followups` without
+  texts) wait for approval, and a steer of them answers `409` `plan_written_for_a_person`.
+
+  **One webhook event and one Slack alert fewer.** `agents.mode-changed` is gone, so the catalog holds 36 types, and
+  a Slack channel no longer takes the alert `agent_mode_changed`. How the AI SDR decides is in
+  [AI SDR](/kb/inbox/ai-sdr).
+</Update>
+
 <Update label="2026-11-30" description="Prices and the balance in US dollars, and Premium data & AI credits as a line of the plan">
   **Every amount is in US dollars.** The workspace's balance, Premium data & AI credits, is shown at face value: $1
   on the balance costs $1 (EUR 1, GBP 0.90), and no promo code or discount ever applies to it. The price of a paid

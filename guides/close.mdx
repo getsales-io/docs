@@ -1,0 +1,116 @@
+---
+title: "Set up the Close integration"
+description: "Connect a Close organization to GetSales, choose what syncs, send people from your tables, read Smart Views into tables, and disconnect."
+---
+
+The Close integration keeps a Close organization and your GetSales workspace in step:
+
+- **Smart Views become table sources.** A Smart View of leads or of contacts fills a table with its contacts, keeps them in sync on a schedule, and brings the lead and contact fields you choose as columns of their own.
+- **People go to Close as contacts.** A Send to CRM column creates or updates a Close contact for every row, under the lead of its company, with the fields you map.
+- **Outreach lands on the lead.** LinkedIn messages and connection requests and AI SDR hand-offs are logged as notes on the lead, tied to the contact, with their words and the sender profile that sent them, at the time they happened. Emails are logged as Close email activities.
+- **A status moves with the conversation.** The lead's status, or a choices field of yours, moves forward as a request is sent, accepted, a message goes out or the lead replies, and the AI SDR's class of a reply can land on a field too.
+
+Everything is set up from GetSales. Nothing is installed in Close by hand.
+
+## Before you start
+
+- A GetSales workspace, and a role that can manage integrations in it.
+- A Close organization and a user in it. GetSales reads and writes what that user may.
+- Nothing to add for LinkedIn: a Close contact keeps its LinkedIn profile among its URLs, where Close's own enrichment and imports put it. If your team keeps the link in a custom contact field instead, you pick that field in Status and dates.
+
+## Connect a Close organization
+
+1. Open [https://app.getsales.io/settings/integrations](https://app.getsales.io/settings/integrations) and pick **Close**.
+2. Click **Connect Close** (or **Connect another organization** when one is already connected).
+3. Close asks you to sign in if you are not, shows the access GetSales asks for (below), and lets you pick the organization. Pick it and allow access.
+4. Close sends you back to GetSales, and the organization appears under **Organizations** with the status **On**.
+
+Connect within 15 minutes of clicking Connect Close. A link that waited longer is refused, and you start again from step 2.
+
+A workspace holds one connection per Close organization. Each connection is a grant of its own: when another workspace connects the same organization, deleting one connection leaves the other working.
+
+### What GetSales can access
+
+Close gives every app the same two scopes, and an app cannot ask for less:
+
+| Access | What it means |
+| --- | --- |
+| `all.full_access` | The same access as an API key of the user who connects. GetSales uses it to find, create and update contacts and leads, log notes and email activities, move a status or a field, and read your Smart Views, lead statuses and custom fields. |
+| `offline_access` | Lets GetSales renew its access without asking you again. |
+
+GetSales reads and writes only what the parts you turn on need, and never deletes a record in Close.
+
+## Choose what syncs
+
+### Activity on the lead
+
+Under **Activity sync** on the Close card in Settings, each switch starts logging from the moment it is turned on. Nothing that happened before is written.
+
+- **Log messages to the timeline**: LinkedIn messages your sender profiles send and receive, with their words.
+- **Log emails to the timeline**: emails sent and received, each as a Close email activity with its subject and words. Leave it off when your team already connects its mailboxes to Close, so an email is not there twice.
+- **Log connection requests**: a connection request sent, with its note, and its accept.
+- **Log AI SDR hand-offs**: a hand-off from the AI SDR lands as a note on the lead, when GetSales already knows the lead's Close contact from an earlier message or request, a Send to CRM column or a Smart View. A hand-off of a lead with no known contact is skipped.
+
+A LinkedIn step is a note on the contact's lead, tied to the contact, its title saying who wrote to whom, then the words, dated when it happened, so the lead's timeline reads in order. A lead is matched to a contact the same way as in Send to CRM below. An event of a lead who matches no contact is not written, and it shows under **Recent failures**.
+
+### Status and dates
+
+Click **Set up** next to **Status and dates** on the Close card (the button reads **Edit** once something is mapped):
+
+- **Status field**: the lead's status, which is where a Close team reads where a company stands, or any choices field of the lead or of the contact. For each event (connection request sent, connection accepted, message sent, replied) pick the value it sets, or leave it as is.
+- The status only moves forward, in the order of the events. Every Close lead has a status, so **Also replace** lists the statuses GetSales may replace, such as Potential. A status someone set that is not on the list, or one further along, stays. The lead's status belongs to the company: with two contacts of one lead in a campaign, the one further along wins.
+- **Date goes to**: a date or date and time field of the lead or the contact that takes the moment of each event.
+- **Reply class field**: a choices field that takes the AI SDR's class of a lead's reply (interested, meeting request, not now and the others), each class mapped to a choice of yours. The lead's status is not offered here: a class is not a stage.
+- **LinkedIn link**: leave it empty and each contact is found by the LinkedIn link among its URLs. Pick a contact field when your organization keeps the link in one instead.
+
+### Send people to Close
+
+Add a **Send to CRM** column to a table and pick the Close organization under **Send to**:
+
+- **Matching**: a person is found by the Close contact id they already hold, then by their LinkedIn profile among the contact's URLs (and in your LinkedIn field, when you picked one), then by their email, in any case. When none of these finds a contact, a new one is created from the row's name, title, email and LinkedIn link.
+- **The lead**: Close keeps every contact under a lead. A new contact joins the lead of its company: the lead whose website holds the company's domain, else the lead named exactly as the company, else a new lead with the company's name and website. A person with no company gets a lead of their own, named after them, as Close does for a person alone.
+- **Field mapping**: each Close field you add gets its value from the row, written per row. Type `/` in a value to insert a column of the table. Only mapped fields are written, on the lead or the contact, wherever the field lives. For a choices field, write the choice as Close names it; a date field takes a date. A lead's status is written only on a lead the column creates. On a lead that exists, the status moves through Status and dates alone.
+- **Send new rows**: when on, every row that lands in the table is sent as it arrives. When another column of the row is still filling its name or email, such as an enrichment, the send waits for it.
+
+Emails and links a contact already holds stay when GetSales adds one, and an address unsubscribed in Close stays unsubscribed. Run the column on the rows you choose to send them at once. The cell shows the Close contact it wrote, or why Close refused it.
+
+### Read a Smart View into a table
+
+In a table, open **Data sources** and choose **CRM segment**:
+
+1. Pick the Close organization and type to find the Smart View by name. A view of leads brings the contacts of its leads, a view of contacts brings its contacts.
+2. Under **LinkedIn field**, keep or pick the field that holds the LinkedIn link, so each person arrives with it.
+3. Under **Sync**, choose every hour, every day or every week. A contact who starts matching the view is added to the table. A contact who stops matching it leaves the table's campaigns, and the row stays with what it learned.
+4. Under **Columns from Close**, add up to 25 lead or contact fields, each with a column name of your own. Name, email, company, title and the LinkedIn link always come. A mapped field's value wins over enrichment and follows Close on every sync.
+
+**Sync now** reads the view at once. A view of any size is read whole, past the 10,000 results one Close search can answer.
+
+## Use it
+
+- **Automated:** rows are sent as they arrive when Send new rows is on, activity is logged as it happens, statuses and dates move with each event, and Smart Views sync on their schedule.
+- **Manual:** run a Send to CRM column on chosen rows, or click Sync now on a Smart View source.
+- **See what happened:** a lead's card shows a **CRM** section with the Close contact the lead was matched to, a link to its lead in Close, how it was found, and the lead's recent Close calls with each failure's reason. The Close card in Settings lists the organization's recent failures.
+
+## Close's API limits
+
+Close limits how fast an organization's apps and keys may call it, per kind of request, and says how much is left on every answer. GetSales reads that on every call and slows down before the limit. When Close answers that the organization is over its limit, GetSales stops calling that organization until the moment Close names, then notes, status writes and Smart View reads pick up where they stopped, and nothing is written twice. A Send to CRM cell waits out a short hold, trying again every minute for up to 15 minutes. A lead's first match takes one to three searches, a note one or two calls, a status and date write two.
+
+## Disconnect
+
+On the Close card in [https://app.getsales.io/settings/integrations](https://app.getsales.io/settings/integrations), open the organization's actions and click **Delete**:
+
+- Every sync of that organization stops: no more rows sent, activity logged or Smart Views read.
+- GetSales revokes its access at Close and deletes its copy. Another workspace's connection to the same organization keeps working.
+- What is already written stays: contacts, leads, notes and email activities in Close, and people, rows and column values in GetSales.
+- Connecting the same organization again after a Delete makes a new connection with no settings: turn its switches on and set Status and dates again, pick it in each Send to CRM column, and create its sources again. A source of the deleted connection stops as Failed and keeps its people.
+
+When access is taken back in Close instead, GetSales learns it at its next call: the connection shows as needing attention in Settings, and its Smart View sources stop syncing. Records already written in Close and data already in GetSales stay.
+
+## Troubleshooting
+
+- **"Not created: Close needs a name or an email for a new contact."**: the row matched no contact and has neither a name nor an email to create one. Enrich the row or fill one of them, then run the cell again.
+- **Leads are not found by their LinkedIn profile**: check that the contact keeps the link among its URLs, or pick the field that holds it under **Status and dates**, **LinkedIn link**.
+- **A choices value is refused**: write the choice as Close names it in the field's settings.
+- **The organization needs attention**: Close refused its access, often after the app was removed in Close or the user who connected it left the organization. Connect it again.
+
+Questions: [support@getsales.io](mailto:support@getsales.io).
