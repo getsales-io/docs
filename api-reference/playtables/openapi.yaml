@@ -634,7 +634,7 @@ paths:
       operationId: search_credit_ledger_entries
       summary: Search credit ledger entries
       description: |-
-        Paid-call receipts - append-only: one row per billable waterfall step (failed paid steps too) with cost (credits of $0.05: say dollars), tool, run/step, cell coordinates, spender. Use for: receipts of a run/cell/day/actor, "why was this cell charged twice". Requires a scope: playtable_sid/run_sid/object_sid/playtable_field_sid/created_at.gte/sid.in (else 422). Columns alone (no Creator, AI SDR or AI search); spend sums: get_credit_transactions_metrics. Receipts hard-purge after 12 months.
+        Paid-call receipts - append-only: one row per billable waterfall step (failed paid steps too) with cost_usd (US dollars), tool, run/step, cell coordinates, spender. Use for: receipts of a run/cell/day/actor, "why was this cell charged twice". Requires a scope: playtable_sid/run_sid/object_sid/playtable_field_sid/created_at.gte/sid.in (else 422). Columns alone (no Creator, AI SDR or AI search); spend sums: get_credit_transactions_metrics. Receipts hard-purge after 12 months.
 
         Contract:
         - MCP tool `search_credit_ledger_entries`, registry package `mcp.playtables/credit_ledger_entries`, mount `workspace.billing`.
@@ -2355,7 +2355,7 @@ paths:
       operationId: create_play
       summary: Create play
       description: |-
-        Create a play. The usual way: catalog_key alone (plus action.workflow_sid for a people play), which births the playbook's entry on the table as it is, once (a second create answers the existing row); then estimate_credits with a play action, one sentence with the count and the dollars, and run_play or the switch. The other way, a play saved from a view: an audience of one tab (the same filter AST a saved view carries), one action and a cadence. find_people over a company audience: the play owns a find_people source born at the first run; add_to_workflow over a people audience: the play owns a manual source born when the workflow is named (here, or later with update_play). A manual play runs on run_play (the click is the consent); a daily play runs by itself while enabled, and switching it on is the consent: estimate_credits (a play action) first, then say what one run does and what a day may spend (daily_credit_limit) in one sentence, and switch it on only after the yes. Refusals: an action that does not fit the object, a switch or a ceiling where it does not apply, a people play switched on with no workflow (422), an archived workflow (409 conflict), a workflow with no published version (409 invalid_transition), an audience the tab refuses (422 under audience).
+        Create a play. The usual way: catalog_key alone (plus action.workflow_sid for a people play), which births the playbook's entry on the table as it is, once (a second create answers the existing row); then estimate_cost with a play action, one sentence with the count and the dollars, and run_play or the switch. The other way, a play saved from a view: an audience of one tab (the same filter AST a saved view carries), one action and a cadence. find_people over a company audience: the play owns a find_people source born at the first run; add_to_workflow over a people audience: the play owns a manual source born when the workflow is named (here, or later with update_play). A manual play runs on run_play (the click is the consent); a daily play runs by itself while enabled, and switching it on is the consent: estimate_cost (a play action) first, then say what one run does and what a day may spend (daily_limit_usd) in one sentence, and switch it on only after the yes. Refusals: an action that does not fit the object, a switch or a ceiling where it does not apply, a people play switched on with no workflow (422), an archived workflow (409 conflict), a workflow with no published version (409 invalid_transition), an audience the tab refuses (422 under audience).
 
         Contract:
         - MCP tool `create_play`, registry package `mcp.playtables/plays`, mount `signals`.
@@ -2580,7 +2580,7 @@ paths:
       operationId: run_play
       summary: Run play
       description: |-
-        Run the play now: the audience resolved, the action taking what it does not already hold (at most 500 rows, within the queue's room and the day's ceiling). The click is the consent of a manual play: estimate_credits (a play action) first, then name the count and the dollars in one sentence. Refusals: a people play with no workflow yet (422), a find_people source paused by a structural refusal (409 source_paused), a workflow without its published version (409), an archived one (409).
+        Run the play now: the audience resolved, the action taking what it does not already hold (at most 500 rows, within the queue's room and the day's ceiling). The click is the consent of a manual play: estimate_cost (a play action) first, then name the count and the dollars in one sentence. Refusals: a people play with no workflow yet (422), a find_people source paused by a structural refusal (409 source_paused), a workflow without its published version (409), an archived one (409).
 
         Contract:
         - MCP tool `run_play`, registry package `mcp.playtables/plays`, mount `signals`.
@@ -2711,7 +2711,7 @@ paths:
       operationId: get_playtable_field_value
       summary: Get playtable field value
       description: |-
-        Read one cell in full - waterfall trace (meta.steps), error_msg, cost, provider. Use with a cell sid from an object's field_values include (that include is trimmed - no trace).
+        Read one cell in full - waterfall trace (meta.steps), error_msg, cost_usd, provider. Use with a cell sid from an object's field_values include (that include is trimmed - no trace).
 
         Contract:
         - MCP tool `get_playtable_field_value`, registry package `mcp.playtables/playtable_field_values`, mount `playtables.columns`.
@@ -2812,15 +2812,15 @@ paths:
       x-gs-step-eligible: false
       x-gs-schedule-required: false
       x-gs-tool-class: complex
-  /api/playtable-fields/estimate-credits:
+  /api/playtable-fields/estimate-cost:
     post:
-      operationId: estimate_credits
+      operationId: estimate_cost
       summary: Estimate the price of paid work
       description: |-
-        What anything paid would cost BEFORE it spends, in one answer: the money-honesty gate (call it, tell the user the range in dollars, then act). actions[] carries 1..20 of: column (a saved action column run over the rows: field_sid, force_rerun, cells not_run | error; the columns of one table are priced as ONE run: the registry's per-step ranges, an email lane by outcome, a Use AI column on a sample); column_draft (a Use AI column before it exists: field_type action_ai_research and the draft payload, on the grid playtable_sid + object_type name; one action per model compares models); unit (one call of one tool times the rows: tool_sid, a column catalog read such as get_person_posts, or in:{provider}.{operation}); semantic_index (a column's Semantic search switched on or to another embed model: field_sid, provider, model; the backfill now, a later value as a range in per_row); play (one run of a play now: play_sid; matched, acted, skipped, the ceiling and the month in detail). rows is a count (0..1000000) or the run's scope (object_sids XOR view_sid / filter); omitted, a column prices the whole table, a unit one call. Answers min, expected and max in credits of $0.05, 20 to the dollar (max 200 is $10; pass max as max_budget to create_playtable_run, never expected), the basis and each action's numbers, rows, per_row and detail. No writes, no charges. What was spent is the credit ledger.
+        What anything paid would cost BEFORE it spends, in one answer: the money-honesty gate (call it, tell the user the range in dollars, then act). actions[] carries 1..20 of: column (a saved action column run over the rows: field_sid, force_rerun, cells not_run | error; the columns of one table are priced as ONE run: the registry's per-step ranges, an email lane by outcome, a Use AI column on a sample); column_draft (a Use AI column before it exists: field_type action_ai_research and the draft payload, on the grid playtable_sid + object_type name; one action per model compares models); unit (one call times the rows: tool_sid, a column catalog read such as get_person_posts or in:{provider}.{operation}, or pool_call, a page or read of LinkedIn data on our managed infrastructure); semantic_index (a column's Semantic search switched on or to another embed model: field_sid, provider, model; the backfill now, a later value as a range in per_row); play (one run of a play now: play_sid; matched, acted, skipped, the ceiling and the month in detail). rows is a count (0..1000000) or the run's scope (object_sids XOR view_sid / filter); omitted, a column prices the whole table, a unit one call. Answers min_usd, expected_usd and max_usd in US dollars (pass max_usd as max_budget_usd to create_playtable_run, never expected_usd), the basis and each action's numbers, rows, per_row and detail. No writes, no charges. What was spent is the credit ledger.
 
         Contract:
-        - MCP tool `estimate_credits`, registry package `mcp.playtables/playtable_fields`, mount `playtables.columns`.
+        - MCP tool `estimate_cost`, registry package `mcp.playtables/playtable_fields`, mount `playtables.columns`.
         - Operation `action`, response envelope `action`.
         - Flags: read only.
       tags:
@@ -2830,19 +2830,19 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/EstimateCreditsRequest"
+              $ref: "#/components/schemas/EstimateCostRequest"
       responses:
         "200":
           description: "`action` success envelope."
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/EstimateCreditsResponse"
+                $ref: "#/components/schemas/EstimateCostResponse"
         4XX:
           $ref: "#/components/responses/McpClientError"
         5XX:
           $ref: "#/components/responses/McpServerError"
-      x-gs-mcp-tool: estimate_credits
+      x-gs-mcp-tool: estimate_cost
       x-gs-mcp-mount: playtables.columns
       x-gs-entity: playtable_fields
       x-gs-operation: action
@@ -2859,7 +2859,7 @@ paths:
       operationId: preview_playtable_field_run
       summary: Preview playtable field run
       description: |-
-        Run an unsaved action_ai_research column against ONE row and answer what its cell would hold: before the column exists, or with the edited prompt of one that does (the drawer's per-row Preview). The same gate, model resolution and output coercion as the paid run, so a preview never promises what the run refuses. PRICED AS ONE ROW: the platform's charge comes back in credits_charged (credits of $0.05: say dollars); a row the gate skips (will_run false, skip_reason run_condition_not_met or empty_context) costs nothing. Writes nothing: no cell, no run, no ledger receipt. Every call asks the model again with a fresh key, so a repeat may answer differently and is charged again. Read value, reasoning and confidence; error_code names a refusal before any charge (model_not_in_catalog, web_search_not_supported), a failed call, or an answer that could not be coerced to payload.output (the model ran and was paid). Show the user the sample and its cost; the whole column is create_playtable_run after estimate_credits.
+        Run an unsaved action_ai_research column against ONE row and answer what its cell would hold: before the column exists, or with the edited prompt of one that does (the drawer's per-row Preview). The same gate, model resolution and output coercion as the paid run, so a preview never promises what the run refuses. PRICED AS ONE ROW: the platform's charge comes back in charged_usd (US dollars); a row the gate skips (will_run false, skip_reason run_condition_not_met or empty_context) costs nothing. Writes nothing: no cell, no run, no ledger receipt. Every call asks the model again with a fresh key, so a repeat may answer differently and is charged again. Read value, reasoning and confidence; error_code names a refusal before any charge (model_not_in_catalog, web_search_not_supported), a failed call, or an answer that could not be coerced to payload.output (the model ran and was paid). Show the user the sample and its cost; the whole column is create_playtable_run after estimate_cost.
 
         Contract:
         - MCP tool `preview_playtable_field_run`, registry package `mcp.playtables/playtable_fields`, mount `playtables.columns`.
@@ -3167,7 +3167,7 @@ paths:
       description: |-
         Every job over a table's rows: run columns, export, import, bulk edits. Async: poll get_playtable_run (include progress, every ~5s) until progress.state is finished or cancelled.
 
-        type branches the body. enrich is the only paid type (action columns; a formula column fills through backfill_playtable_field): always estimate_credits first (a column action per field, the same scope), say the range in dollars, set max_budget to its max (exhausted: cancelled, budget_exhausted); force_rerun re-queues done cells (re-charge consent); cells not_run | error narrows. export writes the scope to CSV (params format csv, a file_url) or an external tool (write_tool_sid). import batch-promotes a data source (params data_source_sid, no scope). bulk runs params.operation on every row: tag or untag (add_tags, remove_tags, replace_tags), write one value in a column (set_field_value), add the people to a workflow (add_to_workflow) or exit them from workflows (cancel_from_workflows), move them to another table (move_to_playtable), delete them (delete_objects); each op's keys are on params.
+        type branches the body. enrich is the only paid type (action columns; a formula column fills through backfill_playtable_field): always estimate_cost first (a column action per field, the same scope), say the dollar range, set max_budget_usd to max_usd (exhausted: cancelled, budget_exhausted); force_rerun re-queues done cells (re-charge consent); cells not_run | error narrows. export writes the scope to CSV (params format csv, a file_url) or an external tool (write_tool_sid). import batch-promotes a data source (params data_source_sid, no scope). bulk runs params.operation on every row: tag or untag (add_tags, remove_tags, replace_tags), write one value in a column (set_field_value), add the people to a workflow (add_to_workflow) or exit them from workflows (cancel_from_workflows), move them to another table (move_to_playtable), delete them (delete_objects); each op's keys are on params.
 
         scope, required for enrich, export and bulk: one form, object_sids or view_sid/filter (an empty filter is 422), snapshotted at create; object_sids and exclude_object_sids cap at 10 000 each (422 scope_too_large). 409 when a column already has an active run (its sid in error.context), 429 at the team concurrency cap. When NOT: one cell (write_playtable_field_value); a source that keeps syncing (data sources).
 
@@ -3295,7 +3295,7 @@ paths:
       operationId: get_playtable_run
       summary: Get playtable run
       description: |-
-        Poll one run after create: include progress for state, job counters, spent_credits and why a cancelled run stopped (cancel_reason); an export's file_url lands when it finishes (presigned 15 min).
+        Poll one run after create: include progress for state, job counters, spent_usd and why a cancelled run stopped (cancel_reason); an export's file_url lands when it finishes (presigned 15 min).
 
         Contract:
         - MCP tool `get_playtable_run`, registry package `mcp.playtables/playtable_runs`, mount `playtables.columns`.
@@ -6898,7 +6898,7 @@ components:
               type: object
               nullable: true
               additionalProperties: {}
-              description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for, and it goes out by itself once that ends: unsubscribe_link_needs_tracking_domain (the email holds the unsubscribe link and no mailbox it can go from has a verified tracking domain), mailbox_first_sync (the sender's mailbox is still in its first sync), mailbox_sending_paused (sending from that mailbox is paused)."
+              description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for, and it goes out by itself once that ends: unsubscribe_link_needs_tracking_domain (the email holds the unsubscribe link and no mailbox it can go from has a verified tracking domain), mailbox_first_sync (the sender's mailbox is still in its first sync), mailbox_sending_paused (sending from that mailbox is paused), or a fault of the sender profile's LinkedIn browser, which holds every LinkedIn step of that sender profile and spends no attempt: browser_error_investigation (stopped after failing), browser_failing_repeatedly, browser_unreachable (it could not be started), browser_logged_out, browser_account_restricted, infrastructure_unavailable (our servers cannot run it), with error_cause and cause_owner inside held when the fault is named. Such a step needs no retry."
             error_code:
               type: string
               nullable: true
@@ -7847,12 +7847,11 @@ components:
                   nullable: true
                   maxLength: 2048
                   description: Natural-language source of truth for run_condition - agents edit THIS and regenerate the AST.
-                daily_credit_limit:
-                  type: integer
+                daily_limit_usd:
+                  type: number
                   nullable: true
-                  minimum: 0
-                  exclusiveMinimum: true
-                  description: The most the column spends a UTC day, in credits of $0.05 (100 is $5), int > 0; null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
+                  minimum: 0.01
+                  description: The most the column spends a UTC day, in US dollars (from 0.01); null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_spend_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
                 preset_sid:
                   type: string
                   nullable: true
@@ -7861,7 +7860,7 @@ components:
                 - auto_run
                 - run_condition
                 - nl_condition
-                - daily_credit_limit
+                - daily_limit_usd
                 - preset_sid
             backfill:
               type: object
@@ -8154,9 +8153,9 @@ components:
               type: integer
               minimum: 0
               description: "Cells that still finish and are charged: the runs' cells a worker holds, and the one company each stopped Find people search is on. Say so to the user before the stop."
-            spent_credits:
+            spent_usd:
               type: number
-              description: "The runs' spend so far, summed, in credits of $0.05 (20 to the dollar); the in-flight cells may still add to it (the ledger is truth). What was spent is never refunded: receipts stand."
+              description: "The runs' spend so far, summed, in US dollars; the in-flight cells may still add to it (the ledger is truth). What was spent is never refunded: receipts stand."
             backlog_cells_count:
               type: integer
               minimum: 0
@@ -8172,7 +8171,7 @@ components:
             - cancelled_count
             - reverted_cells_count
             - in_flight_cells_count
-            - spent_credits
+            - spent_usd
             - backlog_cells_count
             - auto_run_off_field_sids
         meta:
@@ -8428,7 +8427,7 @@ components:
               type: object
               nullable: true
               additionalProperties: {}
-              description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for, and it goes out by itself once that ends: unsubscribe_link_needs_tracking_domain (the email holds the unsubscribe link and no mailbox it can go from has a verified tracking domain), mailbox_first_sync (the sender's mailbox is still in its first sync), mailbox_sending_paused (sending from that mailbox is paused)."
+              description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for, and it goes out by itself once that ends: unsubscribe_link_needs_tracking_domain (the email holds the unsubscribe link and no mailbox it can go from has a verified tracking domain), mailbox_first_sync (the sender's mailbox is still in its first sync), mailbox_sending_paused (sending from that mailbox is paused), or a fault of the sender profile's LinkedIn browser, which holds every LinkedIn step of that sender profile and spends no attempt: browser_error_investigation (stopped after failing), browser_failing_repeatedly, browser_unreachable (it could not be started), browser_logged_out, browser_account_restricted, infrastructure_unavailable (our servers cannot run it), with error_cause and cause_owner inside held when the fault is named. Such a step needs no retry."
             error_code:
               type: string
               nullable: true
@@ -9132,20 +9131,20 @@ components:
               minLength: 18
               maxLength: 18
               pattern: ^in_cn_
-              description: "crm_list only, required there: the HubSpot, Pipedrive, Salesforce, folk or Close connection (in_cn_) the list is read through. Off, foreign or another CRM is 422 connection_off, connection_not_found or provider."
+              description: "crm_list only, required there: the HubSpot, Pipedrive, Salesforce, folk, Close or Recruit CRM connection (in_cn_) the list is read through. Off, foreign or another CRM is 422 connection_off, connection_not_found or provider."
             list_id:
               type: string
               pattern: ^(?:\d{1,32}|(?:701|00B)[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?|grp_[0-9A-Za-z-]{8,64}|save_[0-9A-Za-z]{8,64})$
-              description: "crm_list only, required there: the list's id, digits, a Salesforce campaign (701...) or list view (00B...) id, a folk group (grp_...) or a Close Smart View (save_...). Find it by name: read_provider_connection_crm_metadata with kind lists and query."
+              description: "crm_list (required): the list's id: digits (HubSpot, Pipedrive, Recruit CRM hotlist), a Salesforce campaign (701...) or list view (00B...), a folk group (grp_...), a Close Smart View (save_...). Find it: read_provider_connection_crm_metadata kind lists."
             list_name:
               type: string
               maxLength: 255
-              description: "crm_list: the list's name as picked, shown on the row; the source is named \"<CRM>: <list_name>\" (HubSpot, Pipedrive, Salesforce, folk, Close) unless name is given."
+              description: "crm_list: the list's name as picked, shown on the row; the source is named \"<CRM>: <list_name>\" (HubSpot, Pipedrive, Salesforce, folk, Close, Recruit CRM) unless name is given."
             linkedin_property:
               type: string
               maxLength: 520
               pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.[^\x00-\x1F\x7F]{1,500})$
-              description: "crm_list: the CRM field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = no link. Salesforce: none = each object's own. folk: refused, it reads a person's links. Close: a contact cf_ id; none = its URLs."
+              description: "crm_list: the CRM field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = no link. Salesforce: none = each object's own. Close: a contact cf_ id; none = its URLs. folk, Recruit CRM: refused."
             properties:
               type: array
               items:
@@ -9323,19 +9322,19 @@ components:
                       description: "sender_search, post_engagement, crm_list: the rerun interval; absent or null = runs once (a crm_list: hourly)."
                     connection_sid:
                       type: string
-                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk or Close connection (in_cn_) the list is read through."
+                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk, Close or Recruit CRM connection (in_cn_) the list is read through."
                     provider:
                       type: string
-                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close)."
+                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close, recruitcrm)."
                     list_id:
                       type: string
-                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View)."
+                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View, a Recruit CRM hotlist)."
                     list_name:
                       type: string
                       description: "crm_list: the list's name when it was picked."
                     linkedin_property:
                       type: string
-                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close."
+                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close, a record's own field on Recruit CRM."
                     last_walk_at:
                       type: string
                       description: "crm_list: ISO 8601 UTC, when the last whole read of the segment ended; absent before the first."
@@ -10991,11 +10990,11 @@ components:
         enabled:
           type: boolean
           description: "daily only: true is the consent, stated with the estimate; the first run follows within the minute. 422 on a manual play."
-        daily_credit_limit:
-          type: integer
+        daily_limit_usd:
+          type: number
           nullable: true
-          minimum: 1
-          description: "find_people only: what one day may spend, in credits of $0.05 (20 to the dollar: 100 is $5). 422 on an add_to_workflow play."
+          minimum: 0.01
+          description: "find_people only: what one day may spend, in US dollars (from 0.01). 422 on an add_to_workflow play."
       required:
         - playtable_sid
     CreatePlayResponse:
@@ -11388,10 +11387,10 @@ components:
               type: string
               nullable: true
               description: "ISO 8601 UTC: when."
-            daily_credit_limit:
-              type: integer
+            daily_limit_usd:
+              type: number
               nullable: true
-              description: "The plays that spend (find_people, and a watching play's reads): what one day may spend, in credits of $0.05 (20 to the dollar: 100 is $5); null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
+              description: "The plays that spend (find_people, and a watching play's reads): what one day may spend, in US dollars; null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
             last_run_at:
               type: string
               nullable: true
@@ -11412,15 +11411,15 @@ components:
                   type: integer
                   minimum: 0
                   description: "Left alone: already queued or searched, in flight, held at the door, past the ceiling or the 500-row cap."
-                credits:
-                  type: integer
+                cost_usd:
+                  type: number
                   minimum: 0
-                  description: "What the run committed, in credits of $0.05 (20 to the dollar): the estimate for the accounts appended ($0.005 each, rounded up to a whole credit); 0 for an add_to_workflow play."
+                  description: "What the run committed, in US dollars: the estimate for the accounts appended ($0.005 each); 0 for an add_to_workflow play."
               required:
                 - matched
                 - acted
                 - skipped
-                - credits
+                - cost_usd
               description: What the last run did; null before the first run.
             next_run_at:
               type: string
@@ -11542,7 +11541,7 @@ components:
             - enabled
             - enabled_by
             - enabled_at
-            - daily_credit_limit
+            - daily_limit_usd
             - last_run_at
             - last_run_counts
             - next_run_at
@@ -12088,12 +12087,11 @@ components:
               nullable: true
               maxLength: 2048
               description: Natural-language source of truth for run_condition - agents edit THIS and regenerate the AST.
-            daily_credit_limit:
-              type: integer
+            daily_limit_usd:
+              type: number
               nullable: true
-              minimum: 0
-              exclusiveMinimum: true
-              description: The most the column spends a UTC day, in credits of $0.05 (100 is $5), int > 0; null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
+              minimum: 0.01
+              description: The most the column spends a UTC day, in US dollars (from 0.01); null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_spend_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
             preset_sid:
               type: string
               nullable: true
@@ -12102,7 +12100,7 @@ components:
             - auto_run
             - run_condition
             - nl_condition
-            - daily_credit_limit
+            - daily_limit_usd
             - preset_sid
           description: Action fields only. Omit for defaults (auto_run:false, everything else null).
         add_to_default_view:
@@ -12624,12 +12622,11 @@ components:
                   nullable: true
                   maxLength: 2048
                   description: Natural-language source of truth for run_condition - agents edit THIS and regenerate the AST.
-                daily_credit_limit:
-                  type: integer
+                daily_limit_usd:
+                  type: number
                   nullable: true
-                  minimum: 0
-                  exclusiveMinimum: true
-                  description: The most the column spends a UTC day, in credits of $0.05 (100 is $5), int > 0; null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
+                  minimum: 0.01
+                  description: The most the column spends a UTC day, in US dollars (from 0.01); null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_spend_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
                 preset_sid:
                   type: string
                   nullable: true
@@ -12638,7 +12635,7 @@ components:
                 - auto_run
                 - run_condition
                 - nl_condition
-                - daily_credit_limit
+                - daily_limit_usd
                 - preset_sid
             backfill:
               type: object
@@ -13136,7 +13133,7 @@ components:
             - export
             - import
             - bulk
-          description: enrich (PAID - estimate first, set max_budget) | export | import | bulk. Branches which fields below are required.
+          description: enrich (PAID - estimate first, set max_budget_usd) | export | import | bulk. Branches which fields below are required.
         field_sids:
           type: array
           items:
@@ -13406,10 +13403,11 @@ components:
               maxItems: 50
               description: "type=bulk, operation cancel_from_workflows (people only): the workflows to take them out of; omitted, every workflow. Each unfinished row exits and its open tasks are cancelled; a send already handed over is not recalled."
           description: 'Type-specific params, snapshotted into params_snapshot: enrich {force_rerun?, cells?}; export {format:"csv"} or {write_tool_sid}; import {data_source_sid}; bulk {operation, …op payload}.'
-        max_budget:
+        max_budget_usd:
           type: number
           nullable: true
-          description: "enrich only: the hard spend cap, in credits of $0.05 (20 to the dollar), estimate_credits' max; the budget guard cancels the run when exhausted (reason=budget_exhausted). Omit/null = uncapped."
+          minimum: 0
+          description: "enrich only: the hard spend cap, in US dollars (0 lets no paid step run), estimate_cost's max_usd; the budget guard cancels the run when exhausted (reason=budget_exhausted). Omit/null = uncapped."
       required:
         - playtable_sid
         - object_type
@@ -13613,14 +13611,14 @@ components:
               type: object
               nullable: true
               additionalProperties: {}
-            max_budget:
+            max_budget_usd:
               type: number
               nullable: true
-              description: "enrich only: the run's spend cap, in credits of $0.05 (20 to the dollar); null = uncapped."
-            estimated_cost:
+              description: "enrich only: the run's spend cap, in US dollars; null = uncapped."
+            estimated_cost_usd:
               type: number
               nullable: true
-              description: "enrich only: the expected cost at create, in credits of $0.05."
+              description: "enrich only: the expected cost at create, in US dollars."
             file_url:
               type: string
               nullable: true
@@ -13683,8 +13681,8 @@ components:
             - field_sids
             - scope
             - params_snapshot
-            - max_budget
-            - estimated_cost
+            - max_budget_usd
+            - estimated_cost_usd
             - file_url
             - created_by
             - created_at
@@ -21542,9 +21540,9 @@ components:
         - item
         - result
         - meta
-    EstimateCreditsRequest:
+    EstimateCostRequest:
       type: object
-      description: Request body of `estimate_credits`.
+      description: Request body of `estimate_cost`.
       properties:
         playtable_sid:
           type: string
@@ -21613,7 +21611,7 @@ components:
                   - unit
                   - semantic_index
                   - play
-                description: "column: a saved column over the rows (field_sid, force_rerun, cells). column_draft: a Use AI draft (field_type, payload, playtable_sid, object_type). unit: a tool call times the rows (tool_sid). semantic_index: field_sid, provider, model. play: play_sid."
+                description: "column: a saved column over the rows (field_sid, force_rerun, cells). column_draft: a Use AI draft (field_type, payload, playtable_sid, object_type). unit: tool_sid or pool_call, times the rows. semantic_index: field_sid, provider, model. play: play_sid."
               field_sid:
                 type: string
                 nullable: true
@@ -21648,6 +21646,19 @@ components:
                 nullable: true
                 maxLength: 255
                 description: "unit: a column catalog read times the rows, priced as read by our accounts (a saved answer or the team's own LinkedIn account costs nothing): get_full_profile ($0.025), get_lite_profile, get_profile_experience, get_profile_education, get_profile_skills, get_person_posts, get_company_lite_profile, get_company_profile ($0.005 each), enrich_location (free); or in:{provider}.{operation} (list_provider_catalog). Unknown: 404 not_found or 422 relation_not_found."
+              pool_call:
+                type: string
+                nullable: true
+                enum:
+                  - search_page
+                  - lookup
+                  - engagement_page
+                  - posts_page
+                  - posts_search_page
+                  - post_read
+                  - target_resolve
+                  - find_people_page
+                description: "unit, in place of tool_sid: one page or read of LinkedIn data on our managed infrastructure times the rows: search_page, engagement_page, posts_search_page ($0.025 each), lookup, posts_page, post_read, target_resolve, find_people_page ($0.005 each)."
               provider:
                 type: string
                 nullable: true
@@ -21672,7 +21683,7 @@ components:
           description: 1..20 actions, each of one kind, priced in the order given and summed.
       required:
         - actions
-    EstimateCreditsResponse:
+    EstimateCostResponse:
       type: object
       properties:
         success:
@@ -21690,20 +21701,15 @@ components:
         result:
           type: object
           properties:
-            min:
+            min_usd:
               type: number
-              description: "In credits of $0.05 (20 to the dollar), the sum over the actions: every row ends on the cheapest step."
-            expected:
+              description: "In US dollars, the sum over the actions: every row ends on the cheapest step."
+            expected_usd:
               type: number
-              description: "In credits of $0.05, the sum over the actions: what the rows are expected to cost."
-            max:
+              description: "In US dollars, the sum over the actions: what the rows are expected to cost."
+            max_usd:
               type: number
-              description: "In credits of $0.05, the sum over the actions: the dearest path; pass it as max_budget to create_playtable_run."
-            currency:
-              type: string
-              enum:
-                - credits
-              description: "The unit of min, expected and max: credits of $0.05, 20 to the dollar. Say the dollars to a person."
+              description: "In US dollars, the sum over the actions: the dearest path; pass it as max_budget_usd to create_playtable_run."
             priced_at:
               type: string
               description: "ISO 8601 UTC: the price snapshot time."
@@ -21752,15 +21758,15 @@ components:
                       - unit
                       - semantic_index
                       - play
-                  min:
+                  min_usd:
                     type: number
-                    description: "In credits of $0.05 (20 to the dollar): every row ends on the cheapest step."
-                  expected:
+                    description: "In US dollars: every row ends on the cheapest step."
+                  expected_usd:
                     type: number
-                    description: "In credits of $0.05: what the rows are expected to cost."
-                  max:
+                    description: "In US dollars: what the rows are expected to cost."
+                  max_usd:
                     type: number
-                    description: "In credits of $0.05: the dearest path with the model's whole output cap; what a run's max_budget is set from."
+                    description: "In US dollars: the dearest path with the model's whole output cap; what a run's max_budget_usd is set from."
                   rows:
                     type: integer
                     minimum: 0
@@ -21769,36 +21775,35 @@ components:
                     type: object
                     nullable: true
                     properties:
-                      min:
+                      min_usd:
                         type: number
-                      expected:
+                      expected_usd:
                         type: number
                         nullable: true
-                      max:
+                      max_usd:
                         type: number
                     required:
-                      - min
-                      - expected
-                      - max
-                    description: "The price of one row where a row has one, in credits of $0.05 (a semantic index: one later value as a range, expected null); null for a play."
+                      - min_usd
+                      - expected_usd
+                      - max_usd
+                    description: "The price of one row where a row has one, in US dollars (a semantic index: one later value as a range, expected_usd null); null for a play."
                   detail:
                     type: object
                     additionalProperties: {}
-                    description: "The engine's own breakdown, every price and credits key in credits of $0.05. column: field_sid, rows_matched, rows_to_run, steps[] {tool_sid, price_min, price_max}. column_draft: provider, model, web_search, rows_sampled, rows_skipped, rows_total, tokens_in {min, avg, max}, tokens_out_expected, price (the model's price_min / price_expected / price_max / price_cap, each with web search or null). unit: tool_sid. semantic_index: field_sid, provider, model, cells_filled, cells_to_embed, cost_per_value_min, cost_per_value_max, sampled. play: play_sid, matched, acted, skipped, credits, ceiling_applies, credits_month, credits_month_parts[]."
+                    description: "The engine's own breakdown, every amount in US dollars. column: field_sid, rows_matched, rows_to_run, steps[] {tool_sid, price_usd_min, price_usd_max}. column_draft: provider, model, web_search, rows_sampled, rows_skipped, rows_total, tokens_in {min, avg, max}, tokens_out_expected, price (the model's price_usd_min / _expected / _max / _cap, and price_usd_with_web_search_* or null). unit: tool_sid or pool_call. semantic_index: field_sid, provider, model, cells_filled, cells_to_embed, cost_usd_per_value_min, cost_usd_per_value_max, sampled. play: play_sid, matched, acted, skipped, cost_usd, ceiling_applies, cost_usd_per_month, cost_usd_per_month_parts[]."
                 required:
                   - type
-                  - min
-                  - expected
-                  - max
+                  - min_usd
+                  - expected_usd
+                  - max_usd
                   - rows
                   - per_row
                   - detail
               description: In the order asked.
           required:
-            - min
-            - expected
-            - max
-            - currency
+            - min_usd
+            - expected_usd
+            - max_usd
             - priced_at
             - basis
             - actions
@@ -22311,7 +22316,7 @@ components:
                     type: string
                 required:
                   - sid
-              description: "Trimmed cell projection (value, status, cost, finished_at - no meta.steps) across ALL member playtables; each row carries its playtable_sid. Order: playtable_sid, then field position. Full trace = playtable-field-values get - see ./playtable_field_values.md."
+              description: "Trimmed cell projection (value, status, cost_usd, finished_at - no meta.steps) across ALL member playtables; each row carries its playtable_sid. Order: playtable_sid, then field position. Full trace = playtable-field-values get - see ./playtable_field_values.md."
             last_activities:
               type: array
               items:
@@ -22563,19 +22568,19 @@ components:
                       description: "sender_search, post_engagement, crm_list: the rerun interval; absent or null = runs once (a crm_list: hourly)."
                     connection_sid:
                       type: string
-                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk or Close connection (in_cn_) the list is read through."
+                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk, Close or Recruit CRM connection (in_cn_) the list is read through."
                     provider:
                       type: string
-                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close)."
+                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close, recruitcrm)."
                     list_id:
                       type: string
-                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View)."
+                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View, a Recruit CRM hotlist)."
                     list_name:
                       type: string
                       description: "crm_list: the list's name when it was picked."
                     linkedin_property:
                       type: string
-                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close."
+                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close, a record's own field on Recruit CRM."
                     last_walk_at:
                       type: string
                       description: "crm_list: ISO 8601 UTC, when the last whole read of the segment ended; absent before the first."
@@ -24658,12 +24663,11 @@ components:
                   nullable: true
                   maxLength: 2048
                   description: Natural-language source of truth for run_condition - agents edit THIS and regenerate the AST.
-                daily_credit_limit:
-                  type: integer
+                daily_limit_usd:
+                  type: number
                   nullable: true
-                  minimum: 0
-                  exclusiveMinimum: true
-                  description: The most the column spends a UTC day, in credits of $0.05 (100 is $5), int > 0; null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
+                  minimum: 0.01
+                  description: The most the column spends a UTC day, in US dollars (from 0.01); null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_spend_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
                 preset_sid:
                   type: string
                   nullable: true
@@ -24672,7 +24676,7 @@ components:
                 - auto_run
                 - run_condition
                 - nl_condition
-                - daily_credit_limit
+                - daily_limit_usd
                 - preset_sid
             backfill:
               type: object
@@ -25038,11 +25042,11 @@ components:
                 - done
                 - error
                 - run_condition_not_met
-              description: "empty | queued | running | done | error | run_condition_not_met. queued with error_msg daily_credit_limit_reached: an auto_run column's cell waiting for the next UTC day, which the auto run takes after 00:00 UTC."
-            cost:
+              description: "empty | queued | running | done | error | run_condition_not_met. queued with error_msg daily_spend_limit_reached: an auto_run column's cell waiting for the next UTC day, which the auto run takes after 00:00 UTC."
+            cost_usd:
               type: number
               nullable: true
-              description: "What the last run of the cell cost, in credits of $0.05 (20 to the dollar): the sum of meta.steps[].cost; the credit ledger is the money truth."
+              description: "What the last run of the cell cost, in US dollars: the sum of meta.steps[].cost_usd; the credit ledger is the money truth."
             provider_sid:
               type: string
               nullable: true
@@ -25068,9 +25072,9 @@ components:
                           - success
                           - failed
                           - skipped
-                      cost:
+                      cost_usd:
                         type: number
-                        description: "What this step cost, in credits of $0.05 (20 to the dollar: 0.5 is $0.025); 0 = free or cached."
+                        description: What this step cost, in US dollars; 0 = free or cached.
                       error:
                         type: string
                         nullable: true
@@ -25087,7 +25091,7 @@ components:
                       - step_index
                       - tool_sid
                       - status
-                      - cost
+                      - cost_usd
                       - error
                       - finished_at
               required:
@@ -25096,7 +25100,7 @@ components:
             error_msg:
               type: string
               nullable: true
-              description: "The last run's error (its last step's, or timeout from the reaper). On a queued cell the reason it waits: daily_credit_limit_reached (the column's day is spent; auto_run continues it after 00:00 UTC). A column without auto_run ends error with the same token."
+              description: "The last run's error (its last step's, or timeout from the reaper). On a queued cell the reason it waits: daily_spend_limit_reached (the column's day is spent; auto_run continues it after 00:00 UTC). A column without auto_run ends error with the same token."
             finished_at:
               type: string
               nullable: true
@@ -25117,7 +25121,7 @@ components:
             - is_overwritten
             - is_not_valid
             - status
-            - cost
+            - cost_usd
             - provider_sid
             - meta
             - error_msg
@@ -26014,14 +26018,14 @@ components:
               type: object
               nullable: true
               additionalProperties: {}
-            max_budget:
+            max_budget_usd:
               type: number
               nullable: true
-              description: "enrich only: the run's spend cap, in credits of $0.05 (20 to the dollar); null = uncapped."
-            estimated_cost:
+              description: "enrich only: the run's spend cap, in US dollars; null = uncapped."
+            estimated_cost_usd:
               type: number
               nullable: true
-              description: "enrich only: the expected cost at create, in credits of $0.05."
+              description: "enrich only: the expected cost at create, in US dollars."
             file_url:
               type: string
               nullable: true
@@ -26084,8 +26088,8 @@ components:
             - field_sids
             - scope
             - params_snapshot
-            - max_budget
-            - estimated_cost
+            - max_budget_usd
+            - estimated_cost_usd
             - file_url
             - created_by
             - created_at
@@ -26121,9 +26125,9 @@ components:
                   type: string
                   nullable: true
                   description: "Why a cancelled run stopped: user, budget_exhausted, allowance_exhausted, subscription_required, data_enrichments_spent (back 00:00 UTC), data_lifetime_enrichments_spent, data_subscription_required, wait_timeout, batch_missing. Null unless cancelled."
-                spent_credits:
+                spent_usd:
                   type: number
-                  description: "What the run spent so far, in credits of $0.05 (20 to the dollar): the sum of its ledger receipts."
+                  description: "What the run spent so far, in US dollars: the sum of its ledger receipts."
               required:
                 - state
                 - total_jobs
@@ -26131,8 +26135,8 @@ components:
                 - processed_jobs
                 - failed_jobs
                 - cancelled_at
-                - spent_credits
-              description: "1:1 derived progress (include[]=progress): state (queued|running|finished|cancelled), job counters from the Laravel batch, spent_credits from the ledger, cancel_reason once cancelled."
+                - spent_usd
+              description: "1:1 derived progress (include[]=progress): state (queued|running|finished|cancelled), job counters from the Laravel batch, spent_usd from the ledger, cancel_reason once cancelled."
         includes:
           type: array
           items:
@@ -35417,19 +35421,19 @@ components:
                       description: "sender_search, post_engagement, crm_list: the rerun interval; absent or null = runs once (a crm_list: hourly)."
                     connection_sid:
                       type: string
-                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk or Close connection (in_cn_) the list is read through."
+                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk, Close or Recruit CRM connection (in_cn_) the list is read through."
                     provider:
                       type: string
-                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close)."
+                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close, recruitcrm)."
                     list_id:
                       type: string
-                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View)."
+                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View, a Recruit CRM hotlist)."
                     list_name:
                       type: string
                       description: "crm_list: the list's name when it was picked."
                     linkedin_property:
                       type: string
-                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close."
+                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close, a record's own field on Recruit CRM."
                     last_walk_at:
                       type: string
                       description: "crm_list: ISO 8601 UTC, when the last whole read of the segment ended; absent before the first."
@@ -36224,10 +36228,10 @@ components:
                     type: integer
                     minimum: 0
                     description: "How many rows of the tab the audience matches now: the number to say when proposing the play."
-                  credits_month:
+                  cost_usd_per_month:
                     type: number
                     nullable: true
-                    description: What the watch costs a month over that audience, in credits of $0.05 (20 to the dollar; the born row's watch when there is one); null when nothing is watched on a cadence. The number to say, in dollars, before the switch.
+                    description: What the watch costs a month over that audience, in US dollars (the born row's watch when there is one); null when nothing is watched on a cadence. The number to say before the switch.
                   play:
                     type: object
                     nullable: true
@@ -36608,10 +36612,10 @@ components:
                         type: string
                         nullable: true
                         description: "ISO 8601 UTC: when."
-                      daily_credit_limit:
-                        type: integer
+                      daily_limit_usd:
+                        type: number
                         nullable: true
-                        description: "The plays that spend (find_people, and a watching play's reads): what one day may spend, in credits of $0.05 (20 to the dollar: 100 is $5); null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
+                        description: "The plays that spend (find_people, and a watching play's reads): what one day may spend, in US dollars; null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
                       last_run_at:
                         type: string
                         nullable: true
@@ -36632,15 +36636,15 @@ components:
                             type: integer
                             minimum: 0
                             description: "Left alone: already queued or searched, in flight, held at the door, past the ceiling or the 500-row cap."
-                          credits:
-                            type: integer
+                          cost_usd:
+                            type: number
                             minimum: 0
-                            description: "What the run committed, in credits of $0.05 (20 to the dollar): the estimate for the accounts appended ($0.005 each, rounded up to a whole credit); 0 for an add_to_workflow play."
+                            description: "What the run committed, in US dollars: the estimate for the accounts appended ($0.005 each); 0 for an add_to_workflow play."
                         required:
                           - matched
                           - acted
                           - skipped
-                          - credits
+                          - cost_usd
                         description: What the last run did; null before the first run.
                       next_run_at:
                         type: string
@@ -36762,7 +36766,7 @@ components:
                       - enabled
                       - enabled_by
                       - enabled_at
-                      - daily_credit_limit
+                      - daily_limit_usd
                       - last_run_at
                       - last_run_counts
                       - next_run_at
@@ -36784,7 +36788,7 @@ components:
                   - watch
                   - mode
                   - count
-                  - credits_month
+                  - cost_usd_per_month
                   - play
               description: "Every entry of the playbook, in the tab's order: Keep data fresh, the moments, Engage with posts, On a website visit, then the accounts from empty to closed, then the people."
           required:
@@ -40518,10 +40522,10 @@ components:
               type: string
               nullable: true
               description: The model that answered (the resolved one when payload.model is auto); null when nothing was called.
-            credits_charged:
+            charged_usd:
               type: number
               minimum: 0
-              description: The platform's own charge for this one row, in credits of $0.05 (20 to the dollar); 0 on a skip or a refusal before the call.
+              description: The platform's own charge for this one row, in US dollars; 0 on a skip or a refusal before the call.
             duration_ms:
               type: integer
               minimum: 0
@@ -40535,7 +40539,7 @@ components:
             - reasoning
             - confidence
             - model
-            - credits_charged
+            - charged_usd
             - duration_ms
         meta:
           type: object
@@ -46077,7 +46081,7 @@ components:
               type: object
               nullable: true
               additionalProperties: {}
-              description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for, and it goes out by itself once that ends: unsubscribe_link_needs_tracking_domain (the email holds the unsubscribe link and no mailbox it can go from has a verified tracking domain), mailbox_first_sync (the sender's mailbox is still in its first sync), mailbox_sending_paused (sending from that mailbox is paused)."
+              description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for, and it goes out by itself once that ends: unsubscribe_link_needs_tracking_domain (the email holds the unsubscribe link and no mailbox it can go from has a verified tracking domain), mailbox_first_sync (the sender's mailbox is still in its first sync), mailbox_sending_paused (sending from that mailbox is paused), or a fault of the sender profile's LinkedIn browser, which holds every LinkedIn step of that sender profile and spends no attempt: browser_error_investigation (stopped after failing), browser_failing_repeatedly, browser_unreachable (it could not be started), browser_logged_out, browser_account_restricted, infrastructure_unavailable (our servers cannot run it), with error_cause and cause_owner inside held when the fault is named. Such a step needs no retry."
             error_code:
               type: string
               nullable: true
@@ -46314,19 +46318,19 @@ components:
                       description: "sender_search, post_engagement, crm_list: the rerun interval; absent or null = runs once (a crm_list: hourly)."
                     connection_sid:
                       type: string
-                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk or Close connection (in_cn_) the list is read through."
+                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk, Close or Recruit CRM connection (in_cn_) the list is read through."
                     provider:
                       type: string
-                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close)."
+                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close, recruitcrm)."
                     list_id:
                       type: string
-                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View)."
+                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View, a Recruit CRM hotlist)."
                     list_name:
                       type: string
                       description: "crm_list: the list's name when it was picked."
                     linkedin_property:
                       type: string
-                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close."
+                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close, a record's own field on Recruit CRM."
                     last_walk_at:
                       type: string
                       description: "crm_list: ISO 8601 UTC, when the last whole read of the segment ended; absent before the first."
@@ -47124,10 +47128,10 @@ components:
               type: string
               nullable: true
               description: "ISO 8601 UTC: when."
-            daily_credit_limit:
-              type: integer
+            daily_limit_usd:
+              type: number
               nullable: true
-              description: "The plays that spend (find_people, and a watching play's reads): what one day may spend, in credits of $0.05 (20 to the dollar: 100 is $5); null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
+              description: "The plays that spend (find_people, and a watching play's reads): what one day may spend, in US dollars; null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
             last_run_at:
               type: string
               nullable: true
@@ -47148,15 +47152,15 @@ components:
                   type: integer
                   minimum: 0
                   description: "Left alone: already queued or searched, in flight, held at the door, past the ceiling or the 500-row cap."
-                credits:
-                  type: integer
+                cost_usd:
+                  type: number
                   minimum: 0
-                  description: "What the run committed, in credits of $0.05 (20 to the dollar): the estimate for the accounts appended ($0.005 each, rounded up to a whole credit); 0 for an add_to_workflow play."
+                  description: "What the run committed, in US dollars: the estimate for the accounts appended ($0.005 each); 0 for an add_to_workflow play."
               required:
                 - matched
                 - acted
                 - skipped
-                - credits
+                - cost_usd
               description: What the last run did; null before the first run.
             next_run_at:
               type: string
@@ -47278,7 +47282,7 @@ components:
             - enabled
             - enabled_by
             - enabled_at
-            - daily_credit_limit
+            - daily_limit_usd
             - last_run_at
             - last_run_counts
             - next_run_at
@@ -47302,15 +47306,15 @@ components:
               type: integer
               minimum: 0
               description: "Left alone: already queued or searched, in flight, held at the door, past the ceiling or the 500-row cap."
-            credits:
-              type: integer
+            cost_usd:
+              type: number
               minimum: 0
-              description: "What the run committed, in credits of $0.05 (20 to the dollar): the estimate for the accounts appended ($0.005 each, rounded up to a whole credit); 0 for an add_to_workflow play."
+              description: "What the run committed, in US dollars: the estimate for the accounts appended ($0.005 each); 0 for an add_to_workflow play."
           required:
             - matched
             - acted
             - skipped
-            - credits
+            - cost_usd
         meta:
           type: object
           properties:
@@ -48103,11 +48107,11 @@ components:
                             type: boolean
                             nullable: true
                             description: true when the answer came from the cache rather than the network.
-                          credits:
+                          cost_usd:
                             type: number
                             nullable: true
                             minimum: 0
-                            description: "What the pull cost, in credits of $0.05 (20 to the dollar: 0.5 is $0.025)."
+                            description: What the pull cost, in US dollars.
                           run_sid:
                             type: string
                             nullable: true
@@ -50748,11 +50752,11 @@ components:
                                 type: boolean
                                 nullable: true
                                 description: true when the answer came from the cache rather than the network.
-                              credits:
+                              cost_usd:
                                 type: number
                                 nullable: true
                                 minimum: 0
-                                description: "What the pull cost, in credits of $0.05 (20 to the dollar: 0.5 is $0.025)."
+                                description: What the pull cost, in US dollars.
                               run_sid:
                                 type: string
                                 nullable: true
@@ -52936,7 +52940,7 @@ components:
                           type: string
                       required:
                         - sid
-                    description: "Trimmed cell projection (value, status, cost, finished_at - no meta.steps) across ALL member playtables; each row carries its playtable_sid. Order: playtable_sid, then field position. Full trace = playtable-field-values get - see ./playtable_field_values.md."
+                    description: "Trimmed cell projection (value, status, cost_usd, finished_at - no meta.steps) across ALL member playtables; each row carries its playtable_sid. Order: playtable_sid, then field position. Full trace = playtable-field-values get - see ./playtable_field_values.md."
                   last_activities:
                     type: array
                     items:
@@ -53346,7 +53350,7 @@ components:
               type: string
               enum:
                 - created_at
-                - cost
+                - cost_usd
               description: The column to order by.
             direction:
               type: string
@@ -53426,11 +53430,11 @@ components:
                     type: string
                     nullable: true
                     description: Serving provider when gtm-api resolved one; display-only - presets hide provider chains.
-                  cost:
+                  cost_usd:
                     type: number
                     minimum: 0
                     exclusiveMinimum: true
-                    description: "What this step charged, in credits of $0.05 (20 to the dollar: 0.5 is $0.025, 0.1 is $0.005), decimal(12,4), > 0 - zero-cost steps never receipt."
+                    description: What this step charged, in US dollars, decimal(18,6), > 0 - zero-cost steps never receipt.
                   idempotency_key:
                     type: string
                     description: Per-step dedup axis (max 128, DB UNIQUE) shared with the gtm-api call and the tool-result callback.
@@ -53494,7 +53498,7 @@ components:
                   - step_index
                   - tool_sid
                   - provider_sid
-                  - cost
+                  - cost_usd
                   - idempotency_key
                   - created_by
                   - created_at
@@ -54354,19 +54358,19 @@ components:
                             description: "sender_search, post_engagement, crm_list: the rerun interval; absent or null = runs once (a crm_list: hourly)."
                           connection_sid:
                             type: string
-                            description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk or Close connection (in_cn_) the list is read through."
+                            description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk, Close or Recruit CRM connection (in_cn_) the list is read through."
                           provider:
                             type: string
-                            description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close)."
+                            description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close, recruitcrm)."
                           list_id:
                             type: string
-                            description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View)."
+                            description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View, a Recruit CRM hotlist)."
                           list_name:
                             type: string
                             description: "crm_list: the list's name when it was picked."
                           linkedin_property:
                             type: string
-                            description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close."
+                            description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close, a record's own field on Recruit CRM."
                           last_walk_at:
                             type: string
                             description: "crm_list: ISO 8601 UTC, when the last whole read of the segment ended; absent before the first."
@@ -57451,10 +57455,10 @@ components:
                     type: string
                     nullable: true
                     description: "ISO 8601 UTC: when."
-                  daily_credit_limit:
-                    type: integer
+                  daily_limit_usd:
+                    type: number
                     nullable: true
-                    description: "The plays that spend (find_people, and a watching play's reads): what one day may spend, in credits of $0.05 (20 to the dollar: 100 is $5); null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
+                    description: "The plays that spend (find_people, and a watching play's reads): what one day may spend, in US dollars; null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
                   last_run_at:
                     type: string
                     nullable: true
@@ -57475,15 +57479,15 @@ components:
                         type: integer
                         minimum: 0
                         description: "Left alone: already queued or searched, in flight, held at the door, past the ceiling or the 500-row cap."
-                      credits:
-                        type: integer
+                      cost_usd:
+                        type: number
                         minimum: 0
-                        description: "What the run committed, in credits of $0.05 (20 to the dollar): the estimate for the accounts appended ($0.005 each, rounded up to a whole credit); 0 for an add_to_workflow play."
+                        description: "What the run committed, in US dollars: the estimate for the accounts appended ($0.005 each); 0 for an add_to_workflow play."
                     required:
                       - matched
                       - acted
                       - skipped
-                      - credits
+                      - cost_usd
                     description: What the last run did; null before the first run.
                   next_run_at:
                     type: string
@@ -57605,7 +57609,7 @@ components:
                   - enabled
                   - enabled_by
                   - enabled_at
-                  - daily_credit_limit
+                  - daily_limit_usd
                   - last_run_at
                   - last_run_counts
                   - next_run_at
@@ -57851,7 +57855,7 @@ components:
                       - error
                       - run_condition_not_met
               additionalProperties: false
-              description: "Error/progress drill-down; failed cells = in:[\"error\",\"run_condition_not_met\"]. queued with error_msg daily_credit_limit_reached: an auto_run column's cell waiting for its next UTC day."
+              description: "Error/progress drill-down; failed cells = in:[\"error\",\"run_condition_not_met\"]. queued with error_msg daily_spend_limit_reached: an auto_run column's cell waiting for its next UTC day."
             is_value_from_formula:
               type: object
               properties:
@@ -57980,11 +57984,11 @@ components:
                       - done
                       - error
                       - run_condition_not_met
-                    description: "empty | queued | running | done | error | run_condition_not_met. queued with error_msg daily_credit_limit_reached: an auto_run column's cell waiting for the next UTC day, which the auto run takes after 00:00 UTC."
-                  cost:
+                    description: "empty | queued | running | done | error | run_condition_not_met. queued with error_msg daily_spend_limit_reached: an auto_run column's cell waiting for the next UTC day, which the auto run takes after 00:00 UTC."
+                  cost_usd:
                     type: number
                     nullable: true
-                    description: "What the last run of the cell cost, in credits of $0.05 (20 to the dollar): the sum of meta.steps[].cost; the credit ledger is the money truth."
+                    description: "What the last run of the cell cost, in US dollars: the sum of meta.steps[].cost_usd; the credit ledger is the money truth."
                   provider_sid:
                     type: string
                     nullable: true
@@ -58010,9 +58014,9 @@ components:
                                 - success
                                 - failed
                                 - skipped
-                            cost:
+                            cost_usd:
                               type: number
-                              description: "What this step cost, in credits of $0.05 (20 to the dollar: 0.5 is $0.025); 0 = free or cached."
+                              description: What this step cost, in US dollars; 0 = free or cached.
                             error:
                               type: string
                               nullable: true
@@ -58029,7 +58033,7 @@ components:
                             - step_index
                             - tool_sid
                             - status
-                            - cost
+                            - cost_usd
                             - error
                             - finished_at
                     required:
@@ -58038,7 +58042,7 @@ components:
                   error_msg:
                     type: string
                     nullable: true
-                    description: "The last run's error (its last step's, or timeout from the reaper). On a queued cell the reason it waits: daily_credit_limit_reached (the column's day is spent; auto_run continues it after 00:00 UTC). A column without auto_run ends error with the same token."
+                    description: "The last run's error (its last step's, or timeout from the reaper). On a queued cell the reason it waits: daily_spend_limit_reached (the column's day is spent; auto_run continues it after 00:00 UTC). A column without auto_run ends error with the same token."
                   finished_at:
                     type: string
                     nullable: true
@@ -58059,7 +58063,7 @@ components:
                   - is_overwritten
                   - is_not_valid
                   - status
-                  - cost
+                  - cost_usd
                   - provider_sid
                   - meta
                   - error_msg
@@ -58953,12 +58957,11 @@ components:
                         nullable: true
                         maxLength: 2048
                         description: Natural-language source of truth for run_condition - agents edit THIS and regenerate the AST.
-                      daily_credit_limit:
-                        type: integer
+                      daily_limit_usd:
+                        type: number
                         nullable: true
-                        minimum: 0
-                        exclusiveMinimum: true
-                        description: The most the column spends a UTC day, in credits of $0.05 (100 is $5), int > 0; null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
+                        minimum: 0.01
+                        description: The most the column spends a UTC day, in US dollars (from 0.01); null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_spend_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
                       preset_sid:
                         type: string
                         nullable: true
@@ -58967,7 +58970,7 @@ components:
                       - auto_run
                       - run_condition
                       - nl_condition
-                      - daily_credit_limit
+                      - daily_limit_usd
                       - preset_sid
                   backfill:
                     type: object
@@ -59687,14 +59690,14 @@ components:
                     type: object
                     nullable: true
                     additionalProperties: {}
-                  max_budget:
+                  max_budget_usd:
                     type: number
                     nullable: true
-                    description: "enrich only: the run's spend cap, in credits of $0.05 (20 to the dollar); null = uncapped."
-                  estimated_cost:
+                    description: "enrich only: the run's spend cap, in US dollars; null = uncapped."
+                  estimated_cost_usd:
                     type: number
                     nullable: true
-                    description: "enrich only: the expected cost at create, in credits of $0.05."
+                    description: "enrich only: the expected cost at create, in US dollars."
                   file_url:
                     type: string
                     nullable: true
@@ -59757,8 +59760,8 @@ components:
                   - field_sids
                   - scope
                   - params_snapshot
-                  - max_budget
-                  - estimated_cost
+                  - max_budget_usd
+                  - estimated_cost_usd
                   - file_url
                   - created_by
                   - created_at
@@ -59794,9 +59797,9 @@ components:
                         type: string
                         nullable: true
                         description: "Why a cancelled run stopped: user, budget_exhausted, allowance_exhausted, subscription_required, data_enrichments_spent (back 00:00 UTC), data_lifetime_enrichments_spent, data_subscription_required, wait_timeout, batch_missing. Null unless cancelled."
-                      spent_credits:
+                      spent_usd:
                         type: number
-                        description: "What the run spent so far, in credits of $0.05 (20 to the dollar): the sum of its ledger receipts."
+                        description: "What the run spent so far, in US dollars: the sum of its ledger receipts."
                     required:
                       - state
                       - total_jobs
@@ -59804,8 +59807,8 @@ components:
                       - processed_jobs
                       - failed_jobs
                       - cancelled_at
-                      - spent_credits
-                    description: "1:1 derived progress (include[]=progress): state (queued|running|finished|cancelled), job counters from the Laravel batch, spent_credits from the ledger, cancel_reason once cancelled."
+                      - spent_usd
+                    description: "1:1 derived progress (include[]=progress): state (queued|running|finished|cancelled), job counters from the Laravel batch, spent_usd from the ledger, cancel_reason once cancelled."
             required:
               - item
               - included
@@ -64057,7 +64060,7 @@ components:
                     type: object
                     nullable: true
                     additionalProperties: {}
-                    description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for, and it goes out by itself once that ends: unsubscribe_link_needs_tracking_domain (the email holds the unsubscribe link and no mailbox it can go from has a verified tracking domain), mailbox_first_sync (the sender's mailbox is still in its first sync), mailbox_sending_paused (sending from that mailbox is paused)."
+                    description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for, and it goes out by itself once that ends: unsubscribe_link_needs_tracking_domain (the email holds the unsubscribe link and no mailbox it can go from has a verified tracking domain), mailbox_first_sync (the sender's mailbox is still in its first sync), mailbox_sending_paused (sending from that mailbox is paused), or a fault of the sender profile's LinkedIn browser, which holds every LinkedIn step of that sender profile and spends no attempt: browser_error_investigation (stopped after failing), browser_failing_repeatedly, browser_unreachable (it could not be started), browser_logged_out, browser_account_restricted, infrastructure_unavailable (our servers cannot run it), with error_cause and cause_owner inside held when the fault is named. Such a step needs no retry."
                   error_code:
                     type: string
                     nullable: true
@@ -72996,19 +72999,19 @@ components:
                       description: "sender_search, post_engagement, crm_list: the rerun interval; absent or null = runs once (a crm_list: hourly)."
                     connection_sid:
                       type: string
-                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk or Close connection (in_cn_) the list is read through."
+                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk, Close or Recruit CRM connection (in_cn_) the list is read through."
                     provider:
                       type: string
-                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close)."
+                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close, recruitcrm)."
                     list_id:
                       type: string
-                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View)."
+                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View, a Recruit CRM hotlist)."
                     list_name:
                       type: string
                       description: "crm_list: the list's name when it was picked."
                     linkedin_property:
                       type: string
-                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close."
+                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close, a record's own field on Recruit CRM."
                     last_walk_at:
                       type: string
                       description: "crm_list: ISO 8601 UTC, when the last whole read of the segment ended; absent before the first."
@@ -75452,19 +75455,19 @@ components:
                       description: "sender_search, post_engagement, crm_list: the rerun interval; absent or null = runs once (a crm_list: hourly)."
                     connection_sid:
                       type: string
-                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk or Close connection (in_cn_) the list is read through."
+                      description: "crm_list: the HubSpot, Pipedrive, Salesforce, folk, Close or Recruit CRM connection (in_cn_) the list is read through."
                     provider:
                       type: string
-                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close)."
+                      description: "crm_list: the CRM of that connection (hubspot, pipedrive, salesforce, folk, close, recruitcrm)."
                     list_id:
                       type: string
-                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View)."
+                      description: "crm_list: the list's id in the CRM (a segment, a saved filter, a Salesforce campaign or list view, a folk group, a Close Smart View, a Recruit CRM hotlist)."
                     list_name:
                       type: string
                       description: "crm_list: the list's name when it was picked."
                     linkedin_property:
                       type: string
-                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close."
+                      description: "crm_list: the field read for the LinkedIn link; absent = HubSpot's own hs_linkedin_url, no link on Pipedrive, each object's own LinkedIn field on Salesforce, a person's links on folk, a contact's URLs on Close, a record's own field on Recruit CRM."
                     last_walk_at:
                       type: string
                       description: "crm_list: ISO 8601 UTC, when the last whole read of the segment ended; absent before the first."
@@ -76959,11 +76962,11 @@ components:
         enabled:
           type: boolean
           description: "The switch: true records the consent (enabled_by, enabled_at) and makes the play due now; false stops the next run, nothing in flight is cancelled."
-        daily_credit_limit:
-          type: integer
+        daily_limit_usd:
+          type: number
           nullable: true
-          minimum: 1
-          description: "find_people only: what one day may spend, in credits of $0.05 (20 to the dollar: 100 is $5); null = no ceiling. 422 on an add_to_workflow play."
+          minimum: 0.01
+          description: "find_people only: what one day may spend, in US dollars (from 0.01); null = no ceiling. 422 on an add_to_workflow play."
     UpdatePlayResponse:
       type: object
       properties:
@@ -77354,10 +77357,10 @@ components:
               type: string
               nullable: true
               description: "ISO 8601 UTC: when."
-            daily_credit_limit:
-              type: integer
+            daily_limit_usd:
+              type: number
               nullable: true
-              description: "The plays that spend (find_people, and a watching play's reads): what one day may spend, in credits of $0.05 (20 to the dollar: 100 is $5); null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
+              description: "The plays that spend (find_people, and a watching play's reads): what one day may spend, in US dollars; null = no ceiling (the queue's room and the 500-row cap still bound a run). 422 on add_to_workflow."
             last_run_at:
               type: string
               nullable: true
@@ -77378,15 +77381,15 @@ components:
                   type: integer
                   minimum: 0
                   description: "Left alone: already queued or searched, in flight, held at the door, past the ceiling or the 500-row cap."
-                credits:
-                  type: integer
+                cost_usd:
+                  type: number
                   minimum: 0
-                  description: "What the run committed, in credits of $0.05 (20 to the dollar): the estimate for the accounts appended ($0.005 each, rounded up to a whole credit); 0 for an add_to_workflow play."
+                  description: "What the run committed, in US dollars: the estimate for the accounts appended ($0.005 each); 0 for an add_to_workflow play."
               required:
                 - matched
                 - acted
                 - skipped
-                - credits
+                - cost_usd
               description: What the last run did; null before the first run.
             next_run_at:
               type: string
@@ -77508,7 +77511,7 @@ components:
             - enabled
             - enabled_by
             - enabled_at
-            - daily_credit_limit
+            - daily_limit_usd
             - last_run_at
             - last_run_counts
             - next_run_at
@@ -78025,12 +78028,11 @@ components:
               nullable: true
               maxLength: 2048
               description: Natural-language source of truth for run_condition - agents edit THIS and regenerate the AST.
-            daily_credit_limit:
-              type: integer
+            daily_limit_usd:
+              type: number
               nullable: true
-              minimum: 0
-              exclusiveMinimum: true
-              description: The most the column spends a UTC day, in credits of $0.05 (100 is $5), int > 0; null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
+              minimum: 0.01
+              description: The most the column spends a UTC day, in US dollars (from 0.01); null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_spend_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
             preset_sid:
               type: string
               nullable: true
@@ -78039,9 +78041,9 @@ components:
             - auto_run
             - run_condition
             - nl_condition
-            - daily_credit_limit
+            - daily_limit_usd
             - preset_sid
-          description: "Full replacement; action fields only (non-default on scalar/widget → 422). Read it and send it whole: auto_run back on after a Stop keeps the run_condition and daily_credit_limit only when they are sent too."
+          description: "Full replacement; action fields only (non-default on scalar/widget → 422). Read it and send it whole: auto_run back on after a Stop keeps the run_condition and daily_limit_usd only when they are sent too."
     UpdatePlaytableFieldResponse:
       type: object
       properties:
@@ -78553,12 +78555,11 @@ components:
                   nullable: true
                   maxLength: 2048
                   description: Natural-language source of truth for run_condition - agents edit THIS and regenerate the AST.
-                daily_credit_limit:
-                  type: integer
+                daily_limit_usd:
+                  type: number
                   nullable: true
-                  minimum: 0
-                  exclusiveMinimum: true
-                  description: The most the column spends a UTC day, in credits of $0.05 (100 is $5), int > 0; null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_credit_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
+                  minimum: 0.01
+                  description: The most the column spends a UTC day, in US dollars (from 0.01); null = no cap. On auto_run a cell that meets it waits queued (error_msg daily_spend_limit_reached) and the auto run takes it after 00:00 UTC; else it ends error.
                 preset_sid:
                   type: string
                   nullable: true
@@ -78567,7 +78568,7 @@ components:
                 - auto_run
                 - run_condition
                 - nl_condition
-                - daily_credit_limit
+                - daily_limit_usd
                 - preset_sid
             backfill:
               type: object
@@ -83265,7 +83266,7 @@ components:
               type: object
               nullable: true
               additionalProperties: {}
-              description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for, and it goes out by itself once that ends: unsubscribe_link_needs_tracking_domain (the email holds the unsubscribe link and no mailbox it can go from has a verified tracking domain), mailbox_first_sync (the sender's mailbox is still in its first sync), mailbox_sending_paused (sending from that mailbox is paused)."
+              description: "Terminal outcome payload, keys per type (message_sid, branch_id, next_step_id, output, note, …). A failure on the sender profile's browser adds error_cause (proxy_failed, linkedin_session, …) and cause_owner (client: the team fixes it; support: we do). On a scheduled task, held {reason, since} names what it waits for, and it goes out by itself once that ends: unsubscribe_link_needs_tracking_domain (the email holds the unsubscribe link and no mailbox it can go from has a verified tracking domain), mailbox_first_sync (the sender's mailbox is still in its first sync), mailbox_sending_paused (sending from that mailbox is paused), or a fault of the sender profile's LinkedIn browser, which holds every LinkedIn step of that sender profile and spends no attempt: browser_error_investigation (stopped after failing), browser_failing_repeatedly, browser_unreachable (it could not be started), browser_logged_out, browser_account_restricted, infrastructure_unavailable (our servers cannot run it), with error_cause and cause_owner inside held when the fault is named. Such a step needs no retry."
             error_code:
               type: string
               nullable: true
@@ -85957,11 +85958,11 @@ components:
                 - done
                 - error
                 - run_condition_not_met
-              description: "empty | queued | running | done | error | run_condition_not_met. queued with error_msg daily_credit_limit_reached: an auto_run column's cell waiting for the next UTC day, which the auto run takes after 00:00 UTC."
-            cost:
+              description: "empty | queued | running | done | error | run_condition_not_met. queued with error_msg daily_spend_limit_reached: an auto_run column's cell waiting for the next UTC day, which the auto run takes after 00:00 UTC."
+            cost_usd:
               type: number
               nullable: true
-              description: "What the last run of the cell cost, in credits of $0.05 (20 to the dollar): the sum of meta.steps[].cost; the credit ledger is the money truth."
+              description: "What the last run of the cell cost, in US dollars: the sum of meta.steps[].cost_usd; the credit ledger is the money truth."
             provider_sid:
               type: string
               nullable: true
@@ -85987,9 +85988,9 @@ components:
                           - success
                           - failed
                           - skipped
-                      cost:
+                      cost_usd:
                         type: number
-                        description: "What this step cost, in credits of $0.05 (20 to the dollar: 0.5 is $0.025); 0 = free or cached."
+                        description: What this step cost, in US dollars; 0 = free or cached.
                       error:
                         type: string
                         nullable: true
@@ -86006,7 +86007,7 @@ components:
                       - step_index
                       - tool_sid
                       - status
-                      - cost
+                      - cost_usd
                       - error
                       - finished_at
               required:
@@ -86015,7 +86016,7 @@ components:
             error_msg:
               type: string
               nullable: true
-              description: "The last run's error (its last step's, or timeout from the reaper). On a queued cell the reason it waits: daily_credit_limit_reached (the column's day is spent; auto_run continues it after 00:00 UTC). A column without auto_run ends error with the same token."
+              description: "The last run's error (its last step's, or timeout from the reaper). On a queued cell the reason it waits: daily_spend_limit_reached (the column's day is spent; auto_run continues it after 00:00 UTC). A column without auto_run ends error with the same token."
             finished_at:
               type: string
               nullable: true
@@ -86036,7 +86037,7 @@ components:
             - is_overwritten
             - is_not_valid
             - status
-            - cost
+            - cost_usd
             - provider_sid
             - meta
             - error_msg

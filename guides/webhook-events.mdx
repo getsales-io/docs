@@ -30,7 +30,7 @@ A field is on every delivery of its event unless its type says optional, and a f
 | `data-sources.paused` | A data source paused (by a member, a deleted table or an exhausted allowance). | `sid`, `team_sid`, `status_reason`, `updated_at` |
 | `data-sources.deleted` | A data source was deleted. | `sid`, `team_sid`, `deleted_at`, `deleted_by`, `discarded_pending_count` |
 | `playtable-runs.finished` | A table run (enrichment, export, import, bulk change) finished. | `sid`, `team_sid`, `playtable_sid`, `type`, `file_url`, `finished_at`, `total_jobs`, `failed_jobs` |
-| `playtable-runs.cancelled` | A table run was cancelled. | `sid`, `team_sid`, `playtable_sid`, `type`, `finished_at`, `reason`, `spent_credits` |
+| `playtable-runs.cancelled` | A table run was cancelled. | `sid`, `team_sid`, `playtable_sid`, `type`, `finished_at`, `reason`, `spent_usd` |
 | `workflows.published` | A workflow version was published. | `sid`, `team_sid`, `published_version_sid`, `version`, `previous_version_sid`, `steps_count` |
 | `workflow-records.entered` | A person entered a workflow. | `event`, `sid`, `team_sid`, `workflow_sid`, `people_sid`, `workflow_version_sid`, `entered_via_source_sid`, `sender_profile_sid`, `created_by`, `created_at`, `trace_id` |
 | `workflow-records.completed` | A person finished a workflow. | `event`, `sid`, `team_sid`, `workflow_sid`, `people_sid`, `status`, `finished_at`, `trace_id` |
@@ -149,7 +149,7 @@ A table run was cancelled.
 | `type` | string | The kind of run. One of `enrich`, `export`, `import`, `bulk`. |
 | `finished_at` | string | When it stopped: ISO 8601 in UTC to the second, e.g. 2026-11-03T10:15:30+00:00. |
 | `reason` | string | Why: user, budget_exhausted, allowance_exhausted, wait_timeout or batch_missing. |
-| `spent_credits` | number | What the run had spent before it stopped, in credits of $0.05 (20 to the dollar). |
+| `spent_usd` | number | What the run had spent before it stopped, in US dollars. |
 
 ## workflows
 

@@ -289,7 +289,7 @@ paths:
       operationId: get_provider_calls_metrics
       summary: Provider calls metrics
       description: |-
-        Period-bound spend, latency and reliability over the calls: credits_charged_sum (the AI and enrichment spend, credits of $0.05), total_tokens_sum, avg_duration_ms, error_rate and cache_hit_rate. period {from, to} is required and capped at 90 days; filter is the search filter; group_by splits by operation, provider, model (the LLM spend axis), status, error_code, source_service, cache_hit or created_date (spend by day). Run budgets and receipts are playtables' credit ledger, not this meter.
+        Period-bound spend, latency and reliability over the calls: charged_usd_sum (the AI and enrichment spend, US dollars), total_tokens_sum, avg_duration_ms, error_rate and cache_hit_rate. period {from, to} is required and capped at 90 days; filter is the search filter; group_by splits by operation, provider, model (the LLM spend axis), status, error_code, source_service, cache_hit or created_date (spend by day). Run budgets and receipts are playtables' credit ledger, not this meter.
 
         Contract:
         - REST only: no MCP tool serves this route (registry package `mcp.integrations/provider_calls`, surface api).
@@ -433,7 +433,7 @@ paths:
       operationId: list_provider_catalog
       summary: List provider catalog
       description: |-
-        The priced operation registry: every (operation, provider, model) the platform can run, with its name, whether a platform key makes it callable now, its pricing unit and the price triple (min, expected, max) in credits of $0.05 (say dollars), whether it is cached, and the web search prices of a model that can search. What a run estimate multiplies (price_expected times the rows) and the pickers render. Team-independent: the platform's keys, each call at the vendor's own price.
+        The priced operation registry: every (operation, provider, model) the platform can run, with its name, whether a platform key makes it callable now, its pricing unit and the price triple (price_usd_min, _expected, _max) in US dollars, whether it is cached, and the web search prices of a model that can search. What a run estimate multiplies (price_usd_expected times the rows) and the pickers render. Team-independent: the platform's keys, each call at the vendor's own price.
 
         Contract:
         - MCP tool `list_provider_catalog`, registry package `mcp.integrations/provider_calls`, mount `workspace.integrations`.
@@ -469,7 +469,7 @@ paths:
       operationId: create_provider_connection
       summary: Create provider connection
       description: |-
-        Store a team credential. provider custom: the team's OWN API, name, auth_type (api_key or bearer inject Authorization Bearer; basic; header; query) and the write-only auth payload, never echoed; unverified at create (test_provider_connection probes it). provider attio or folk, a CRM connected by a pasted key: auth is {key}, auth_type bearer (the default), and the key is identified LIVE before anything is written (Attio GET /v2/self; folk GET /v1/users/me). A dead or inactive key is 422 api_key_rejected on auth.key; an Attio key without a CORE scope (record_permission:read-write, object_configuration:read) is 422 api_key_scopes_missing, the names in the message; the CRM unreachable is 409 attio_connect_unconfirmed or folk_connect_unconfirmed, nothing written. The account lands as external_account_id, so a key of an account already held ROTATES that row: already_exists true, result.reconnected true, same sid, counter cleared, a failed row revived. name defaults to the account (Attio {workspace}, folk {member email}); result carries account_name and missing_scopes (Attio's OPTIONAL list and note scopes: a warning, never a refusal). Refused: a vendor (422 provider_not_connectable: the platform holds those keys) and an OAuth grant, a CRM's or a Slack workspace's (422 auth_type_invalid_for_provider: start_provider_connection_oauth). 409 on a duplicate name.
+        Store a team credential. provider custom: the team's OWN API, name, auth_type (api_key or bearer inject Authorization Bearer; basic; header; query) and the write-only auth payload, never echoed; unverified at create (test_provider_connection probes it). provider attio, folk or recruitcrm, a CRM connected by a pasted key: auth is {key}, auth_type bearer (the default), and the key is identified LIVE before anything is written (Attio GET /v2/self; folk GET /v1/users/me; Recruit CRM GET /v1/users). A dead or inactive key is 422 api_key_rejected on auth.key; an Attio key without a CORE scope (record_permission:read-write, object_configuration:read) is 422 api_key_scopes_missing, the names in the message; the CRM unreachable is 409 {provider}_connect_unconfirmed, nothing written. The account lands as external_account_id, so a key of an account already held ROTATES that row: already_exists true, result.reconnected true, same sid, counter cleared, a failed row revived. name defaults to the account (Attio {workspace}, folk {member email}, Recruit CRM {owner email}); result carries account_name and missing_scopes (Attio's OPTIONAL list and note scopes: a warning, never a refusal). Refused: a vendor (422 provider_not_connectable: the platform holds those keys) and an OAuth grant, a CRM's or a Slack workspace's (422 auth_type_invalid_for_provider: start_provider_connection_oauth). 409 on a duplicate name.
 
         Contract:
         - MCP tool `create_provider_connection`, registry package `mcp.integrations/provider_connections`, mount `workspace.integrations`.
@@ -595,7 +595,7 @@ paths:
       operationId: update_provider_connection
       summary: Update provider connection
       description: |-
-        Rename, pause or resume (status on | off), set the CRM sync settings, or rotate the secret: auth_type and auth together replace it in place, same sid, and the failure counter resets. Not rotatable here: an OAuth grant (422 oauth_grant_not_client_rotatable: reconnect through the OAuth pair) and an attio or folk key (422 {provider}_key_rotates_via_connect: re-paste it through create_provider_connection). provider is immutable; at least one field, else 422 nothing_to_update.
+        Rename, pause or resume (status on | off), set the CRM sync settings, or rotate the secret: auth_type and auth together replace it in place, same sid, and the failure counter resets. Not rotatable here: an OAuth grant (422 oauth_grant_not_client_rotatable: reconnect through the OAuth pair) and an attio, folk or recruitcrm key (422 {provider}_key_rotates_via_connect: re-paste it through create_provider_connection). provider is immutable; at least one field, else 422 nothing_to_update.
 
         Contract:
         - MCP tool `update_provider_connection`, registry package `mcp.integrations/provider_connections`, mount `workspace.integrations`.
@@ -694,7 +694,7 @@ paths:
       operationId: read_provider_connection_crm_metadata
       summary: Read CRM fields, pipelines or lists
       description: |-
-        The live CRM structure behind a Send to CRM column or crm_list source: kind fields (a person's or company's writable fields with options; folk per group), pipelines (gohighlevel), lists (attio lists, folk groups, HubSpot segments, Pipedrive filters, Salesforce campaigns and views, Close Smart Views), owners (reserved). Unbilled, unlogged, no health write. 422 metadata_kind_not_supported (a kind the CRM lacks), connection_disabled (off or failed); a refusal: ok false, error_code, error_message.
+        The live CRM structure behind a Send to CRM column or crm_list source: kind fields (a person's or company's writable fields with options; folk per group, Recruit CRM per record kind), pipelines (gohighlevel), lists (attio lists, folk groups, HubSpot segments, Pipedrive filters, Salesforce campaigns and views, Close Smart Views, Recruit CRM hotlists), owners (reserved). Unbilled, unlogged. 422 metadata_kind_not_supported, connection_disabled; a refusal: ok false, error_code, error_message.
 
         Contract:
         - MCP tool `read_provider_connection_crm_metadata`, registry package `mcp.integrations/provider_connections`, mount `workspace.integrations`.
@@ -747,7 +747,7 @@ paths:
       operationId: test_provider_connection
       summary: Test provider connection
       description: |-
-        One unbilled check of the stored secret, no row written, no status change. An OAuth grant: the refresh token introspected (green = alive), a slack grant's bot token by auth.test, a close grant's rotating token renewed, then GET /api/v1/me/; attio: GET /v2/self; folk: GET /v1/users/me; custom: a shape check only (the real probe is test_custom_tool). result: ok, http_code, error_kind (none, auth, network, timeout, provider), duration_ms. Reviving a failed row is update_provider_connection.
+        One unbilled check of the stored secret, no row written, no status change. An OAuth grant: the refresh token introspected (green = alive), slack's bot token by auth.test, close's rotating token renewed, GET /api/v1/me/; attio: GET /v2/self; folk: GET /v1/users/me; recruitcrm: GET /v1/users; custom: a shape check only (the real probe is test_custom_tool). result: ok, http_code, error_kind (none, auth, network, timeout, provider), duration_ms. Reviving a failed row is update_provider_connection.
 
         Contract:
         - MCP tool `test_provider_connection`, registry package `mcp.integrations/provider_connections`, mount `workspace.integrations`.
@@ -2218,7 +2218,7 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: Display name, 1..255 chars, unique within the team. Required for custom; attio and folk default to the account (Attio {workspace name}, folk {member email}), unique-ified.
+          description: Display name, 1..255 chars, unique within the team. Required for custom; attio, folk and recruitcrm default to the account (Attio {workspace name}, folk {member email}, Recruit CRM {owner email}), unique-ified.
         provider:
           type: string
           enum:
@@ -2229,9 +2229,10 @@ components:
             - gohighlevel
             - hubspot
             - pipedrive
+            - recruitcrm
             - salesforce
             - slack
-          description: "custom (the team's own API), attio or folk (a pasted CRM key, identified live). An OAuth grant (a CRM, slack) is refused here: start_provider_connection_oauth."
+          description: "custom (the team's own API), attio, folk or recruitcrm (a pasted CRM key, identified live). An OAuth grant (a CRM, slack) is refused here: start_provider_connection_oauth."
         auth_type:
           type: string
           enum:
@@ -2240,7 +2241,7 @@ components:
             - basic
             - header
             - query
-          description: Default api_key; attio and folk take bearer only, their default.
+          description: Default api_key; attio, folk and recruitcrm take bearer only, their default.
         auth:
           type: object
           additionalProperties:
@@ -2301,9 +2302,10 @@ components:
                 - attio
                 - folk
                 - close
+                - recruitcrm
                 - slack
                 - serper
-              description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce, close; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key); immutable."
+              description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce, close; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key; recruitcrm: the account's API token); immutable."
             auth_type:
               type: string
               enum:
@@ -2317,7 +2319,7 @@ components:
             external_account_id:
               type: string
               nullable: true
-              description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Close organization, Attio or Slack workspace, or the folk member the key acts as): the reconnect key; null on custom key auth."
+              description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Close organization, Attio or Slack workspace, the folk member the key acts as, the Recruit CRM account by its owner's user id): the reconnect key; null on custom key auth."
             status:
               type: string
               enum:
@@ -2358,7 +2360,7 @@ components:
                       type: string
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk select as customFieldValues.{group id}.{field name}, Close: status or a choices cf_ id."
+                      description: "The field the sync moves, as its CRM spells it: HubSpot property, Pipedrive key, Salesforce picklist (Outreach_Status__c), folk customFieldValues.{group}.{field}, Close status or a choices cf_ id, Recruit CRM contact_stage or a {kind}_cf_{id} dropdown."
                     ladder:
                       type: array
                       items:
@@ -2367,7 +2369,7 @@ components:
                         maxLength: 255
                       minItems: 1
                       maxItems: 30
-                      description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
+                      description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids; Recruit CRM's contact_stage: its stage ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
                     map:
                       type: object
                       properties:
@@ -2419,7 +2421,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                          description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -2441,7 +2443,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                          description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -2463,7 +2465,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                          description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -2485,7 +2487,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                          description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -2502,7 +2504,7 @@ components:
                       nullable: true
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. folk: refused, it reads a person's links. Close: a contact cf_ id; none = its URLs."
+                      description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. Close: a contact cf_ id; none = its URLs. folk, Recruit CRM: refused."
                   additionalProperties: false
                   description: How a contact is found by its LinkedIn profile.
                 classification:
@@ -2513,7 +2515,7 @@ components:
                       type: string
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status).
+                      description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status; on Recruit CRM a dropdown {candidate|contact}_cf_{id}, never contact_stage).
                     map:
                       type: object
                       additionalProperties:
@@ -2699,23 +2701,23 @@ components:
             external_account_id:
               type: string
               nullable: true
-              description: "The account the key belongs to: the Attio workspace UUID, the folk member id (usr_...) the key acts as."
+              description: "The account the key belongs to: the Attio workspace UUID, the folk member id (usr_...) the key acts as, the Recruit CRM account (its owner's user id)."
             account_name:
               type: string
               nullable: true
-              description: The account as a person reads it (the Attio workspace name, the folk member's email); also the default connection name.
+              description: The account as a person reads it (the Attio workspace name, the folk member's email, the Recruit CRM owner's email); also the default connection name.
             missing_scopes:
               type: array
               items:
                 type: string
-              description: "Attio: the OPTIONAL scopes the key lacks (list_entry:read-write, list_configuration:read, note:read-write), a warning for the list and note operations, never a refusal. folk: always empty."
+              description: "Attio: the OPTIONAL scopes the key lacks (list_entry:read-write, list_configuration:read, note:read-write), a warning for the list and note operations, never a refusal. folk, Recruit CRM: always empty."
           required:
             - created
             - reconnected
             - external_account_id
             - account_name
             - missing_scopes
-          description: "Only with provider attio or folk: what the live identify found. Absent on custom."
+          description: "Only with provider attio, folk or recruitcrm: what the live identify found. Absent on custom."
       required:
         - success
         - operation
@@ -3635,6 +3637,7 @@ components:
                 - attio
                 - folk
                 - close
+                - recruitcrm
                 - slack
                 - serper
               description: The adapter that ran it.
@@ -3715,11 +3718,9 @@ components:
             cache_hit:
               type: boolean
               description: true = answered from the cross-team result cache, no round-trip, free.
-            credits_charged:
-              anyOf:
-                - type: number
-                - type: string
-              description: What the call cost, in credits of $0.05 (20 to the dollar), priced at call time from the catalog whatever the billing mode (a decimal); 0 on a failure or a cache hit.
+            charged_usd:
+              type: number
+              description: What the call cost, in US dollars, priced at call time from the catalog whatever the billing mode; 0 on a failure or a cache hit.
             billing:
               type: string
               nullable: true
@@ -3761,7 +3762,7 @@ components:
             - completion_tokens
             - total_tokens
             - cache_hit
-            - credits_charged
+            - charged_usd
             - billing
             - idempotency_key
             - created_at
@@ -3909,6 +3910,7 @@ components:
                     - attio
                     - folk
                     - close
+                    - recruitcrm
                     - slack
                     - serper
                 in:
@@ -3935,6 +3937,7 @@ components:
                       - attio
                       - folk
                       - close
+                      - recruitcrm
                       - slack
                       - serper
               additionalProperties: false
@@ -4099,7 +4102,7 @@ components:
                   type: string
               additionalProperties: false
               description: The call behind one exact charge.
-            credits_charged:
+            charged_usd:
               type: object
               properties:
                 eq:
@@ -4113,7 +4116,7 @@ components:
                 lt:
                   type: number
               additionalProperties: false
-              description: In credits of $0.05; gt 0 = the paid subset.
+              description: In US dollars; gt 0 = the paid subset.
             created_at:
               type: object
               properties:
@@ -4192,9 +4195,9 @@ components:
                 metrics:
                   type: object
                   properties:
-                    credits_charged_sum:
+                    charged_usd_sum:
                       type: number
-                      description: The spend of the window, in credits of $0.05 (20 to the dollar).
+                      description: The spend of the window, in US dollars.
                     total_tokens_sum:
                       type: number
                       nullable: true
@@ -4210,7 +4213,7 @@ components:
                       type: number
                       description: cache hits over the rows of cacheable operations, 0..1.
                   required:
-                    - credits_charged_sum
+                    - charged_usd_sum
                     - total_tokens_sum
                     - avg_duration_ms
                     - error_rate
@@ -4218,9 +4221,9 @@ components:
             metrics:
               type: object
               properties:
-                credits_charged_sum:
+                charged_usd_sum:
                   type: number
-                  description: The spend of the window, in credits of $0.05 (20 to the dollar).
+                  description: The spend of the window, in US dollars.
                 total_tokens_sum:
                   type: number
                   nullable: true
@@ -4236,7 +4239,7 @@ components:
                   type: number
                   description: cache hits over the rows of cacheable operations, 0..1.
               required:
-                - credits_charged_sum
+                - charged_usd_sum
                 - total_tokens_sum
                 - avg_duration_ms
                 - error_rate
@@ -5034,6 +5037,7 @@ components:
                       - attio
                       - folk
                       - close
+                      - recruitcrm
                       - slack
                       - serper
                     description: The adapter.
@@ -5054,20 +5058,20 @@ components:
                   pricing_unit:
                     type: string
                     description: "per_call (the vendor's price for one call) | per_token (the vendor's dollars per token: a call is billed on its own token counts)."
-                  price_min:
+                  price_usd_min:
                     type: number
-                    description: "In credits of $0.05 (20 to the dollar), a quote with no prompt in hand: a per_call price; for a per_token entry a short reference call (200 tokens in, 50 out)."
-                  price_expected:
+                    description: "In US dollars, a quote with no prompt in hand: a per_call price; for a per_token entry a short reference call (200 tokens in, 50 out)."
+                  price_usd_expected:
                     type: number
-                    description: "In credits of $0.05, the quote of a typical call (1,000 in, 300 out). A row of a Use AI column is priced on its own prompt instead: estimate_credits with a column_draft action, on the playtables columns mount."
-                  price_max:
+                    description: "In US dollars, the quote of a typical call (1,000 in, 300 out). A row of a Use AI column is priced on its own prompt instead: estimate_cost with a column_draft action, on the playtables columns mount."
+                  price_usd_max:
                     type: number
-                    description: In credits of $0.05, the quote of the reference prompt with the model's whole output cap.
-                  credits_per_mtok_input:
+                    description: In US dollars, the quote of the reference prompt with the model's whole output cap.
+                  usd_per_mtok_input:
                     type: number
                     nullable: true
-                    description: "per_token: what a million input tokens cost, the vendor's own price in credits of $0.05 (Claude Sonnet 5's $2 is 40); null on a per_call entry."
-                  credits_per_mtok_output:
+                    description: "per_token: what a million input tokens cost in US dollars, the vendor's own price (Claude Sonnet 5: 2); null on a per_call entry."
+                  usd_per_mtok_output:
                     type: number
                     nullable: true
                     description: "per_token: the same for output tokens; 0 where the vendor bills none (an embedding)."
@@ -5081,10 +5085,10 @@ components:
                   web_search:
                     type: boolean
                     description: "llm.generate: the model can run the vendor's web search."
-                  price_web_search:
+                  usd_per_web_search:
                     type: number
                     nullable: true
-                    description: The vendor's fee for one search, in credits of $0.05 ($0.01 is 0.2), on top of the tokens; null when it cannot search.
+                    description: The vendor's fee for one search, in US dollars, on top of the tokens; null when it cannot search.
                   web_search_overhead_tokens:
                     type: integer
                     nullable: true
@@ -5093,15 +5097,15 @@ components:
                     type: integer
                     nullable: true
                     description: The searches one call may run at most; null when it cannot search.
-                  price_with_web_search_min:
+                  price_usd_with_web_search_min:
                     type: number
                     nullable: true
-                    description: The triple of the same call with the search tool declared (its overhead billed searched or not), in credits of $0.05.
-                  price_with_web_search_expected:
+                    description: The triple of the same call with the search tool declared (its overhead billed searched or not), in US dollars.
+                  price_usd_with_web_search_expected:
                     type: number
                     nullable: true
                     description: As above, expected.
-                  price_with_web_search_max:
+                  price_usd_with_web_search_max:
                     type: number
                     nullable: true
                     description: As above, max.
@@ -5120,20 +5124,20 @@ components:
                   - description
                   - platform_key
                   - pricing_unit
-                  - price_min
-                  - price_expected
-                  - price_max
-                  - credits_per_mtok_input
-                  - credits_per_mtok_output
+                  - price_usd_min
+                  - price_usd_expected
+                  - price_usd_max
+                  - usd_per_mtok_input
+                  - usd_per_mtok_output
                   - max_tokens
                   - cacheable
                   - web_search
-                  - price_web_search
+                  - usd_per_web_search
                   - web_search_overhead_tokens
                   - web_search_max_uses
-                  - price_with_web_search_min
-                  - price_with_web_search_expected
-                  - price_with_web_search_max
+                  - price_usd_with_web_search_min
+                  - price_usd_with_web_search_expected
+                  - price_usd_with_web_search_max
                   - default
                   - dimensions
               description: The catalog, one entry per priced operation.
@@ -5423,7 +5427,7 @@ components:
             - pipelines
             - owners
             - lists
-          description: "What to read: fields, pipelines, lists (attio lists, folk groups, HubSpot segments, Pipedrive saved filters, Salesforce campaigns and list views, Close Smart Views) or owners (reserved)."
+          description: "What to read: fields, pipelines, lists (attio lists, folk groups, HubSpot segments, Pipedrive saved filters, Salesforce campaigns and list views, Close Smart Views, Recruit CRM hotlists) or owners (reserved)."
         object:
           type: string
           enum:
@@ -5434,12 +5438,12 @@ components:
           type: string
           minLength: 1
           maxLength: 64
-          description: "With kind fields on folk: the group whose custom fields join the standard ones (a folk group id, grp_...); the other CRMs ignore it."
+          description: "With kind fields on folk: the group whose custom fields join the standard ones (a folk group id, grp_...); on Recruit CRM the record kind, candidate or contact (both when absent); the other CRMs ignore it."
         query:
           type: string
           nullable: true
           maxLength: 255
-          description: "With kind lists on HubSpot, Pipedrive, Salesforce, folk or Close: the list's name or a part of it. A HubSpot portal connected before the lists scope answers ok false, missing_scope."
+          description: "With kind lists on HubSpot, Pipedrive, Salesforce, folk, Close or Recruit CRM: the list's name or a part of it. A HubSpot portal connected before the lists scope answers ok false, missing_scope."
       required:
         - kind
     ReadProviderConnectionCrmMetadataResponse:
@@ -5491,9 +5495,10 @@ components:
                 - attio
                 - folk
                 - close
+                - recruitcrm
                 - slack
                 - serper
-              description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce, close; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key); immutable."
+              description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce, close; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key; recruitcrm: the account's API token); immutable."
             auth_type:
               type: string
               enum:
@@ -5507,7 +5512,7 @@ components:
             external_account_id:
               type: string
               nullable: true
-              description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Close organization, Attio or Slack workspace, or the folk member the key acts as): the reconnect key; null on custom key auth."
+              description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Close organization, Attio or Slack workspace, the folk member the key acts as, the Recruit CRM account by its owner's user id): the reconnect key; null on custom key auth."
             status:
               type: string
               enum:
@@ -5548,7 +5553,7 @@ components:
                       type: string
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk select as customFieldValues.{group id}.{field name}, Close: status or a choices cf_ id."
+                      description: "The field the sync moves, as its CRM spells it: HubSpot property, Pipedrive key, Salesforce picklist (Outreach_Status__c), folk customFieldValues.{group}.{field}, Close status or a choices cf_ id, Recruit CRM contact_stage or a {kind}_cf_{id} dropdown."
                     ladder:
                       type: array
                       items:
@@ -5557,7 +5562,7 @@ components:
                         maxLength: 255
                       minItems: 1
                       maxItems: 30
-                      description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
+                      description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids; Recruit CRM's contact_stage: its stage ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
                     map:
                       type: object
                       properties:
@@ -5609,7 +5614,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                          description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -5631,7 +5636,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                          description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -5653,7 +5658,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                          description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -5675,7 +5680,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                          description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -5692,7 +5697,7 @@ components:
                       nullable: true
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. folk: refused, it reads a person's links. Close: a contact cf_ id; none = its URLs."
+                      description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. Close: a contact cf_ id; none = its URLs. folk, Recruit CRM: refused."
                   additionalProperties: false
                   description: How a contact is found by its LinkedIn profile.
                 classification:
@@ -5703,7 +5708,7 @@ components:
                       type: string
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status).
+                      description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status; on Recruit CRM a dropdown {candidate|contact}_cf_{id}, never contact_stage).
                     map:
                       type: object
                       additionalProperties:
@@ -6743,6 +6748,7 @@ components:
                     - attio
                     - folk
                     - close
+                    - recruitcrm
                     - slack
                     - serper
                 in:
@@ -6769,6 +6775,7 @@ components:
                       - attio
                       - folk
                       - close
+                      - recruitcrm
                       - slack
                       - serper
               additionalProperties: false
@@ -6933,7 +6940,7 @@ components:
                   type: string
               additionalProperties: false
               description: The call behind one exact charge.
-            credits_charged:
+            charged_usd:
               type: object
               properties:
                 eq:
@@ -6947,7 +6954,7 @@ components:
                 lt:
                   type: number
               additionalProperties: false
-              description: In credits of $0.05; gt 0 = the paid subset.
+              description: In US dollars; gt 0 = the paid subset.
             created_at:
               type: object
               properties:
@@ -6977,7 +6984,7 @@ components:
               enum:
                 - created_at
                 - duration_ms
-                - credits_charged
+                - charged_usd
               description: The column to order by.
             direction:
               type: string
@@ -7086,6 +7093,7 @@ components:
                       - attio
                       - folk
                       - close
+                      - recruitcrm
                       - slack
                       - serper
                     description: The adapter that ran it.
@@ -7166,11 +7174,9 @@ components:
                   cache_hit:
                     type: boolean
                     description: true = answered from the cross-team result cache, no round-trip, free.
-                  credits_charged:
-                    anyOf:
-                      - type: number
-                      - type: string
-                    description: What the call cost, in credits of $0.05 (20 to the dollar), priced at call time from the catalog whatever the billing mode (a decimal); 0 on a failure or a cache hit.
+                  charged_usd:
+                    type: number
+                    description: What the call cost, in US dollars, priced at call time from the catalog whatever the billing mode; 0 on a failure or a cache hit.
                   billing:
                     type: string
                     nullable: true
@@ -7212,7 +7218,7 @@ components:
                   - completion_tokens
                   - total_tokens
                   - cache_hit
-                  - credits_charged
+                  - charged_usd
                   - billing
                   - idempotency_key
                   - created_at
@@ -7344,6 +7350,7 @@ components:
                     - attio
                     - folk
                     - close
+                    - recruitcrm
                     - slack
                     - serper
                 in:
@@ -7370,10 +7377,11 @@ components:
                       - attio
                       - folk
                       - close
+                      - recruitcrm
                       - slack
                       - serper
               additionalProperties: false
-              description: custom, a CRM (hubspot, pipedrive, salesforce, close, attio, folk, gohighlevel) or slack (a Slack workspace).
+              description: custom, a CRM (hubspot, pipedrive, salesforce, close, attio, folk, recruitcrm, gohighlevel) or slack (a Slack workspace).
             auth_type:
               type: object
               properties:
@@ -7535,9 +7543,10 @@ components:
                       - attio
                       - folk
                       - close
+                      - recruitcrm
                       - slack
                       - serper
-                    description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce, close; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key); immutable."
+                    description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce, close; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key; recruitcrm: the account's API token); immutable."
                   auth_type:
                     type: string
                     enum:
@@ -7551,7 +7560,7 @@ components:
                   external_account_id:
                     type: string
                     nullable: true
-                    description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Close organization, Attio or Slack workspace, or the folk member the key acts as): the reconnect key; null on custom key auth."
+                    description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Close organization, Attio or Slack workspace, the folk member the key acts as, the Recruit CRM account by its owner's user id): the reconnect key; null on custom key auth."
                   status:
                     type: string
                     enum:
@@ -7592,7 +7601,7 @@ components:
                             type: string
                             maxLength: 600
                             pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                            description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk select as customFieldValues.{group id}.{field name}, Close: status or a choices cf_ id."
+                            description: "The field the sync moves, as its CRM spells it: HubSpot property, Pipedrive key, Salesforce picklist (Outreach_Status__c), folk customFieldValues.{group}.{field}, Close status or a choices cf_ id, Recruit CRM contact_stage or a {kind}_cf_{id} dropdown."
                           ladder:
                             type: array
                             items:
@@ -7601,7 +7610,7 @@ components:
                               maxLength: 255
                             minItems: 1
                             maxItems: 30
-                            description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
+                            description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids; Recruit CRM's contact_stage: its stage ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
                           map:
                             type: object
                             properties:
@@ -7653,7 +7662,7 @@ components:
                                   - type: string
                                     enum:
                                       - datetime
-                                description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                                description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                             required:
                               - property
                               - type
@@ -7675,7 +7684,7 @@ components:
                                   - type: string
                                     enum:
                                       - datetime
-                                description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                                description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                             required:
                               - property
                               - type
@@ -7697,7 +7706,7 @@ components:
                                   - type: string
                                     enum:
                                       - datetime
-                                description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                                description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                             required:
                               - property
                               - type
@@ -7719,7 +7728,7 @@ components:
                                   - type: string
                                     enum:
                                       - datetime
-                                description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                                description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                             required:
                               - property
                               - type
@@ -7736,7 +7745,7 @@ components:
                             nullable: true
                             maxLength: 600
                             pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                            description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. folk: refused, it reads a person's links. Close: a contact cf_ id; none = its URLs."
+                            description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. Close: a contact cf_ id; none = its URLs. folk, Recruit CRM: refused."
                         additionalProperties: false
                         description: How a contact is found by its LinkedIn profile.
                       classification:
@@ -7747,7 +7756,7 @@ components:
                             type: string
                             maxLength: 600
                             pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                            description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status).
+                            description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status; on Recruit CRM a dropdown {candidate|contact}_cf_{id}, never contact_stage).
                           map:
                             type: object
                             additionalProperties:
@@ -9825,7 +9834,7 @@ components:
               type: string
               nullable: true
               description: Opens with the branchable token on a tool-level failure (custom_tool_disabled, input_binding...).
-            credits_charged:
+            charged_usd:
               type: number
               description: "Always 0 for http.request: a custom HTTP call is free."
             cache_hit:
@@ -9839,7 +9848,7 @@ components:
             - output
             - error_code
             - error_message
-            - credits_charged
+            - charged_usd
             - cache_hit
             - provider_call_sid
         meta:
@@ -9928,9 +9937,10 @@ components:
                 - attio
                 - folk
                 - close
+                - recruitcrm
                 - slack
                 - serper
-              description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce, close; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key); immutable."
+              description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce, close; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key; recruitcrm: the account's API token); immutable."
             auth_type:
               type: string
               enum:
@@ -9944,7 +9954,7 @@ components:
             external_account_id:
               type: string
               nullable: true
-              description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Close organization, Attio or Slack workspace, or the folk member the key acts as): the reconnect key; null on custom key auth."
+              description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Close organization, Attio or Slack workspace, the folk member the key acts as, the Recruit CRM account by its owner's user id): the reconnect key; null on custom key auth."
             status:
               type: string
               enum:
@@ -9985,7 +9995,7 @@ components:
                       type: string
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk select as customFieldValues.{group id}.{field name}, Close: status or a choices cf_ id."
+                      description: "The field the sync moves, as its CRM spells it: HubSpot property, Pipedrive key, Salesforce picklist (Outreach_Status__c), folk customFieldValues.{group}.{field}, Close status or a choices cf_ id, Recruit CRM contact_stage or a {kind}_cf_{id} dropdown."
                     ladder:
                       type: array
                       items:
@@ -9994,7 +10004,7 @@ components:
                         maxLength: 255
                       minItems: 1
                       maxItems: 30
-                      description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
+                      description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids; Recruit CRM's contact_stage: its stage ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
                     map:
                       type: object
                       properties:
@@ -10046,7 +10056,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                          description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -10068,7 +10078,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                          description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -10090,7 +10100,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                          description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -10112,7 +10122,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                          description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -10129,7 +10139,7 @@ components:
                       nullable: true
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. folk: refused, it reads a person's links. Close: a contact cf_ id; none = its URLs."
+                      description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. Close: a contact cf_ id; none = its URLs. folk, Recruit CRM: refused."
                   additionalProperties: false
                   description: How a contact is found by its LinkedIn profile.
                 classification:
@@ -10140,7 +10150,7 @@ components:
                       type: string
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status).
+                      description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status; on Recruit CRM a dropdown {candidate|contact}_cf_{id}, never contact_stage).
                     map:
                       type: object
                       additionalProperties:
@@ -11277,7 +11287,7 @@ components:
                   type: string
                   maxLength: 600
                   pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                  description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk select as customFieldValues.{group id}.{field name}, Close: status or a choices cf_ id."
+                  description: "The field the sync moves, as its CRM spells it: HubSpot property, Pipedrive key, Salesforce picklist (Outreach_Status__c), folk customFieldValues.{group}.{field}, Close status or a choices cf_ id, Recruit CRM contact_stage or a {kind}_cf_{id} dropdown."
                 ladder:
                   type: array
                   items:
@@ -11286,7 +11296,7 @@ components:
                     maxLength: 255
                   minItems: 1
                   maxItems: 30
-                  description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
+                  description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids; Recruit CRM's contact_stage: its stage ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
                 map:
                   type: object
                   properties:
@@ -11338,7 +11348,7 @@ components:
                         - type: string
                           enum:
                             - datetime
-                      description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                      description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                   required:
                     - property
                     - type
@@ -11360,7 +11370,7 @@ components:
                         - type: string
                           enum:
                             - datetime
-                      description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                      description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                   required:
                     - property
                     - type
@@ -11382,7 +11392,7 @@ components:
                         - type: string
                           enum:
                             - datetime
-                      description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                      description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                   required:
                     - property
                     - type
@@ -11404,7 +11414,7 @@ components:
                         - type: string
                           enum:
                             - datetime
-                      description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                      description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                   required:
                     - property
                     - type
@@ -11421,7 +11431,7 @@ components:
                   nullable: true
                   maxLength: 600
                   pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                  description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. folk: refused, it reads a person's links. Close: a contact cf_ id; none = its URLs."
+                  description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. Close: a contact cf_ id; none = its URLs. folk, Recruit CRM: refused."
               additionalProperties: false
               description: How a contact is found by its LinkedIn profile.
             classification:
@@ -11432,7 +11442,7 @@ components:
                   type: string
                   maxLength: 600
                   pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                  description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status).
+                  description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status; on Recruit CRM a dropdown {candidate|contact}_cf_{id}, never contact_stage).
                 map:
                   type: object
                   additionalProperties:
@@ -11493,9 +11503,10 @@ components:
                 - attio
                 - folk
                 - close
+                - recruitcrm
                 - slack
                 - serper
-              description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce, close; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key); immutable."
+              description: "custom (the team's own API), an OAuth grant (the CRMs hubspot, gohighlevel, pipedrive, salesforce, close; slack, a Slack workspace the alerts post into) or a pasted API key (attio: a workspace key; folk: a member's key; recruitcrm: the account's API token); immutable."
             auth_type:
               type: string
               enum:
@@ -11509,7 +11520,7 @@ components:
             external_account_id:
               type: string
               nullable: true
-              description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Close organization, Attio or Slack workspace, or the folk member the key acts as): the reconnect key; null on custom key auth."
+              description: "The provider-side account this credential belongs to, by id (the HubSpot portal, GoHighLevel location, Pipedrive company, Salesforce org, Close organization, Attio or Slack workspace, the folk member the key acts as, the Recruit CRM account by its owner's user id): the reconnect key; null on custom key auth."
             status:
               type: string
               enum:
@@ -11550,7 +11561,7 @@ components:
                       type: string
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: "The field the sync moves, as its CRM spells it: a HubSpot property, a Pipedrive field key (40 hex, or label_ids), a Salesforce picklist (Outreach_Status__c), a folk select as customFieldValues.{group id}.{field name}, Close: status or a choices cf_ id."
+                      description: "The field the sync moves, as its CRM spells it: HubSpot property, Pipedrive key, Salesforce picklist (Outreach_Status__c), folk customFieldValues.{group}.{field}, Close status or a choices cf_ id, Recruit CRM contact_stage or a {kind}_cf_{id} dropdown."
                     ladder:
                       type: array
                       items:
@@ -11559,7 +11570,7 @@ components:
                         maxLength: 255
                       minItems: 1
                       maxItems: 30
-                      description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
+                      description: "The property's values the sync may move through, earliest first (Close's status: its stat_ ids; Recruit CRM's contact_stage: its stage ids). A value off the ladder (what a sales rep set) is never touched, and nothing moves back."
                     map:
                       type: object
                       properties:
@@ -11611,7 +11622,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                          description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -11633,7 +11644,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                          description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -11655,7 +11666,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                          description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -11677,7 +11688,7 @@ components:
                             - type: string
                               enum:
                                 - datetime
-                          description: "date | datetime: the field's own type (a Pipedrive or folk date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
+                          description: "date | datetime: the field's own type (a Pipedrive, folk or Recruit CRM date field is date; a Salesforce Date field date, a Date/Time field datetime; a Close date or datetime field the same)."
                       required:
                         - property
                         - type
@@ -11694,7 +11705,7 @@ components:
                       nullable: true
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. folk: refused, it reads a person's links. Close: a contact cf_ id; none = its URLs."
+                      description: "The field holding the LinkedIn link. HubSpot: when not hs_linkedin_url. Pipedrive: a person field key; none = a field named LinkedIn. Salesforce: none = each object's own. Close: a contact cf_ id; none = its URLs. folk, Recruit CRM: refused."
                   additionalProperties: false
                   description: How a contact is found by its LinkedIn profile.
                 classification:
@@ -11705,7 +11716,7 @@ components:
                       type: string
                       maxLength: 600
                       pattern: ^(?:[A-Za-z0-9_]{1,100}|customFieldValues\.grp_[0-9A-Za-z-]{8,64}\.[^\x00-\x1F\x7F]{1,500})$
-                      description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status).
+                      description: The contact property the class of a reply is written to, as the CRM spells it (on Close a choices cf_ id, never status; on Recruit CRM a dropdown {candidate|contact}_cf_{id}, never contact_stage).
                     map:
                       type: object
                       additionalProperties:
@@ -14091,9 +14102,9 @@ components:
             reason:
               type: string
               description: "Why: user, budget_exhausted, allowance_exhausted, wait_timeout or batch_missing."
-            spent_credits:
+            spent_usd:
               type: number
-              description: What the run had spent before it stopped, in credits of $0.05 (20 to the dollar).
+              description: What the run had spent before it stopped, in US dollars.
           required:
             - sid
             - team_sid
@@ -14101,7 +14112,7 @@ components:
             - type
             - finished_at
             - reason
-            - spent_credits
+            - spent_usd
       required:
         - webhook_log_sid
         - type

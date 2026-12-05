@@ -241,15 +241,15 @@ saying the balance is empty, and the run stops the same way. On Enrich lead, Enr
 Latest posts, the budget, the daily limit and an empty balance stop only the reads on our managed
 infrastructure: in a workspace with a LinkedIn account of its own, the cell that needed the balance ends and the
 run goes on. A daily spending limit for Find
-work email and Enrich columns is set over the API (`config.daily_credit_limit`, in units of $0.05, 20 to the
-dollar): a cell past it waits
+work email and Enrich columns is set over the API (`config.daily_limit_usd`, in US dollars, from $0.01): a cell
+past it waits
 for 00:00 UTC when **Auto-update** is on, and otherwise ends with **Daily limit reached**
-(`daily_credit_limit_reached`).
+(`daily_spend_limit_reached`).
 </Warning>
 
-API and MCP: [`estimate_credits`](/api-reference/playtables/playtable_fields/estimate-the-price-of-paid-work), then
+API and MCP: [`estimate_cost`](/api-reference/playtables/playtable_fields/estimate-the-price-of-paid-work), then
 [`create_playtable_run`](/api-reference/playtables/playtable_runs/run-a-table-job:-enrich-export-import-bulk-edit)
-with `type: enrich` and `max_budget` set to the estimate's maximum.
+with `type: enrich` and `max_budget_usd` set to the estimate's maximum, `max_usd`.
 
 ## Why is a Find work email cell empty?
 

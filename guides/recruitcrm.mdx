@@ -1,0 +1,113 @@
+---
+title: "Set up the Recruit CRM integration"
+description: "Connect a Recruit CRM account to GetSales with its API token, choose what syncs, send people from your tables as candidates or contacts, read hotlists into tables, and disconnect."
+---
+
+The Recruit CRM integration keeps a Recruit CRM account and your GetSales workspace in step:
+
+- **Hotlists become table sources.** A hotlist of candidates or of contacts fills a table with its people, keeps them in sync on a schedule, and brings the fields you choose as columns of their own.
+- **People go to Recruit CRM as candidates or contacts.** A Send to CRM column creates or updates a candidate (the talent you place) or a contact (a hiring manager at a client) for every row, with the fields you map, and can add it to a hotlist.
+- **Outreach lands on the record.** LinkedIn messages and connection requests, emails and AI SDR hand-offs are logged as notes on the candidate or the contact, with their words, the sender profile that sent them and the moment they happened.
+- **A status moves with the conversation.** A contact's stage on your sales pipeline, or a dropdown field of yours, moves forward as a request is sent, accepted, a message goes out or the lead replies, a date field takes the day of each event, and the AI SDR's class of a reply can land on a field too.
+
+Everything is set up from GetSales with one API token. Nothing is installed in Recruit CRM.
+
+## Before you start
+
+- A GetSales workspace, and a role that can manage integrations in it.
+- A Recruit CRM account with API access. Recruit CRM includes it on its Business plan, and a trial account gets it from Recruit CRM on request.
+- An admin of that account, who can copy its API token.
+- Nothing to add for LinkedIn: a candidate and a contact each keep their LinkedIn profile in their own LinkedIn field, where Recruit CRM's sourcing extension and its imports put it.
+
+## Connect a Recruit CRM account
+
+1. In Recruit CRM, as an admin, open **Admin Settings**, then **API & Integrations** ([https://app.recruitcrm.io/api-and-integrations](https://app.recruitcrm.io/api-and-integrations)), and click **Copy** next to the API Token.
+2. Open [https://app.getsales.io/settings/integrations](https://app.getsales.io/settings/integrations) and pick **Recruit CRM**.
+3. Click **Connect Recruit CRM** (or **Connect another account** when one is already connected), paste the token under **API token** and click **Connect**. A **Name** is optional: the connection is named after the account owner's email.
+4. GetSales checks the token with Recruit CRM at once. The account appears under **Accounts**.
+
+Recruit CRM has no app to authorize: the token is the account's own and works for the whole account. Pasting a new token of the same account, after an admin regenerates it, replaces the old one in the same connection. Paste the token in GetSales only, never into a chat or an email.
+
+GetSales reads and writes candidates, contacts, companies, notes and hotlists with the token, and reads your stages, note types and custom fields. It never deletes a record in Recruit CRM.
+
+## Choose what syncs
+
+### Activity on the record
+
+Under **Activity sync** on the Recruit CRM card in Settings, each switch starts logging from the moment it is turned on. Nothing that happened before is written.
+
+- **Log messages to the timeline**: LinkedIn messages your sender profiles send and receive, with their words.
+- **Log emails to the timeline**: emails sent and received. Recruit CRM syncs a connected Gmail or Outlook mailbox itself: leave this off for a mailbox that is also connected to Recruit CRM, or each email shows twice.
+- **Log connection requests**: a connection request sent, with its note, and its accept.
+- **Log AI SDR hand-offs**: a hand-off from the AI SDR lands as a note, when GetSales already knows the lead's record from an earlier message or request, a Send to CRM column or a hotlist. A hand-off of a lead with no known record is skipped.
+
+Each step is a note on the candidate or the contact. Its first line says who wrote to whom ("LinkedIn message from Anna Berg to Dara Quint"), the next one when it happened ("3 Dec 2026, 07:19 UTC"), then come the words. Recruit CRM dates a note when it is written, so that second line keeps the step's own time when a note is written later. When your account has a note type named **LinkedIn**, LinkedIn steps take it, and emails take one named **Email**: create them once under Recruit CRM's settings to filter the notes by type.
+
+A lead is matched to a record the same way as in Send to CRM below, among your candidates first, then your contacts. An event of a lead who matches no record is not written, and it shows under **Recent failures**.
+
+### Status and dates
+
+Click **Set up** next to **Status and dates** on the Recruit CRM card (the button reads **Edit** once something is mapped):
+
+- **Status field**: a contact's stage on your sales pipeline, which is where a Recruit CRM team reads where a client relationship stands, or a dropdown or multiselect field of your candidates or of your contacts. For each event (connection request sent, connection accepted, message sent, replied) pick the value it sets, or leave it as is.
+- The status only moves forward, in the order of the events. A value someone set that is not one GetSales uses, or one further along, stays.
+- A candidate has no stage of its own in Recruit CRM: its hiring stage belongs to each job, and GetSales never moves it. To track candidates, map a dropdown field of your candidates, such as "Outreach status". A field of contacts is skipped for a candidate, and a field of candidates for a contact: the lead's card says so.
+- **Date goes to**: a date field of the candidate or the contact that takes the day of each event.
+- **Reply class field**: a dropdown field that takes the AI SDR's class of a lead's reply (interested, meeting request, not now and the others), each class mapped to an option of yours. The contact's stage is not offered here: a class is not a stage.
+
+### Send people to Recruit CRM
+
+Add a **Send to CRM** column to a table and pick the Recruit CRM account under **Send to**:
+
+- **Lands as**: **Candidate** for the talent you place, **Contact** for a hiring manager at a client. The fields you map are that record's own.
+- **Hotlist** (optional): a hotlist of that kind the record joins once it is written.
+- **Matching**: a person is found by the Recruit CRM id they already hold, then by their LinkedIn profile in the record's LinkedIn field, however the link was written there, then by their email, in any case. When none of these finds one, a new record is created from the row's name, title, email and LinkedIn link.
+- **A new candidate** needs a name or an email. **A new contact** needs a first and a last name, and lands at the row's company: the company whose website holds its domain, else the one named exactly as it, else a new company with that name and website.
+- **Field mapping**: each Recruit CRM field you add gets its value from the row, written per row. Type `/` in a value to insert a column of the table. Only mapped fields are written. For a dropdown field, write one of its options. A contact's stage is set only on a contact the column creates. On one that exists, the stage moves through Status and dates alone.
+- **Send new rows**: when on, every row that lands in the table is sent as it arrives. When another column of the row is still filling its name or email, such as an enrichment, the send waits for it.
+
+Recruit CRM itself accepts a second record with the same email or profile, so GetSales looks first and remembers what it just wrote: sending a row twice, or two rows of one person at once, makes one record. An email or a LinkedIn link a record already holds is never replaced, and one it lacks is added. A row sent again with nothing new writes nothing. The cell shows the record it wrote, or why Recruit CRM refused it.
+
+### Read a hotlist into a table
+
+In a table, open **Data sources** and choose **CRM segment**:
+
+1. Pick the Recruit CRM account and type to find the hotlist by name. A hotlist of candidates brings its candidates, a hotlist of contacts its contacts.
+2. Under **Sync**, choose every hour, every day or every week. A person added to the hotlist is added to the table. A person taken out of it leaves the table's campaigns, and the row stays with what it learned.
+3. Under **Columns from Recruit CRM**, add up to 25 fields, each with a column name of your own: a contact's stage, the record's standard fields and your custom fields. Name, email, company, title and the LinkedIn link always come. A mapped field's value wins over enrichment and follows Recruit CRM on every sync.
+
+**Sync now** reads the hotlist at once.
+
+## Use it
+
+- **Automated:** rows are sent as they arrive when Send new rows is on, activity is logged as it happens, statuses and dates move with each event, and hotlists sync on their schedule.
+- **Manual:** run a Send to CRM column on chosen rows, or click Sync now on a hotlist source.
+- **See what happened:** a lead's card shows a **CRM** section with the Recruit CRM record the lead was matched to, a link to it in Recruit CRM, how it was found, and the lead's recent Recruit CRM calls with each failure's reason. The Recruit CRM card in Settings lists the account's recent failures.
+
+## Recruit CRM's API limits
+
+Recruit CRM counts the calls of each API token per minute: 60 a minute for an account of up to 6 licenses, and 10 more for each license above that. It says how many are left on every answer, and GetSales reads that on every call and slows down before the minute is spent. When Recruit CRM answers that it is, GetSales stops calling that account until the minute resets, then notes, status writes and hotlist reads pick up where they stopped, and nothing is written twice.
+
+What the sync costs: a lead's first match takes one to six searches, a note one call, a status or date write two or three. A hotlist is read one record at a time, one call per member on every sync, so a hotlist of 500 people read every hour takes about nine minutes of a 60-a-minute token. On a small account, sync a large hotlist every day.
+
+## Disconnect
+
+On the Recruit CRM card in [https://app.getsales.io/settings/integrations](https://app.getsales.io/settings/integrations), open the account's actions and click **Delete**:
+
+- Every sync of that account stops: no more rows sent, activity logged or hotlists read.
+- GetSales deletes its copy of the token. The token itself stays valid in Recruit CRM until an admin regenerates it under **Admin Settings**, **API & Integrations**.
+- What is already written stays: candidates, contacts, companies and notes in Recruit CRM, and people, rows and column values in GetSales.
+- Connecting the same account again after a Delete makes a new connection with no settings: turn its switches on and set Status and dates again, pick it in each Send to CRM column, and create its sources again. A source of the deleted connection stops as Failed and keeps its people.
+
+When an admin regenerates the token in Recruit CRM instead, GetSales learns it at its next call: the connection shows as needing attention in Settings, and its hotlist sources stop syncing. Paste the new token with **Connect Recruit CRM** to carry on in the same connection.
+
+## Troubleshooting
+
+- **"Recruit CRM did not accept this token."**: copy it again, whole, from Admin Settings, API & Integrations, as an admin, and check that the account's plan includes API access.
+- **"Not created: Recruit CRM needs a first and a last name for a new contact."**: the row matched no contact and its name is one word. Fill the name, or send the row as a candidate.
+- **"Not created: Recruit CRM needs a name or an email for a new candidate or contact."**: the row matched no record and has neither a name nor an email. Enrich the row or fill one of them, then run the cell again.
+- **"Skipped: the field is on Recruit CRM contacts, and this person is a candidate there."**: the status field belongs to the other kind of record. Map a field of candidates for them, or send the lead as a contact.
+- **Leads are not found by their LinkedIn profile**: check that the record keeps the profile link in its LinkedIn field.
+- **The account needs attention**: Recruit CRM refused the token, usually because an admin regenerated it. Paste the new one with **Connect Recruit CRM**.
+
+Questions: [support@getsales.io](mailto:support@getsales.io).

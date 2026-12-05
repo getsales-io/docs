@@ -316,7 +316,7 @@ Over the API or MCP: [`list_play_catalog`](/api-reference/playtables/plays/list-
 [`create_play`](/api-reference/playtables/plays/create-play),
 [`update_play`](/api-reference/playtables/plays/update-play) and
 [`delete_play`](/api-reference/playtables/plays/delete-play) (**Reset** or **Delete**), priced with
-[`estimate_credits`](/api-reference/playtables/playtable_fields/estimate-the-price-of-paid-work) (a `play` action).
+[`estimate_cost`](/api-reference/playtables/playtable_fields/estimate-the-price-of-paid-work) (a `play` action).
 `cadence: "daily"` with `enabled: true` switches a play on, as **Switch on** does: a play created without a
 cadence is `manual`, and a manual play refuses `enabled: true` alone (422 `validation_failed` on `enabled`).
 `enabled: false` stops it. [`run_play`](/api-reference/playtables/plays/run-play) runs a play now. An assistant at
@@ -386,9 +386,8 @@ balance in US dollars, and each can carry a **Daily ceiling**:
 
 A play's **Daily ceiling** caps what one play spends in its day, in dollars, 07:00 to 07:00 in the workspace's time
 zone, across every run of that day. You set it per play in its drawer: **No ceiling** (the default), or $1, $2, $5,
-$10, $25, $50 or $100 a day, and a ceiling saved at another amount keeps it. Over the API, `daily_credit_limit` sets
-it as a whole number of $0.05 units from 1 up, 20 to the dollar (null is no ceiling). A read or an account that does
-not fit waits for the next day.
+$10, $25, $50 or $100 a day, and a ceiling saved at another amount keeps it. Over the API, `daily_limit_usd` sets
+it in US dollars from 0.01 (null is no ceiling). A read or an account that does not fit waits for the next day.
 
 On **Engage with posts** a post whose AI call does not fit (the AI's pick of the reaction, the default, or an AI
 comment) is passed whole, its like included, and a later run with room for it takes it again only while its signal

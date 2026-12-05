@@ -285,7 +285,7 @@ rows, sender searches on your own sender profiles, exports, moves, the stoplist 
 What a play spends: [Signals](/kb/signals/signals#what-does-a-play-spend). Plans and prices:
 [Plans, prices and billing](/kb/workspace/plans-credits-and-billing).
 
-API and MCP: [`estimate_credits`](/api-reference/playtables/playtable_fields/estimate-the-price-of-paid-work) prices a
+API and MCP: [`estimate_cost`](/api-reference/playtables/playtable_fields/estimate-the-price-of-paid-work) prices a
 run before it spends, [`search_credit_ledger_entries`](/api-reference/playtables/credit_ledger_entries/search-credit-ledger-entries)
 lists what was spent.
 
@@ -300,11 +300,11 @@ Find people column (once the balance is topped up) or a find people play hands i
 sidebar shows what is left, what was used this period and the date of the next monthly grant.
 
 Find people, API tool call and Latest posts columns also take a daily limit in dollars of their own, set in the drawer
-and counted per UTC day (through the API, `config.daily_credit_limit` on any action column, in units of $0.05, 20 to
-the dollar). On a column
+and counted per UTC day (through the API, `config.daily_limit_usd` on any action column, in US dollars from
+$0.01). On a column
 whose auto-run is on, a cell past the limit waits as **Daily limit reached. Continues after** a time and
 goes on by itself after 00:00 UTC. On any other column, it ends **Daily limit reached**
-(`daily_credit_limit_reached`) and runs again only when you run it.
+(`daily_spend_limit_reached`) and runs again only when you run it.
 
 API and MCP: [`update_data_source`](/api-reference/playtables/data_sources/update-data-source) with
 `status: active` resumes a source.

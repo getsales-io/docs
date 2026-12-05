@@ -3,6 +3,71 @@ title: "Changelog"
 description: "What's new in the GetSales platform and this documentation."
 ---
 
+<Update label="2026-12-05" description="Every amount in the API, the MCP tools and the webhooks is in US dollars, under a name ending in _usd">
+  **Every amount is in US dollars, under a name that ends in `_usd`.** Until this date the API, the MCP tools and the
+  webhooks gave money as credits, and one credit was $0.05. From this date every amount is US dollars with up to six
+  decimals, and every key that counted credits has a new name, so a client that still reads an old key finds it
+  missing instead of reading a number 20 times too large. What was stored moved at exactly $0.05 a credit, and nothing
+  was priced again. A limit saved before this date is the same money: a cap of 40 credits reads 2.00, a daily limit of
+  100 credits reads 5.00. A limit you set from now on takes cents, from $0.01.
+
+  **What was renamed:**
+
+  - **Playtables.** A run's `max_budget`, `estimated_cost` and `spent_credits` (in `progress` and in the cancel
+    answers) are `max_budget_usd`, `estimated_cost_usd` and `spent_usd`. A column's `config.daily_credit_limit` is
+    `config.daily_limit_usd`. A cell's `cost`, each `meta.steps[].cost` and a ledger receipt's `cost`, its sort value
+    included, are `cost_usd`. A play's `daily_credit_limit` is `daily_limit_usd`, its `last_run_counts.credits` and
+    the `credits` of `run_play` are `cost_usd`, and the catalog's `credits_month` and `credits_month_parts` are
+    `cost_usd_per_month` and `cost_usd_per_month_parts` (each part with `price_usd` and `cost_usd`). An
+    `object_enriched` activity's `credits` is `cost_usd`, `preview_playtable_field_run` answers `charged_usd` where it
+    answered `credits_charged`, and a Use AI cell's record holds `total_charged_usd` and `steps_taken[].charged_usd`.
+  - **Unibox.** An agent's `settings.credits_cap_per_conversation` is `settings.cap_usd_per_conversation`. The
+    overview's `credits` block is `spend_usd`, and its `previous.credits_spent` is `previous.spent_usd`. A
+    `find_people` plan step's `params.estimated_credits` is `params.estimated_cost_usd`.
+  - **Integrations.** A provider call's `credits_charged` (in the answer, the filter and the sort) is `charged_usd`,
+    the call metrics' `credits_charged_sum` is `charged_usd_sum`, and a custom tool's test answers `charged_usd`. In
+    the provider catalog, `price_min`, `price_expected` and `price_max` are `price_usd_min`, `price_usd_expected` and
+    `price_usd_max`, `credits_per_mtok_input` and `credits_per_mtok_output` are `usd_per_mtok_input` and
+    `usd_per_mtok_output`, `price_web_search` is `usd_per_web_search`, and `price_with_web_search_min`, `_expected`
+    and `_max` are `price_usd_with_web_search_min`, `_expected` and `_max`.
+  - **ID and Teams.** The balance (`get_credit_lots_metrics`) answers `available_usd`, `held_usd`, `granted_usd`,
+    `remaining_usd` and `next_expiry_amount_usd`, and the spend (`get_credit_transactions_metrics`) answers
+    `spent_usd`, `granted_usd` and `expired_usd` (`charged` is still a count). `credits_per_month` is
+    `credits_usd_per_month` in a workspace's and a product's `limits`, on a subscription allocation and in the
+    `capacity` of a quote or a plan change, and `credits_per_period` is gone. The retired data line has left the
+    billing order: an order that still sends `data`, 0 included, answers `422` `data_credits_retired`.
+  - **Webhooks.** `playtable-runs.cancelled` carries `spent_usd` in place of `spent_credits`
+    ([Webhook events](/guides/webhook-events)).
+  - **Refusals.** A `429` `limit_exceeded` for the balance has `resource` `balance` and `limit_usd` in
+    `error.context`, where it had `credits` and `limit`. A `503` while the balance cannot be read gives the reason
+    `balance_unavailable`, where it gave `credits_wallet_unavailable`.
+
+  **The estimate is `estimate_cost`.** The MCP tool `estimate_credits` is now
+  [`estimate_cost`](/api-reference/playtables/playtable_fields/estimate-the-price-of-paid-work), and its route is
+  `POST https://api2.getsales.io/playtables/v1/api/playtable-fields/estimate-cost`, with the same body. It answers
+  `min_usd`, `expected_usd` and `max_usd` for the whole, for each action and in `per_row`, `currency` is gone, and
+  every amount in `detail` takes `_usd` (`price_usd_min`, `cost_usd_per_value_max`). Set a run's `max_budget_usd`
+  from `max_usd`. A `unit` action also prices one page or read on our managed infrastructure: `pool_call`, such as
+  `search_page` or `lookup`, in place of `tool_sid`.
+
+  **An old key is refused, never ignored.** For 90 days from this date, a REST request that still sends a renamed key
+  changes nothing and answers `422` `validation_failed`, with the rule `renamed` on the field and a message that names
+  the new key: "`max_budget` is now `max_budget_usd`, in US dollars". It holds for a run's `max_budget`, a column's
+  `config.daily_credit_limit`, a play's `daily_credit_limit`, an agent's `settings.credits_cap_per_conversation`, a
+  subscription allocation's `credits_per_month` and the provider calls' `filter.credits_charged`. An MCP tool refuses
+  an old key the same way, or as a key it does not know. For the same 90 days
+  `POST https://api2.getsales.io/playtables/v1/api/playtable-fields/estimate-credits` answers `410`, with
+  `error.context.reason` `route_renamed` and the new route in `error.context.renamed_to`.
+
+  **A column past its daily limit waits as `daily_spend_limit_reached`.** A cell that meets its column's daily limit
+  waits `queued` with `error_msg` `daily_spend_limit_reached`, or ends `error` with it on a column without auto-run,
+  where it said `daily_credit_limit_reached`. The cells that were waiting before this date say the new word too.
+
+  **The AI SDR's cap on a thread is in dollars.** `settings.cap_usd_per_conversation` on `update_agent` takes 0.01 to
+  50, $2.00 by default, the same money as the 40 credits it replaced. When a thread meets the cap, its `cap_reached`
+  event carries `cap` `cap_usd_per_conversation`, with `used_usd` and `max_usd`.
+</Update>
+
 <Update label="2026-12-05" description="GetSales data: search people and companies in the app, over the API and through MCP">
   **The Data page.** **Data** in the sidebar searches GetSales data, the people and companies your playtables do not
   hold yet, by role, company, location and more. A count is free, a search counts against the plan's searches of the

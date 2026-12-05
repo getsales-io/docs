@@ -11,7 +11,7 @@ info:
 
     GENERATED. This document is projected from the Zod MCP tool registry in `product/mcp/gs.mcp` (one tool per public endpoint, 1:1). Do not edit it by hand; edit the tool definition and regenerate with `pnpm openapi:public`.
 
-    Surface: the public `/api` contract of `gs.service.id`, 65 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
+    Surface: the public `/api` contract of `gs.service.id`, 67 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
 
     Conventions:
     - Auth is a bearer JWT, optionally narrowed by the `Team-SID` header.
@@ -37,6 +37,8 @@ security:
 tags:
   - name: api_keys
     description: Registry package `mcp.id/api_keys`, served on MCP mount `workspace.access`.
+  - name: billing_accounts
+    description: Registry package `mcp.id/billing_accounts`, served on MCP mount `workspace.billing`.
   - name: billing_payment_methods
     description: Registry package `mcp.id/billing_payment_methods`, served on MCP mount `workspace.billing`.
   - name: billing_products
@@ -402,6 +404,99 @@ paths:
       x-gs-step-eligible: false
       x-gs-schedule-required: false
       x-gs-tool-class: complex
+  /api/billing-accounts/current:
+    get:
+      operationId: get_billing_account
+      summary: Get billing account
+      description: |-
+        The billing account that pays for the workspace the caller acts in (no sid): whose plan it is, by name. include access says whether the caller is one of the account's people, who hand out its shares and manage every plan in it; a caller who is not may still change the plan this workspace draws on (search_billing_subscriptions, include management, says who may). include owner says who it was made for, to the account's people alone.
+
+        Contract:
+        - MCP tool `get_billing_account`, registry package `mcp.id/billing_accounts`, mount `workspace.billing`.
+        - Operation `get`, response envelope `get`.
+        - Flags: read only.
+      tags:
+        - billing_accounts
+      parameters:
+        - name: include[]
+          in: query
+          required: false
+          description: access (is the caller one of the account's people, and its owner) and owner (given to the account's people alone); omit for the bare row.
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+              enum:
+                - access
+                - owner
+            description: access (is the caller one of the account's people, and its owner) and owner (given to the account's people alone); omit for the bare row.
+      responses:
+        "200":
+          description: "`get` success envelope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetBillingAccountResponse"
+        4XX:
+          $ref: "#/components/responses/McpClientError"
+        5XX:
+          $ref: "#/components/responses/McpServerError"
+      x-gs-mcp-tool: get_billing_account
+      x-gs-mcp-mount: workspace.billing
+      x-gs-entity: billing_accounts
+      x-gs-operation: get
+      x-gs-envelope: get
+      x-gs-availability: ga
+      x-gs-surface: both
+      x-gs-dangerous: false
+      x-gs-mass-action: false
+      x-gs-step-eligible: false
+      x-gs-schedule-required: false
+      x-gs-tool-class: typical
+  /api/billing-accounts/search:
+    post:
+      operationId: search_billing_accounts
+      summary: Search billing accounts
+      description: |-
+        The billing accounts the caller owns or holds access to, never anybody else's: a person reaches the account they own (and, once access is granted, one they were given), an API key none. Filter by sid, whitelabel_sid or q over the name; sorted by created_at (newest first) or name. include access (is the caller one of its people, do they own it) and owner (who it was made for). page_size 0 returns the count only.
+
+        Contract:
+        - MCP tool `search_billing_accounts`, registry package `mcp.id/billing_accounts`, mount `workspace.billing`.
+        - Operation `search`, response envelope `search`.
+        - Flags: read only.
+      tags:
+        - billing_accounts
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchBillingAccountsRequest"
+      responses:
+        "200":
+          description: "`search` success envelope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchBillingAccountsResponse"
+        4XX:
+          $ref: "#/components/responses/McpClientError"
+        5XX:
+          $ref: "#/components/responses/McpServerError"
+      x-gs-mcp-tool: search_billing_accounts
+      x-gs-mcp-mount: workspace.billing
+      x-gs-entity: billing_accounts
+      x-gs-operation: search
+      x-gs-envelope: search
+      x-gs-availability: ga
+      x-gs-surface: both
+      x-gs-dangerous: false
+      x-gs-mass-action: false
+      x-gs-step-eligible: false
+      x-gs-schedule-required: false
+      x-gs-tool-class: typical
   /api/billing-payment-methods:
     get:
       operationId: list_billing_payment_methods
@@ -911,7 +1006,7 @@ paths:
       operationId: get_credit_lots_metrics
       summary: Premium data & AI credits balance
       description: |-
-        The workspace's balance of Premium data & AI credits (money: $1 of it costs $1), open to every member: available (spendable now), held (reserved by running work), granted and remaining over the active lots (counts.total_count), next_expiry_at with next_expiry_amount (the dated lots), next_grant_at (the next monthly grant). The amounts are credits of $0.05 (20 to the dollar): say dollars. A run's price is its estimate (/mcp/playtables/columns); the receipts, search_credit_ledger_entries.
+        The workspace's balance of Premium data & AI credits (money: $1 of it costs $1), open to every member, in US dollars: available_usd (spendable now), held_usd (reserved by running work), granted_usd and remaining_usd over the active lots (counts.total_count), next_expiry_at with next_expiry_amount_usd (the dated lots), next_grant_at (the next monthly grant). A run's price is its estimate (/mcp/playtables/columns); the receipts, search_credit_ledger_entries.
 
         Contract:
         - MCP tool `get_credit_lots_metrics`, registry package `mcp.id/credit_lots`, mount `workspace.billing`.
@@ -953,7 +1048,7 @@ paths:
       operationId: get_credit_transactions_metrics
       summary: Spend by day
       description: |-
-        The workspace's spend over a REQUIRED period: spent (the confirmed debits), granted and expired in credits of $0.05 (say dollars), charged (how many debits), counted by type, status, operation, day, product, feature, thing, container, person and starter. group_by created_date is the burn per day; filter.product with group_by container_sid reads a product by its tables or sender profiles, object_sid a table by its columns, actor_sid the people. The balance now is get_credit_lots_metrics.
+        The workspace's spend over a REQUIRED period: spent_usd (the confirmed debits), granted_usd and expired_usd in US dollars, charged (how many debits), counted by type, status, operation, day, product, feature, thing, container, person and starter. group_by created_date is the burn per day; filter.product with group_by container_sid reads a product by its tables or sender profiles, object_sid a table by its columns, actor_sid the people. The balance now is get_credit_lots_metrics.
 
         Contract:
         - MCP tool `get_credit_transactions_metrics`, registry package `mcp.id/credit_transactions`, mount `workspace.billing`.
@@ -1803,7 +1898,7 @@ paths:
       operationId: create_subscription_allocation
       summary: Create subscription allocation
       description: |-
-        Hand a workspace a share of a subscription's pool: the workspace turns active with these quantities as its limits, the credits due so far this period are issued, and a lapsed trial share is superseded. The caller must be the buyer (403 not_subscription_owner) and a partner account (403 partner_only; a standard account's one share follows its plan on its own); the workspace must be the buyer's own or a client workspace of a brand the buyer's team owns (403 team_not_reachable). A plan's tier serves 1 workspace (Startup), 10 (Sales team) or any (Agency): one share more is 409 workspaces_limit (context: tier, workspaces, live_workspaces and upgrade_to, the tier that serves them all, which change_billing_subscription moves the plan to). For every key the shares may not exceed the pool (409 pool_exceeded with key, pool, allocated_elsewhere, requested). The AI SDR follows the plan, never the share: no ai_sdr here (the REST body's is 422 ai_sdr_follows_the_plan), include ai_sdr reads it. A workspace already on a live share is 409 team_already_allocated; a canceled subscription takes no share. Quantities omitted are 0.
+        Hand a workspace a share of a subscription's pool: the workspace turns active with these quantities as its limits, the Premium data & AI credits due so far this period are granted, and a lapsed trial share is superseded. The caller must be the buyer (403 not_subscription_owner) and a partner account (403 partner_only; a standard account's one share follows its plan on its own); the workspace must be the buyer's own or a client workspace of a brand the buyer's team owns (403 team_not_reachable). A plan's tier serves 1 workspace (Startup), 10 (Sales team) or any (Agency): one share more is 409 workspaces_limit (context: tier, workspaces, live_workspaces and upgrade_to, the tier that serves them all, which change_billing_subscription moves the plan to). For every key the shares may not exceed the pool (409 pool_exceeded with key, pool, allocated_elsewhere, requested; dollars on credits_usd_per_month). The AI SDR follows the plan, never the share: no ai_sdr here (the REST body's is 422 ai_sdr_follows_the_plan), include ai_sdr reads it. A workspace already on a live share is 409 team_already_allocated; a canceled subscription takes no share. Quantities omitted are 0.
 
         Contract:
         - MCP tool `create_subscription_allocation`, registry package `mcp.id/subscription_allocations`, mount `workspace.billing`.
@@ -1947,7 +2042,7 @@ paths:
       operationId: update_subscription_allocation
       summary: Update subscription allocation
       description: |-
-        Change a workspace's share: any of the four quantities. The workspace's limits follow at once; a raised credits_per_month issues the difference into the current month's grant, a lowered one claws nothing back. Buyer and partner only; the pool guard applies (409 pool_exceeded). No ai_sdr: the AI SDR follows the plan (the REST body's is 422 ai_sdr_follows_the_plan). At least one field, else 422 nothing_to_update.
+        Change a workspace's share: any of the four quantities. The workspace's limits follow at once; a raised credits_usd_per_month grants the difference, in dollars, into the current month, a lowered one claws nothing back. Buyer and partner only; the pool guard applies (409 pool_exceeded). No ai_sdr: the AI SDR follows the plan (the REST body's is 422 ai_sdr_follows_the_plan). At least one field, else 422 nothing_to_update.
 
         Contract:
         - MCP tool `update_subscription_allocation`, registry package `mcp.id/subscription_allocations`, mount `workspace.billing`.
@@ -3464,17 +3559,6 @@ components:
           required:
             - monthly_usd
           description: "The credits a month, added, raised, lowered or removed from the next renewal with nothing charged now: the period keeps what it holds. A plan carrying a discount takes none (409 vendor_credits_under_discount). A top-up is the app's checkout. Omit to keep."
-        data:
-          type: object
-          properties:
-            credits:
-              type: integer
-              minimum: 0
-              maximum: 1000000
-              description: "The line's new credits a month, in credits of $0.05: 0, or from 1,000, never above the running line or the paid term."
-          required:
-            - credits
-          description: "A data line an older plan still runs (credits of $0.05 a month): lowered from the next period (0 included), or back up to what the period paid for, free; a raise is 422 data_credits_retired (monthly credits: vendor_credits.monthly_usd). Omit to keep it."
     ChangeBillingSubscriptionResponse:
       type: object
       properties:
@@ -3703,7 +3787,7 @@ components:
                 properties:
                   line:
                     type: string
-                    description: data_subscription | linkedin | email | ai_sdr | vendor_credits_monthly (whole dollars a month, from the next period, charged nothing now) | data (an older plan's credits of $0.05).
+                    description: data_subscription | linkedin | email | ai_sdr | vendor_credits_monthly (whole dollars a month, from the next period, charged nothing now).
                   kind:
                     type: string
                     description: increase | decrease | restore (back up to what the period was paid for, free) | resize (the one email package takes another size).
@@ -3762,7 +3846,7 @@ components:
               type: object
               additionalProperties:
                 type: number
-              description: "The pool after the change: linkedin_sender_profiles, email_inboxes, credits_per_month (in credits of $0.05: 20 to the dollar), whitelabel (1 with the Agency tier, as quote_after.capacity says)."
+              description: "The pool after the change: linkedin_sender_profiles, email_inboxes, credits_usd_per_month (in US dollars), whitelabel (1 with the Agency tier, as quote_after.capacity says)."
             quote_after:
               type: object
               properties:
@@ -3780,7 +3864,7 @@ components:
                   items:
                     type: object
                     additionalProperties: {}
-                  description: "One per line ordered: line (data_subscription | linkedin | email | ai_sdr | vendor_credits, the one-time top-up | vendor_credits_monthly, the credits a month; data only as an older plan's, in a change's quote_after), its tier and limits, accounts, packages, licenses, credits (a data line's, of $0.05) or usd, rate_minor, monthly_minor and invoice_minor (vendor_credits_monthly: monthly_minor times 14 on 12 + 2)."
+                  description: "One per line ordered: line (data_subscription | linkedin | email | ai_sdr | vendor_credits, the one-time top-up | vendor_credits_monthly, the credits a month), its tier and limits, accounts, packages, licenses or usd (whole dollars), rate_minor, monthly_minor and invoice_minor (vendor_credits_monthly: monthly_minor times 14 on 12 + 2)."
                 monthly_minor:
                   type: integer
                   description: The recurring lines a month, before 12 + 2.
@@ -3811,7 +3895,7 @@ components:
                   type: object
                   additionalProperties:
                     type: number
-                  description: "What the order grants a workspace: linkedin_sender_profiles, email_inboxes, credits_per_month (the Premium data & AI credits a month, in credits of $0.05: 20 to the dollar), whitelabel (1 with the Agency tier alone; with no tier 0 on a new order, the Business level's rule on a plan sold before the tiers)."
+                  description: "What the order grants a workspace: linkedin_sender_profiles, email_inboxes, credits_usd_per_month (the Premium data & AI credits a month, in US dollars), whitelabel (1 with the Agency tier alone; with no tier 0 on a new order, the Business level's rule on a plan sold before the tiers)."
                 entitlements:
                   type: object
                   properties:
@@ -4490,10 +4574,10 @@ components:
           type: integer
           minimum: 0
           description: Inboxes for the workspace; default 0.
-        credits_per_month:
-          type: integer
+        credits_usd_per_month:
+          type: number
           minimum: 0
-          description: "Its Premium data & AI credits a month out of the pool's, in credits of $0.05 (20 to the dollar: 200 is $10); default 0."
+          description: Its Premium data & AI credits a month out of the pool's, in US dollars (at most six decimals); default 0.
         whitelabel:
           type: integer
           minimum: 0
@@ -4577,9 +4661,9 @@ components:
             email_inboxes:
               type: integer
               description: Inboxes the workspace may connect.
-            credits_per_month:
-              type: integer
-              description: "The workspace's Premium data & AI credits a month, in credits of $0.05 (20 to the dollar: 1,000 is $50), granted every month of service (one lot per grant, kept while the plan runs and burnt when the workspace leaves it)."
+            credits_usd_per_month:
+              type: number
+              description: The workspace's Premium data & AI credits a month, in US dollars, granted every month of service (one lot per grant, kept while the plan runs and burnt when the workspace leaves it).
             whitelabel:
               type: integer
               description: 1 = the workspace may register white label brands; 0 = not.
@@ -4600,7 +4684,7 @@ components:
             - created_by
             - linkedin_sender_profiles
             - email_inboxes
-            - credits_per_month
+            - credits_usd_per_month
             - whitelabel
             - created_at
             - updated_at
@@ -4974,9 +5058,9 @@ components:
                 email_inboxes:
                   type: integer
                   description: Inboxes the workspace may connect.
-                credits_per_month:
-                  type: integer
-                  description: "Premium data & AI credits granted to the workspace every month of service, in credits of $0.05 (20 to the dollar: 1,000 is $50)."
+                credits_usd_per_month:
+                  type: number
+                  description: Premium data & AI credits granted to the workspace every month of service, in US dollars.
                 whitelabel:
                   type: integer
                   description: 1 = the workspace may register white label brands, 0 = not.
@@ -4984,9 +5068,6 @@ components:
                   type: integer
                   description: "Not used on GetSales: always 0."
                 email_seats:
-                  type: integer
-                  description: "Not used on GetSales: always 0."
-                credits_per_period:
                   type: integer
                   description: "Not used on GetSales: always 0."
                 accounts:
@@ -5004,7 +5085,7 @@ components:
               required:
                 - linkedin_sender_profiles
                 - email_inboxes
-                - credits_per_month
+                - credits_usd_per_month
                 - whitelabel
               description: "The capacity snapshot: the allocation's quantities, zero when there is none."
             cluster_id:
@@ -6286,6 +6367,180 @@ components:
         - operation
         - metrics
         - meta
+    GetBillingAccountResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        operation:
+          type: string
+          enum:
+            - get
+        item:
+          type: object
+          properties:
+            sid:
+              type: string
+              description: Billing account sid (bl_ac_...).
+            owner_user_sid:
+              type: string
+              description: The user the account was made for (us_mb_...); it never changes.
+            name:
+              type: string
+              description: "The account's name: born as its owner's full name, else their email; \"Deleted account\" once the owner is erased."
+            whitelabel_sid:
+              type: string
+              nullable: true
+              description: The brand its owner registered under (id_wl_...), written at birth; null for a user of ours.
+            created_by:
+              type: object
+              properties:
+                actor_type:
+                  type: string
+                  enum:
+                    - user
+                    - support
+                    - api_key
+                    - system
+                    - agent
+                actor_sid:
+                  type: string
+                  nullable: true
+                team_sid:
+                  type: string
+                actor_name:
+                  type: string
+                  nullable: true
+                  description: The OAuth client that acted ("Claude", "n8n"); null for a user, an API key or a system job.
+                oauth_client_sid:
+                  type: string
+                  nullable: true
+                  description: The acting OAuth client (id_oc_*); null off the OAuth path.
+                reason:
+                  type: string
+                  nullable: true
+                  description: Why a system actor wrote the row (snapshot_capture_job, ...); null otherwise.
+                permissions:
+                  type: object
+                  additionalProperties: {}
+                  description: "Internal audit context: the grant set the actor held at write time. Not a contract."
+                cluster_id:
+                  type: integer
+                  nullable: true
+                  description: "Internal audit context: the cluster that served the write."
+                trace_id:
+                  type: string
+                  nullable: true
+                  description: "Internal audit context: the trace id of the request that wrote the row."
+              required:
+                - actor_type
+                - actor_sid
+                - team_sid
+                - permissions
+              description: "Who made the row: the caller whose first need it was, or the platform."
+            created_at:
+              type: string
+              nullable: true
+              description: ISO 8601 UTC.
+            updated_at:
+              type: string
+              nullable: true
+              description: ISO 8601 UTC.
+            deleted_at:
+              type: string
+              nullable: true
+              description: ISO 8601 UTC; null = live. Set when the account ended with its owner.
+          required:
+            - sid
+            - owner_user_sid
+            - name
+            - whitelabel_sid
+            - created_by
+            - created_at
+            - updated_at
+            - deleted_at
+        included:
+          type: object
+          properties:
+            access:
+              type: object
+              properties:
+                allowed:
+                  type: boolean
+                  description: "True when the caller is one of the account's people: its owner, or a person its owner gave access to. Paying for a plan that lies in the account is not access. Always false for an API key."
+                is_owner:
+                  type: boolean
+                  description: True when the caller is the account's owner.
+              required:
+                - allowed
+                - is_owner
+              description: "The caller's place among the account's people, who hand out its shares and manage every plan in it. Not the answer to \"may I change this plan\": that is the subscription's management include."
+            owner:
+              type: object
+              nullable: true
+              properties:
+                sid:
+                  type: string
+                  description: The owner (us_mb_...).
+                email:
+                  type: string
+                  description: The owner's email.
+                first_name:
+                  type: string
+                  description: The owner's first name.
+                last_name:
+                  type: string
+                  nullable: true
+                  description: The owner's last name; null when none.
+              required:
+                - sid
+                - email
+                - first_name
+                - last_name
+              description: "Who the account was made for, given to the account's people alone: null for any other reader, and once the owner is gone."
+        includes:
+          type: array
+          items:
+            type: string
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+              description: UUID v7; same 128-bit value as the X-Trace-Id header.
+            span_id:
+              type: string
+              pattern: ^[0-9a-f]{16}$
+              description: 16 hex chars, root span of this request.
+            timestamp:
+              type: string
+              description: ISO 8601 UTC (Y-m-dTH:i:sZ), response time.
+            duration_ms:
+              type: integer
+              minimum: 0
+              description: Server-side wall clock.
+            team_sid:
+              type: string
+              nullable: true
+              description: The team this call ran in (the token team, or the team_sid override). Null when unauthenticated; absent from pre-2026-08-20 backends.
+            actor_type:
+              type: string
+              nullable: true
+              description: user | agent | api_key | system. Null when unauthenticated; absent from pre-2026-08-20 backends.
+          required:
+            - trace_id
+            - span_id
+            - timestamp
+            - duration_ms
+      required:
+        - success
+        - operation
+        - item
+        - included
+        - includes
+        - meta
     GetBillingPaymentMethodAddLinkRequest:
       type: object
       description: Request body of `get_billing_payment_method_add_link`.
@@ -6582,7 +6837,7 @@ components:
               items:
                 type: object
                 additionalProperties: {}
-              description: "One descriptor per line: line (data_subscription | linkedin | email | ai_sdr | vendor_credits_monthly | data) with its tier, accounts, packages, licenses, usd (the credits a month, whole dollars) or credits (an older data line's, of $0.05) and monthly_minor; empty on the trial."
+              description: "One descriptor per line: line (data_subscription | linkedin | email | ai_sdr | vendor_credits_monthly) with its tier, accounts, packages, licenses or usd (the credits a month, whole dollars) and monthly_minor; empty on the trial."
             card:
               type: object
               properties:
@@ -7599,37 +7854,37 @@ components:
                       enum:
                         - platform
                       description: The wallet axis the numbers are for.
-                    available:
+                    available_usd:
                       type: number
-                      description: "What the workspace can spend now, in credits of $0.05 (20 to the dollar: 1,000 is $50): the active lots minus the holds of running work. Two decimals."
-                    held:
+                      description: "What the workspace can spend now, in US dollars (up to six decimals): the active lots minus the holds of running work."
+                    held_usd:
                       type: number
-                      description: Reserved by work in flight (a run, a play), released or captured when it ends; in credits of $0.05.
-                    granted:
+                      description: Reserved by work in flight (a run, a play), in US dollars; released or captured when it ends.
+                    granted_usd:
                       type: number
-                      description: Issued over the active lots, in credits of $0.05.
-                    remaining:
+                      description: Issued over the active lots, in US dollars.
+                    remaining_usd:
                       type: number
-                      description: What is left of the active lots before the holds, in credits of $0.05.
+                      description: What is left of the active lots before the holds, in US dollars.
                     next_expiry_at:
                       type: string
                       nullable: true
                       description: "ISO 8601 UTC when the soonest DATED lot lapses (the trial's grant, credits bought with no plan); null = none. The plan's lots carry no date: they live with the plan and burn when the workspace leaves it."
-                    next_expiry_amount:
+                    next_expiry_amount_usd:
                       type: number
-                      description: What lapses then, in credits of $0.05; 0 when no lot is active.
+                      description: What lapses then, in US dollars; 0 when no lot is active.
                     next_grant_at:
                       type: string
                       nullable: true
                       description: ISO 8601 UTC when the next monthly grant lands through the workspace's share (the battery's refill); null with no credits a month.
                   required:
                     - kind
-                    - available
-                    - held
-                    - granted
-                    - remaining
+                    - available_usd
+                    - held_usd
+                    - granted_usd
+                    - remaining_usd
                     - next_expiry_at
-                    - next_expiry_amount
+                    - next_expiry_amount_usd
                     - next_grant_at
             metrics:
               type: object
@@ -7639,37 +7894,37 @@ components:
                   enum:
                     - platform
                   description: The wallet axis the numbers are for.
-                available:
+                available_usd:
                   type: number
-                  description: "What the workspace can spend now, in credits of $0.05 (20 to the dollar: 1,000 is $50): the active lots minus the holds of running work. Two decimals."
-                held:
+                  description: "What the workspace can spend now, in US dollars (up to six decimals): the active lots minus the holds of running work."
+                held_usd:
                   type: number
-                  description: Reserved by work in flight (a run, a play), released or captured when it ends; in credits of $0.05.
-                granted:
+                  description: Reserved by work in flight (a run, a play), in US dollars; released or captured when it ends.
+                granted_usd:
                   type: number
-                  description: Issued over the active lots, in credits of $0.05.
-                remaining:
+                  description: Issued over the active lots, in US dollars.
+                remaining_usd:
                   type: number
-                  description: What is left of the active lots before the holds, in credits of $0.05.
+                  description: What is left of the active lots before the holds, in US dollars.
                 next_expiry_at:
                   type: string
                   nullable: true
                   description: "ISO 8601 UTC when the soonest DATED lot lapses (the trial's grant, credits bought with no plan); null = none. The plan's lots carry no date: they live with the plan and burn when the workspace leaves it."
-                next_expiry_amount:
+                next_expiry_amount_usd:
                   type: number
-                  description: What lapses then, in credits of $0.05; 0 when no lot is active.
+                  description: What lapses then, in US dollars; 0 when no lot is active.
                 next_grant_at:
                   type: string
                   nullable: true
                   description: ISO 8601 UTC when the next monthly grant lands through the workspace's share (the battery's refill); null with no credits a month.
               required:
                 - kind
-                - available
-                - held
-                - granted
-                - remaining
+                - available_usd
+                - held_usd
+                - granted_usd
+                - remaining_usd
                 - next_expiry_at
-                - next_expiry_amount
+                - next_expiry_amount_usd
                 - next_grant_at
         applied_filters:
           type: object
@@ -7960,26 +8215,26 @@ components:
                 metrics:
                   type: object
                   properties:
-                    spent:
+                    spent_usd:
                       type: number
                       minimum: 0
-                      description: "What the confirmed debits took in [from, to), in credits of $0.05 (20 to the dollar: 0.5 is $0.025), two decimals: a pending hold is reserved, not spent; a released or expired hold never left the wallet."
-                    granted:
+                      description: "What the confirmed debits took in [from, to), in US dollars: a pending hold is reserved, not spent; a released or expired hold never left the wallet."
+                    granted_usd:
                       type: number
                       minimum: 0
-                      description: What the confirmed allocations and refunds brought in [from, to), in credits of $0.05.
-                    expired:
+                      description: What the confirmed allocations and refunds brought in [from, to), in US dollars.
+                    expired_usd:
                       type: number
                       minimum: 0
-                      description: "What lapsed unspent in [from, to), in credits of $0.05: a period's lot dies with the period."
+                      description: "What lapsed unspent in [from, to), in US dollars: a period's lot dies with the period."
                     charged:
                       type: integer
                       minimum: 0
                       description: "How many confirmed debits there were: the units of work paid for (a cell, a page, a found address, a turn is one each); a count of all debit rows would read the voided holds too."
                   required:
-                    - spent
-                    - granted
-                    - expired
+                    - spent_usd
+                    - granted_usd
+                    - expired_usd
                     - charged
               required:
                 - counts
@@ -8111,26 +8366,26 @@ components:
                   metrics:
                     type: object
                     properties:
-                      spent:
+                      spent_usd:
                         type: number
                         minimum: 0
-                        description: "What the confirmed debits took in [from, to), in credits of $0.05 (20 to the dollar: 0.5 is $0.025), two decimals: a pending hold is reserved, not spent; a released or expired hold never left the wallet."
-                      granted:
+                        description: "What the confirmed debits took in [from, to), in US dollars: a pending hold is reserved, not spent; a released or expired hold never left the wallet."
+                      granted_usd:
                         type: number
                         minimum: 0
-                        description: What the confirmed allocations and refunds brought in [from, to), in credits of $0.05.
-                      expired:
+                        description: What the confirmed allocations and refunds brought in [from, to), in US dollars.
+                      expired_usd:
                         type: number
                         minimum: 0
-                        description: "What lapsed unspent in [from, to), in credits of $0.05: a period's lot dies with the period."
+                        description: "What lapsed unspent in [from, to), in US dollars: a period's lot dies with the period."
                       charged:
                         type: integer
                         minimum: 0
                         description: "How many confirmed debits there were: the units of work paid for (a cell, a page, a found address, a turn is one each); a count of all debit rows would read the voided holds too."
                     required:
-                      - spent
-                      - granted
-                      - expired
+                      - spent_usd
+                      - granted_usd
+                      - expired_usd
                       - charged
                 required:
                   - key
@@ -9157,9 +9412,9 @@ components:
             email_inboxes:
               type: integer
               description: Inboxes the workspace may connect.
-            credits_per_month:
-              type: integer
-              description: "The workspace's Premium data & AI credits a month, in credits of $0.05 (20 to the dollar: 1,000 is $50), granted every month of service (one lot per grant, kept while the plan runs and burnt when the workspace leaves it)."
+            credits_usd_per_month:
+              type: number
+              description: The workspace's Premium data & AI credits a month, in US dollars, granted every month of service (one lot per grant, kept while the plan runs and burnt when the workspace leaves it).
             whitelabel:
               type: integer
               description: 1 = the workspace may register white label brands; 0 = not.
@@ -9180,7 +9435,7 @@ components:
             - created_by
             - linkedin_sender_profiles
             - email_inboxes
-            - credits_per_month
+            - credits_usd_per_month
             - whitelabel
             - created_at
             - updated_at
@@ -9287,9 +9542,9 @@ components:
                 email_inboxes:
                   type: integer
                   description: Inboxes the workspace may connect.
-                credits_per_month:
-                  type: integer
-                  description: "Premium data & AI credits granted to the workspace every month of service, in credits of $0.05 (20 to the dollar: 1,000 is $50)."
+                credits_usd_per_month:
+                  type: number
+                  description: Premium data & AI credits granted to the workspace every month of service, in US dollars.
                 whitelabel:
                   type: integer
                   description: 1 = the workspace may register white label brands, 0 = not.
@@ -9297,9 +9552,6 @@ components:
                   type: integer
                   description: "Not used on GetSales: always 0."
                 email_seats:
-                  type: integer
-                  description: "Not used on GetSales: always 0."
-                credits_per_period:
                   type: integer
                   description: "Not used on GetSales: always 0."
                 accounts:
@@ -9317,7 +9569,7 @@ components:
               required:
                 - linkedin_sender_profiles
                 - email_inboxes
-                - credits_per_month
+                - credits_usd_per_month
                 - whitelabel
               description: "The capacity snapshot: the allocation's quantities, zero when there is none."
             cluster_id:
@@ -10641,23 +10893,6 @@ components:
           required:
             - tier
           description: "The data subscription, the plan: one a bill, every plan holds one (a checkout without it: 422 data_subscription_required). The tier sets the day, the workspaces, the AI SDR and white label; data_subscription_tiers prices all three. Omit for a preview."
-        data:
-          type: object
-          properties:
-            credits:
-              type: integer
-              minimum: 0
-              maximum: 1000000
-              description: "0 alone passes: any other number is 422 data_credits_retired."
-            mode:
-              type: string
-              enum:
-                - recurring
-                - one_time
-              description: "recurring or one_time: neither is sold."
-          required:
-            - credits
-          description: "The old data line, not sold: anything but 0 is 422 data_credits_retired. Premium data & AI credits are vendor_credits, in dollars: usd once, monthly_usd a month. Omit."
         linkedin:
           type: object
           properties:
@@ -10764,7 +10999,7 @@ components:
               items:
                 type: object
                 additionalProperties: {}
-              description: "One per line ordered: line (data_subscription | linkedin | email | ai_sdr | vendor_credits, the one-time top-up | vendor_credits_monthly, the credits a month; data only as an older plan's, in a change's quote_after), its tier and limits, accounts, packages, licenses, credits (a data line's, of $0.05) or usd, rate_minor, monthly_minor and invoice_minor (vendor_credits_monthly: monthly_minor times 14 on 12 + 2)."
+              description: "One per line ordered: line (data_subscription | linkedin | email | ai_sdr | vendor_credits, the one-time top-up | vendor_credits_monthly, the credits a month), its tier and limits, accounts, packages, licenses or usd (whole dollars), rate_minor, monthly_minor and invoice_minor (vendor_credits_monthly: monthly_minor times 14 on 12 + 2)."
             monthly_minor:
               type: integer
               description: The recurring lines a month, before 12 + 2.
@@ -10795,7 +11030,7 @@ components:
               type: object
               additionalProperties:
                 type: number
-              description: "What the order grants a workspace: linkedin_sender_profiles, email_inboxes, credits_per_month (the Premium data & AI credits a month, in credits of $0.05: 20 to the dollar), whitelabel (1 with the Agency tier alone; with no tier 0 on a new order, the Business level's rule on a plan sold before the tiers)."
+              description: "What the order grants a workspace: linkedin_sender_profiles, email_inboxes, credits_usd_per_month (the Premium data & AI credits a month, in US dollars), whitelabel (1 with the Agency tier alone; with no tier 0 on a new order, the Business level's rule on a plan sold before the tiers)."
             entitlements:
               type: object
               properties:
@@ -11891,6 +12126,310 @@ components:
         - applied_filters
         - includes
         - meta
+    SearchBillingAccountsRequest:
+      type: object
+      description: Request body of `search_billing_accounts`.
+      properties:
+        filter:
+          type: object
+          properties:
+            q:
+              type: string
+              maxLength: 255
+              description: Infix match over the account name.
+            sid:
+              type: object
+              properties:
+                eq:
+                  type: string
+                in:
+                  type: array
+                  items:
+                    type: string
+              additionalProperties: false
+              description: Billing account sid(s).
+            whitelabel_sid:
+              type: object
+              properties:
+                eq:
+                  type: string
+                in:
+                  type: array
+                  items:
+                    type: string
+                is_null:
+                  type: boolean
+              additionalProperties: false
+              description: "Among the accounts the caller can reach: those marked with a brand; is_null true = the unmarked ones."
+            created_at:
+              type: object
+              properties:
+                gte:
+                  type: string
+                lte:
+                  type: string
+                gt:
+                  type: string
+                lt:
+                  type: string
+              additionalProperties: false
+              description: ISO 8601 bounds.
+            deleted_at:
+              type: object
+              properties:
+                gte:
+                  type: string
+                lte:
+                  type: string
+                is_null:
+                  type: boolean
+              additionalProperties: false
+              description: "Default scope is { is_null: true }."
+          description: "Field filters, ANDed: {field: {eq | ne | in | nin | gte | lte | gt | lt | is_null}}; q inside it is free text. Omit for every row."
+        include:
+          type: array
+          items:
+            type: string
+            enum:
+              - access
+              - owner
+          description: Relations to attach to every item; omit for the bare rows.
+        sort:
+          type: object
+          properties:
+            field:
+              type: string
+              enum:
+                - created_at
+                - name
+              description: The column to order by.
+            direction:
+              type: string
+              enum:
+                - asc
+                - desc
+              description: asc or desc; default desc.
+          required:
+            - field
+          description: One column and its direction; omit for the default order.
+        page_size:
+          type: integer
+          minimum: 0
+          maximum: 500
+          description: 0..500, default 50; 0 = counts only, 1 = the first row.
+        cursor:
+          type: string
+          nullable: true
+          description: pagination.next_cursor of the previous page.
+    SearchBillingAccountsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        operation:
+          type: string
+          enum:
+            - search
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              item:
+                type: object
+                properties:
+                  sid:
+                    type: string
+                    description: Billing account sid (bl_ac_...).
+                  owner_user_sid:
+                    type: string
+                    description: The user the account was made for (us_mb_...); it never changes.
+                  name:
+                    type: string
+                    description: "The account's name: born as its owner's full name, else their email; \"Deleted account\" once the owner is erased."
+                  whitelabel_sid:
+                    type: string
+                    nullable: true
+                    description: The brand its owner registered under (id_wl_...), written at birth; null for a user of ours.
+                  created_by:
+                    type: object
+                    properties:
+                      actor_type:
+                        type: string
+                        enum:
+                          - user
+                          - support
+                          - api_key
+                          - system
+                          - agent
+                      actor_sid:
+                        type: string
+                        nullable: true
+                      team_sid:
+                        type: string
+                      actor_name:
+                        type: string
+                        nullable: true
+                        description: The OAuth client that acted ("Claude", "n8n"); null for a user, an API key or a system job.
+                      oauth_client_sid:
+                        type: string
+                        nullable: true
+                        description: The acting OAuth client (id_oc_*); null off the OAuth path.
+                      reason:
+                        type: string
+                        nullable: true
+                        description: Why a system actor wrote the row (snapshot_capture_job, ...); null otherwise.
+                      permissions:
+                        type: object
+                        additionalProperties: {}
+                        description: "Internal audit context: the grant set the actor held at write time. Not a contract."
+                      cluster_id:
+                        type: integer
+                        nullable: true
+                        description: "Internal audit context: the cluster that served the write."
+                      trace_id:
+                        type: string
+                        nullable: true
+                        description: "Internal audit context: the trace id of the request that wrote the row."
+                    required:
+                      - actor_type
+                      - actor_sid
+                      - team_sid
+                      - permissions
+                    description: "Who made the row: the caller whose first need it was, or the platform."
+                  created_at:
+                    type: string
+                    nullable: true
+                    description: ISO 8601 UTC.
+                  updated_at:
+                    type: string
+                    nullable: true
+                    description: ISO 8601 UTC.
+                  deleted_at:
+                    type: string
+                    nullable: true
+                    description: ISO 8601 UTC; null = live. Set when the account ended with its owner.
+                required:
+                  - sid
+                  - owner_user_sid
+                  - name
+                  - whitelabel_sid
+                  - created_by
+                  - created_at
+                  - updated_at
+                  - deleted_at
+              included:
+                type: object
+                properties:
+                  access:
+                    type: object
+                    properties:
+                      allowed:
+                        type: boolean
+                        description: "True when the caller is one of the account's people: its owner, or a person its owner gave access to. Paying for a plan that lies in the account is not access. Always false for an API key."
+                      is_owner:
+                        type: boolean
+                        description: True when the caller is the account's owner.
+                    required:
+                      - allowed
+                      - is_owner
+                    description: "The caller's place among the account's people, who hand out its shares and manage every plan in it. Not the answer to \"may I change this plan\": that is the subscription's management include."
+                  owner:
+                    type: object
+                    nullable: true
+                    properties:
+                      sid:
+                        type: string
+                        description: The owner (us_mb_...).
+                      email:
+                        type: string
+                        description: The owner's email.
+                      first_name:
+                        type: string
+                        description: The owner's first name.
+                      last_name:
+                        type: string
+                        nullable: true
+                        description: The owner's last name; null when none.
+                    required:
+                      - sid
+                      - email
+                      - first_name
+                      - last_name
+                    description: "Who the account was made for, given to the account's people alone: null for any other reader, and once the owner is gone."
+            required:
+              - item
+              - included
+        pagination:
+          type: object
+          properties:
+            next_cursor:
+              type: string
+              nullable: true
+            has_more:
+              type: boolean
+            total_count:
+              type: integer
+              nullable: true
+          required:
+            - next_cursor
+            - has_more
+            - total_count
+        applied_filters:
+          type: object
+          additionalProperties: {}
+        includes:
+          type: array
+          items:
+            type: string
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+              description: UUID v7; same 128-bit value as the X-Trace-Id header.
+            span_id:
+              type: string
+              pattern: ^[0-9a-f]{16}$
+              description: 16 hex chars, root span of this request.
+            timestamp:
+              type: string
+              description: ISO 8601 UTC (Y-m-dTH:i:sZ), response time.
+            duration_ms:
+              type: integer
+              minimum: 0
+              description: Server-side wall clock.
+            team_sid:
+              type: string
+              nullable: true
+              description: The team this call ran in (the token team, or the team_sid override). Null when unauthenticated; absent from pre-2026-08-20 backends.
+            actor_type:
+              type: string
+              nullable: true
+              description: user | agent | api_key | system. Null when unauthenticated; absent from pre-2026-08-20 backends.
+          required:
+            - trace_id
+            - span_id
+            - timestamp
+            - duration_ms
+        counts:
+          type: object
+          properties:
+            total_count:
+              type: number
+              description: Accounts matching the filter.
+          required:
+            - total_count
+      required:
+        - success
+        - operation
+        - items
+        - pagination
+        - applied_filters
+        - includes
+        - meta
     SearchBillingProductsRequest:
       type: object
       description: Request body of `search_billing_products`.
@@ -12098,16 +12637,13 @@ components:
                       email_inboxes:
                         type: integer
                         description: "0 on this product: the line's price carries the inboxes."
-                      credits_per_month:
-                        type: integer
-                        description: "0 on this product: the line's price carries the credits."
+                      credits_usd_per_month:
+                        type: number
+                        description: "0 on this product: the line's price carries the Premium data & AI credits, in US dollars."
                       linkedin_seats:
                         type: integer
                         description: "Not used on GetSales: always 0."
                       email_seats:
-                        type: integer
-                        description: "Not used on GetSales: always 0."
-                      credits_per_period:
                         type: integer
                         description: "Not used on GetSales: always 0."
                       whitelabel:
@@ -12125,7 +12661,6 @@ components:
                     required:
                       - linkedin_seats
                       - email_seats
-                      - credits_per_period
                       - whitelabel
                     description: What one unit grants.
                   is_active:
@@ -12704,7 +13239,7 @@ components:
                     items:
                       type: object
                       additionalProperties: {}
-                    description: "One descriptor per line: line (data_subscription | linkedin | email | ai_sdr | vendor_credits_monthly | data) with its tier, accounts, packages, licenses, usd (the credits a month, whole dollars) or credits (an older data line's, of $0.05) and monthly_minor; empty on the trial."
+                    description: "One descriptor per line: line (data_subscription | linkedin | email | ai_sdr | vendor_credits_monthly) with its tier, accounts, packages, licenses or usd (the credits a month, whole dollars) and monthly_minor; empty on the trial."
                   card:
                     type: object
                     properties:
@@ -14791,9 +15326,9 @@ components:
                   email_inboxes:
                     type: integer
                     description: Inboxes the workspace may connect.
-                  credits_per_month:
-                    type: integer
-                    description: "The workspace's Premium data & AI credits a month, in credits of $0.05 (20 to the dollar: 1,000 is $50), granted every month of service (one lot per grant, kept while the plan runs and burnt when the workspace leaves it)."
+                  credits_usd_per_month:
+                    type: number
+                    description: The workspace's Premium data & AI credits a month, in US dollars, granted every month of service (one lot per grant, kept while the plan runs and burnt when the workspace leaves it).
                   whitelabel:
                     type: integer
                     description: 1 = the workspace may register white label brands; 0 = not.
@@ -14814,7 +15349,7 @@ components:
                   - created_by
                   - linkedin_sender_profiles
                   - email_inboxes
-                  - credits_per_month
+                  - credits_usd_per_month
                   - whitelabel
                   - created_at
                   - updated_at
@@ -15423,9 +15958,9 @@ components:
                       email_inboxes:
                         type: integer
                         description: Inboxes the workspace may connect.
-                      credits_per_month:
-                        type: integer
-                        description: "Premium data & AI credits granted to the workspace every month of service, in credits of $0.05 (20 to the dollar: 1,000 is $50)."
+                      credits_usd_per_month:
+                        type: number
+                        description: Premium data & AI credits granted to the workspace every month of service, in US dollars.
                       whitelabel:
                         type: integer
                         description: 1 = the workspace may register white label brands, 0 = not.
@@ -15433,9 +15968,6 @@ components:
                         type: integer
                         description: "Not used on GetSales: always 0."
                       email_seats:
-                        type: integer
-                        description: "Not used on GetSales: always 0."
-                      credits_per_period:
                         type: integer
                         description: "Not used on GetSales: always 0."
                       accounts:
@@ -15453,7 +15985,7 @@ components:
                     required:
                       - linkedin_sender_profiles
                       - email_inboxes
-                      - credits_per_month
+                      - credits_usd_per_month
                       - whitelabel
                     description: "The capacity snapshot: the allocation's quantities, zero when there is none."
                   cluster_id:
@@ -17041,10 +17573,10 @@ components:
           type: integer
           minimum: 0
           description: New inbox count.
-        credits_per_month:
-          type: integer
+        credits_usd_per_month:
+          type: number
           minimum: 0
-          description: New credits a month, in credits of $0.05 (20 to the dollar).
+          description: New Premium data & AI credits a month, in US dollars.
         whitelabel:
           type: integer
           minimum: 0
@@ -17125,9 +17657,9 @@ components:
             email_inboxes:
               type: integer
               description: Inboxes the workspace may connect.
-            credits_per_month:
-              type: integer
-              description: "The workspace's Premium data & AI credits a month, in credits of $0.05 (20 to the dollar: 1,000 is $50), granted every month of service (one lot per grant, kept while the plan runs and burnt when the workspace leaves it)."
+            credits_usd_per_month:
+              type: number
+              description: The workspace's Premium data & AI credits a month, in US dollars, granted every month of service (one lot per grant, kept while the plan runs and burnt when the workspace leaves it).
             whitelabel:
               type: integer
               description: 1 = the workspace may register white label brands; 0 = not.
@@ -17148,7 +17680,7 @@ components:
             - created_by
             - linkedin_sender_profiles
             - email_inboxes
-            - credits_per_month
+            - credits_usd_per_month
             - whitelabel
             - created_at
             - updated_at
@@ -17529,9 +18061,9 @@ components:
                 email_inboxes:
                   type: integer
                   description: Inboxes the workspace may connect.
-                credits_per_month:
-                  type: integer
-                  description: "Premium data & AI credits granted to the workspace every month of service, in credits of $0.05 (20 to the dollar: 1,000 is $50)."
+                credits_usd_per_month:
+                  type: number
+                  description: Premium data & AI credits granted to the workspace every month of service, in US dollars.
                 whitelabel:
                   type: integer
                   description: 1 = the workspace may register white label brands, 0 = not.
@@ -17539,9 +18071,6 @@ components:
                   type: integer
                   description: "Not used on GetSales: always 0."
                 email_seats:
-                  type: integer
-                  description: "Not used on GetSales: always 0."
-                credits_per_period:
                   type: integer
                   description: "Not used on GetSales: always 0."
                 accounts:
@@ -17559,7 +18088,7 @@ components:
               required:
                 - linkedin_sender_profiles
                 - email_inboxes
-                - credits_per_month
+                - credits_usd_per_month
                 - whitelabel
               description: "The capacity snapshot: the allocation's quantities, zero when there is none."
             cluster_id:

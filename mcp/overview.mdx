@@ -43,7 +43,7 @@ The tools are grouped by the entity they belong to, never by a menu. A prefix ex
 | `workspace.whitelabel` | Reseller Admin: brand, domain, certificate, email domain, clients. |
 | `knowledge-base` | How the product works, as published on https://docs.getsales.io: search the knowledge base, the guides and the API reference, and read a page whole. It holds no workspace data. |
 
-The server holds 331 tools in these 23 groups, and the public address serves 286 of them in 21. It serves every group but the tools that act on a channel or set up an account for one: a message is sent, approved or sent again in the GetSales app, a sender profile's accounts are connected there too, and a LinkedIn profile is read in the app. The full facade at `https://mcp2.getsales.io/mcp` and the groups' own URLs serve those tools to a signed-in client.
+The server holds 333 tools in these 23 groups, and the public address serves 288 of them in 21. It serves every group but the tools that act on a channel or set up an account for one: a message is sent, approved or sent again in the GetSales app, a sender profile's accounts are connected there too, and a LinkedIn profile is read in the app. The full facade at `https://mcp2.getsales.io/mcp` and the groups' own URLs serve those tools to a signed-in client.
 
 ## What to ask
 
@@ -67,7 +67,7 @@ Anything that changes state goes through the guardrails below. Reads run straigh
 
 ## Guardrails that matter for agents
 
-- **Dangerous tools preview first.** Each tool that deletes or cancels something, a conversation merge, a site key or an ingest key rotated, a subscription change, a webhook created or changed, and publishing or resuming a workflow: the first call answers a preview and a `commit_token` and changes nothing, and the same call with the same arguments plus the token executes. The token is single use and expires in 300 seconds. A plain write (an edit, a pause, a paid table run, capped by its `max_budget` when it has one) runs on the first call, on the user's word.
+- **Dangerous tools preview first.** Each tool that deletes or cancels something, a conversation merge, a site key or an ingest key rotated, a subscription change, a webhook created or changed, and publishing or resuming a workflow: the first call answers a preview and a `commit_token` and changes nothing, and the same call with the same arguments plus the token executes. The token is single use and expires in 300 seconds. A plain write (an edit, a pause, a paid table run, capped by its `max_budget_usd` when it has one) runs on the first call, on the user's word.
 - **Server-side rates.** 600 calls and 120 writes a minute per workspace, a batch of at most 16 messages, 25 seconds per backend call, and answers cut to a 48,000-character budget with a note when they were. A search page that does not fit comes back shorter, with `has_more` and `next_cursor` true to the rows it holds, so a plain cursor loop collects every row. Such a page counts as two calls.
 - **Typed errors.** A refused tool call is a tool result with `isError: true` and the same 16-code envelope as REST, with `recoverable` and a `suggestion` written for an LLM to act on. See [Envelopes and errors](/concepts/envelopes-and-errors).
 - **Every answer carries the trace.** `_meta.trace_id` on every tool result and the `X-Trace-Id` response header. Quote it when reporting a problem.

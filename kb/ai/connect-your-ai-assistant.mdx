@@ -1,6 +1,6 @@
 ---
 title: "Connect your AI assistant"
-description: "Connect Claude, ChatGPT, Cursor, Claude Code or any MCP client to GetSales at https://mcp2.getsales.io/mcp/public (286 tools in 21 groups behind four meta-tools): you sign in on a GetSales consent page and pick the workspaces, and the assistant works tables, workflows, the inbox, the AI SDR, signals and settings with your permissions. A delete, a cancel, a publish or a plan change answers a preview first, whose token expires in 300 seconds. This address has no tool that sends a message, approves a draft or connects an account, but a workflow the assistant publishes still sends, and so does the AI SDR where a scenario's level lets it. 600 calls and 120 writes a minute per workspace. Disconnect it under Settings, Connected apps. A headless client uses an API key (gs_live_)."
+description: "Connect Claude, ChatGPT, Cursor, Claude Code or any MCP client to GetSales at https://mcp2.getsales.io/mcp/public (288 tools in 21 groups behind four meta-tools): you sign in on a GetSales consent page and pick the workspaces, and the assistant works tables, workflows, the inbox, the AI SDR, signals and settings with your permissions. A delete, a cancel, a publish or a plan change answers a preview first, whose token expires in 300 seconds. This address has no tool that sends a message, approves a draft or connects an account, but a workflow the assistant publishes still sends, and so does the AI SDR where a scenario's level lets it. 600 calls and 120 writes a minute per workspace. Disconnect it under Settings, Connected apps. A headless client uses an API key (gs_live_)."
 ---
 
 Connect an AI assistant to GetSales once, and it works in your workspace when you ask: it builds tables and
@@ -26,7 +26,7 @@ events:
    **Allow**.
 3. The assistant receives a token that lasts one hour and renews itself. Your sign-in never passes through the
    assistant.
-4. From then on the assistant finds the tool it needs among 286 tools in 21 groups, through four tools of its
+4. From then on the assistant finds the tool it needs among 288 tools in 21 groups, through four tools of its
    own: `search_tools`, `describe_tool`, `call_tool` and `list_toolsets`.
 
 The assistant never does more than you can: in each workspace it holds at most the permissions you hold there
@@ -266,10 +266,11 @@ that row costs. Prices are in
 [Plans, prices and billing](/kb/workspace/plans-credits-and-billing).
 
 - Before a column run or a play, the assistant can price it with
-  [`estimate_credits`](/api-reference/playtables/playtable_fields/estimate-the-price-of-paid-work), which answers a minimum, an
-  expected and a maximum, in units of $0.05 (20 to the dollar) that the assistant gives you in dollars.
-- A run takes a cap, `max_budget`, in the same units, and stops at it. A run with no cap is uncapped.
-- A column can carry a daily spending limit of its own (`daily_credit_limit`, per UTC day, in the same units).
+  [`estimate_cost`](/api-reference/playtables/playtable_fields/estimate-the-price-of-paid-work), which answers a minimum, an
+  expected and a maximum in US dollars (`min_usd`, `expected_usd`, `max_usd`).
+- A run takes a cap in dollars, `max_budget_usd`, set from the estimate's `max_usd`, and stops at it. A run with no
+  cap is uncapped.
+- A column can carry a daily spending limit of its own (`config.daily_limit_usd`, per UTC day, in dollars).
 - An AI search source has no estimate and no cap: it spends $0.025 on every page of results that returns
   someone, up to 100 pages, so a careful assistant says so and waits for your yes.
 - A plan change is charged to the subscription's card, not to the balance: after its preview shows the amount, the

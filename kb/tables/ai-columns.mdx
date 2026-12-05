@@ -105,9 +105,9 @@ and the rows the run had not reached go back to what they showed before it. **Ru
 **Choose number of rows to run**, **Run rows**, **Run N cells** and a cell's own **Run** run finished
 cells again and charge them again.
 
-API and MCP: [`estimate_credits`](/api-reference/playtables/playtable_fields/estimate-the-price-of-paid-work), then
+API and MCP: [`estimate_cost`](/api-reference/playtables/playtable_fields/estimate-the-price-of-paid-work), then
 [`create_playtable_run`](/api-reference/playtables/playtable_runs/run-a-table-job:-enrich-export-import-bulk-edit)
-with `type: enrich` and `max_budget`, and `config.auto_run` on the column through
+with `type: enrich` and `max_budget_usd`, and `config.auto_run` on the column through
 [`update_playtable_field`](/api-reference/playtables/playtable_fields/update-playtable-field).
 
 ## What happens when columns and runs wait for each other?
@@ -195,7 +195,7 @@ charged its real price when it runs. **Generate** and a condition generated from
 charged at their model's rate, and each preview is charged as one row. Formulas, templates, **Add as
 column** and a row that fails its condition cost nothing. A run you start in the app stops at the top
 of its estimate. A run started by **Auto-run** or by a workflow's **Run column** step has no budget:
-only the column's daily spending limit (`config.daily_credit_limit`, set over the API) and the workspace's
+only the column's daily spending limit (`config.daily_limit_usd`, set over the API) and the workspace's
 balance stop it. **Settings**, **Usage** shows what was spent, and on what.
 
 ## Why did a Use AI cell fail?
@@ -209,7 +209,7 @@ A Use AI cell that fails shows its reason, and the reason says what to change:
 | **Model declined** | `model_refused` | The model declined to answer this row. Nothing is charged | Reword the prompt or pick another model in the column's settings, then run the cell again |
 | **Model unavailable** | `model_not_in_catalog` | The model is not offered any more | Pick another model in the column's settings |
 | **Timed out** | `timeout` | The model took longer than 120 seconds, or 240 with web search | Run the cell again |
-| **Daily limit reached** | `daily_credit_limit_reached` | The column spent its daily limit | With **Auto-run** on it continues after 00:00 UTC, otherwise run the cell again tomorrow |
+| **Daily limit reached** | `daily_spend_limit_reached` | The column spent its daily limit | With **Auto-run** on it continues after 00:00 UTC, otherwise run the cell again tomorrow |
 | That the balance is empty | `allowance_exhausted` | The workspace's balance ran out during the run: this row failed, the run stopped, and the rows it had not reached went back to what they showed before it | Top up, then run the rows with errors and the rows that haven't run: **Run enrichment** in the strip under the column's name runs both at once |
 | **Run stopped at its budget** | `budget_exhausted` | The run reached the top of its estimate before this row: the run stopped, and the rows it had not reached went back to what they showed before it | Run the rows with errors and the rows that haven't run: **Run enrichment** in the strip under the column's name runs both at once |
 
@@ -236,8 +236,8 @@ A Use AI column runs only when something starts it, and a formula never calls a 
   until a run checks it again.
 - A column does not wait for a cell it reads that nobody has started: it reads that cell empty.
 - A formula or a template never calls a model and never costs anything.
-- The Use AI drawer has no daily spending limit: it is set over the API (`config.daily_credit_limit`, in units of
-  $0.05, 20 to the dollar).
+- The Use AI drawer has no daily spending limit: it is set over the API (`config.daily_limit_usd`, in US dollars,
+  from $0.01).
 - **Delay run** under **Run settings** is not saved with the column: a row runs as soon as its run
   reaches it.
 - Changing a prompt does not re-run the rows already answered.

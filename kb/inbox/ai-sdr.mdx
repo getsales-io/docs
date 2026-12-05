@@ -273,8 +273,8 @@ The AI SDR stops on a thread at one of four limits, and they end differently:
   reply scenario on **Autopilot**. A message that would wait for your OK anyway does not stop the thread there: a
   follow-up set to **After your OK**, the next message of a **Copilot** scenario, or any message on a thread you
   took over.
-- **Spends at most** $2 on a thread by default, $0.05 to $50. Over the API it is `credits_cap_per_conversation` in
-  `settings` on `update_agent`, a whole number of $0.05 units, 1 to 1,000 (40 is $2). At the cap the thread comes to
+- **Spends at most** $2 on a thread by default, $0.01 to $50. Over the API it is `cap_usd_per_conversation` in
+  `settings` on `update_agent`, in US dollars from 0.01 to 50 (2 by default). At the cap the thread comes to
   you with a task in **Needs you** and, by default, the hand-off email. A cap you do not raise fires again after the
   next turn.
 - **Messages in a dialog it leads** toward your goal: 10 in all, counted from the dialog's first message with its
