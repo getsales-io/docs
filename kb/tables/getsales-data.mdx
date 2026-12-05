@@ -1,0 +1,216 @@
+---
+title: "Find people and companies in GetSales data"
+description: "The Data page searches GetSales data, the people and companies your playtables do not hold yet, by role, company, location and more. A count is free, a search counts against the plan's day, and adding the people a search finds to a playtable, once or every day, spends one enrichment a record."
+---
+
+The **Data** page searches GetSales data: people and companies your workspace does not hold yet. Set
+filters, read the count, look through the list, then add who you want to a playtable, once or every
+day. Looking is cheap and taking is the add: a count is free, a search counts against the plan's
+searches of the day, and each record that lands in a playtable takes one enrichment.
+
+## What is GetSales data?
+
+GetSales data is people and companies beyond your own playtables, searched by who they are, where
+they work and where they live. It opens from **Data** in the sidebar, with two tabs, **People** and
+**Companies**.
+
+A search row names a person or a company and carries no way to reach them: the name, the title, the
+company and the location, with marks such as **Work email in our data**, **Phone in our data** and
+**Open profile**. The address, the number, a profile link and a company's domain are not shown. The
+record, with the contacts it holds, comes when you add the person or the company to a playtable.
+
+People who asked to be removed never show. A personal email is not handed over for people in the
+European Economic Area, the UK and Switzerland, with their territories and dependencies, nor when
+the person's country is unknown.
+
+The page shows to members whose role includes GetSales data (`can_view_data`): the workspace's
+owner and admins, **Operator** and **View only**. Saving a search needs `can_act_data`, which
+Operator has and View only does not.
+
+API and MCP: the `data` group, `search_data_people` and `search_data_companies`. The guide is
+[Search GetSales data](/guides/data-search).
+
+## How do I run a search?
+
+A search starts when the first filter is set:
+
+<Steps>
+  <Step title="Open Data and pick a tab">
+    Click **Data** in the sidebar and pick **People** or **Companies**. With no filter the page asks
+    **Who do you want to reach?** and lists your **Saved searches** and **Recent searches**.
+  </Step>
+  <Step title="Set the filters">
+    In **Filters** on the left, pick who you want: a **Job title**, a **Seniority**, a
+    **Department**, an **Industry**, a **Headcount**, a **Country**. The list and the count follow
+    each change.
+  </Step>
+  <Step title="Read the count">
+    The count stands above the list, exact up to 10,000 and **10,000+** past it. A count spends no
+    search.
+  </Step>
+  <Step title="Narrow and sort">
+    **Narrow to** offers one-click cuts such as **Open profile**, **Work email in our data** and
+    **New in role, 90 days**. The sort starts at **Most relevant**; **Most senior**, **Newest in
+    role** and **Most experienced** are the others for people.
+  </Step>
+  <Step title="Open a row">
+    Click a person or a company to read its card: the role and past roles, the education, the
+    company's facts, and which contacts our data holds for it.
+  </Step>
+</Steps>
+
+**Clear all** at the top of the filters brings the start view back.
+
+## Which filters can I set?
+
+For people, the filters are grouped as the column shows them:
+
+- **Role**: **Job title** in the **Current**, **Past** or **Either** title, with **Exclude**,
+  **Seniority** (Owner, C-level, VP, Head, Director, Manager, Senior, Entry), **Department**, **Time
+  in role**, **New in role, last 90 days** and **Years of experience**.
+- **Company**: **Current company** by names or domains, typed, brought with **Import a CSV** or
+  taken **From a playtable**, **Past companies**, **Industry**, **Headcount**, **Founded** and
+  **Company HQ**.
+- **Location**: **Country**, **Region or city**, or **Within a distance** of a city.
+- **Profile**: **Skills**, **School**, **Degree**, **Field of study**, **Profile language** and
+  **Keywords in the headline or about**.
+- **Contact data**: **Work email in our data**, with **Confirmed in the last year**, and **Phone in
+  our data**.
+- **Your workspace**: **Hide people already in my playtables**, on by default, and **Skip a
+  playtable or a list**.
+
+For companies: **Name or domain**, **Industry**, **Headcount**, **Founded**, **HQ country**, **HQ
+region or city**, **Company type**, **Business model**, **Keywords** and **Website: live,
+language**.
+
+A line under a filter says how much of the data carries it, for example that about 1 in 5 titles
+names no level, so those people match only while no **Seniority** is picked. A filter marked
+**Coming soon** is not offered yet.
+
+API and MCP: `suggest_data_search_values` answers the values a filter takes (an industry, a company,
+a place, a school, a skill).
+
+## Why does the list hide some people?
+
+A search shows only people new to your playtables. Above the list a line says how many it left out,
+**10 already in your playtables are hidden, so everything here is new to you**, with **Show them**
+beside it. Shown, each carries the mark **In your playtables** and cannot be added: a record is
+never added twice. **Hide them** puts the line back.
+
+## How do I add people to a playtable?
+
+**Add to playtable** takes the people the search finds, the best matches first:
+
+<Steps>
+  <Step title="Click Add to playtable">
+    With a search on screen, click **Add to playtable**. To add only some, tick their rows first:
+    the button then reads **Add 12 to playtable**.
+  </Step>
+  <Step title="Say how many">
+    In **Add people to a playtable**, set **How many** and, if you like, **How many a company** (the
+    most senior first). A line says how many of today's enrichments are left: each one added takes
+    one. More than today's number is allowed: the rest are added after 00:00 UTC.
+  </Step>
+  <Step title="Say where">
+    Under **Where**, pick **A new playtable** and name it, or **A playtable I have**.
+  </Step>
+  <Step title="Add">
+    Click **Add 200 people**. The page opens the playtable's **Data sources** tab, where the new
+    source, named **GetSales data**, shows its progress.
+  </Step>
+</Steps>
+
+The people land within minutes, each with what our data holds for it: the role, the company as the
+person's company in the playtable, and the work email and the phone when the record has them.
+Emails, phones and everything else are then set up in the playtable, with its columns.
+
+API and MCP: [`create_data_source`](/api-reference/playtables/data_sources/create-data-source) with
+`type: data_search` and a `payload` of the search's `filter` and how many to add, or `sids` for
+chosen rows. The create reads the filter as the search does and refuses one the search refuses.
+
+## How do I add new people every day?
+
+A saved search can feed a playtable by itself:
+
+<Steps>
+  <Step title="Save the search">
+    Click **Save search**. In **Save this search**, give it a **Name**. **Share with the
+    workspace** lets teammates see it under Saved searches and run it. Only you change it.
+  </Step>
+  <Step title="Switch on the daily add">
+    Tick **Add new people to a playtable by themselves**, pick **Which playtable** and set **How
+    many a day**.
+  </Step>
+  <Step title="Save">
+    Click **Save search**. The toast reads **Saved as Heads of Sales DACH: new people go to DACH
+    outbound every day**.
+  </Step>
+</Steps>
+
+Every UTC day the playtable gets up to that many people the search finds and the workspace does not
+hold yet, with nothing to press. The first batch lands at once. On the playtable's **Data sources**
+tab the source says when it has added the day's number: more come after 00:00 UTC. Pause or resume
+it there like any source.
+
+A saved search feeds one playtable. To feed a second one, save the search again under another name.
+Only the search's owner or a workspace admin can switch the daily add on, and a search that also
+shows what your playtables already hold cannot feed one.
+
+API and MCP: `create_data_search`, then `create_data_source` with `payload.data_search_sid`,
+`repeat: "daily"` and the number a day.
+
+## What are saved and recent searches?
+
+Every search you run is kept under **Recent searches** with what it found. **Save** gives one a name
+and moves it to **Saved searches**, which teammates see when it is shared. A saved search opens with
+one click from the start view or from the **Saved search** menu at the top of the filters, and its
+card says whether it feeds a playtable. **Rename** and **Delete** are in its menu. Only its owner or
+a workspace admin changes a saved search.
+
+Opening a search again the same day spends no search.
+
+## What do the daily limits count?
+
+The chip at the top right of the page, for example **12 of 50 searches today**, opens **Your data
+limits**. The limits belong to the plan's data subscription, every workspace on the plan shares
+them, and a new day starts at 00:00 UTC:
+
+| Plan | Searches a day | Results a search | Enrichments a day |
+|---|---|---|---|
+| **Startup** | 50 | 1,000 | 5,000 |
+| **Sales team** | 200 | 10,000 | 30,000 |
+| **Agency** | 1,000 | 100,000 | 150,000 |
+
+- A **count** is free.
+- A **search** counts when a new set of filters, a keyword or a sort opens a list. Scrolling the
+  list is free, up to the plan's results a search.
+- An **enrichment** counts when a record lands in a playtable. A person the workspace already holds
+  is left out and takes none.
+
+When the day's searches are used the page says **Today's 50 searches are used**: the count still
+moves with the filters and **Add to playtable** still takes the people the search finds. **Settings**,
+**Usage** shows the whole day under **Data today**. The limits are fair use: more in
+[Plans, prices and billing](/kb/workspace/plans-credits-and-billing).
+
+API and MCP: `get_data_usage` reads what is left today and when the day turns.
+
+## Can Creator do this for me?
+
+Yes. Ask Creator for an audience in plain words, for example "Add 200 heads of sales at German
+software companies of 51 to 200 people to a new table". Creator counts them in GetSales data first,
+which is free, and asks before it writes. A number in the ask is a one-time add of that many. With
+no number, or with "every day", it saves the search and adds a daily source, 50 a day unless you
+say otherwise.
+
+Ask "How big is our market?" and Creator sizes up to three audiences in one go, the whole market,
+the part you can serve and the part to win first. Each comes back as a grade such as **20,000+** or
+**\<1,000**, never as an exact number.
+
+## How do I search over the API or MCP?
+
+The Data API is `https://api2.getsales.io/data/v1`, and over MCP the same tools are the `data`
+group (`https://mcp2.getsales.io/mcp/data`). `search_data_people` and `search_data_companies` take
+the same filters as the page, and `page_size: 0` answers the count alone. `count_data_market` sizes
+up to three audiences in one call and answers a grade each. Adding is a data source of the
+playtable, as above. The guide with every filter, limit and refusal is
+[Search GetSales data](/guides/data-search).

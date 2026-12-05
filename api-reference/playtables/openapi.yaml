@@ -762,9 +762,9 @@ paths:
       description: |-
         Create an ingestion source into a table. `type` is required: one Sales Navigator link is a valid ai_search and a valid sender_search, so the link never decides.
 
-        ai_search: exactly one of url, payload.prompt or payload.filters; the pool runs it, $0.025 a page of 25. sender_search: sender_profile_sid with url, or payload.surface my_network, messenger or my_invitations; payload.repeat reruns it. post_engagement: a post, profile or company page link, or payload.keyword (target keyword); an own account reads free, else the pool, paid; preview_post_engagement reads it back first. find_people: payload.company_sids and/or company_filter, plus a prompt or filters. webhook: payload.records_path; the answer carries ingest_url (the credential: rotate to revoke). crm_list: a HubSpot segment by payload.connection_sid and list_id (read_provider_connection_crm_metadata kind lists finds it by name), read hourly unless payload.repeat. Only sender_search takes a sender.
+        ai_search: exactly one of url, payload.prompt or payload.filters; the pool runs it, $0.025 a page of 25. sender_search: sender_profile_sid with url, or payload.surface my_network, messenger or my_invitations; payload.repeat reruns it. post_engagement: a post, profile or company page link, or payload.keyword; an own account reads free, else the pool, paid; preview_post_engagement reads it back first. find_people: payload.company_sids and/or company_filter, plus a prompt or filters. webhook: payload.records_path; the answer carries ingest_url (the credential: rotate to revoke). crm_list: a CRM list by payload.connection_sid and list_id, read hourly unless payload.repeat. data_search: people or companies of GetSales data, one enrichment a record: payload.filter as search_data_people took it, sids or data_search_sid, with limit; repeat daily follows a saved search. Only sender_search takes a sender.
 
-        422 refusals, by field_errors[field][0].rule: url needs_sender, post_engagement (a post link in a search kind) or link_not_recognized; object_type or payload.target agreement; payload in; payload.collect required; sender_profile_sid linkedin_account_missing, sales_nav_required, recruiter_required or recruiter_signed_out; payload.connection_sid connection_not_found, connection_off or provider. No dedup. When NOT: blocking identifiers (create_stoplist_entry); feeding people into outreach (workflow sources).
+        422 refusals, by field_errors[field][0].rule: url needs_sender, post_engagement (a post link in a search kind) or link_not_recognized; object_type or payload.target agreement; payload in; sender_profile_sid linkedin_account_missing, sales_nav_required, recruiter_required or recruiter_signed_out. No dedup. When NOT: blocking identifiers (create_stoplist_entry); feeding people into outreach (workflow sources).
 
         Contract:
         - MCP tool `create_data_source`, registry package `mcp.playtables/data_sources`, mount `playtables.sources`.
@@ -1020,7 +1020,7 @@ paths:
       operationId: search_data_sources
       summary: Search data sources
       description: |-
-        The team's ingestion sources, one per pipeline into a table: ai_search (the pool, paid), sender_search (a sender profile's account), post_engagement (who engaged with posts), find_people, csv, webhook, crm_list (a CRM list). Filter by type, status, playtable_sid, sender_profile_sid; q matches names; include data_source_items_counts (the funnel, with the duplicates left elsewhere) or indexed_counts (rows the grids show). Rows that failed or duplicated: search_data_source_items.
+        The team's ingestion sources, one per pipeline into a table: ai_search (the pool, paid), sender_search (a sender profile's account), post_engagement (who engaged with posts), find_people, csv, webhook, crm_list (a CRM list), data_search (GetSales data). Filter by type, status, playtable_sid, sender_profile_sid; q matches names; include data_source_items_counts (the funnel, the duplicates left elsewhere) or indexed_counts (grid rows). Rows that failed or duplicated: search_data_source_items.
 
         Contract:
         - MCP tool `search_data_sources`, registry package `mcp.playtables/data_sources`, mount `playtables.sources`.
@@ -1167,7 +1167,7 @@ paths:
       operationId: update_data_source
       summary: Update data source
       description: |-
-        Partial edit of a source: rename, pause or resume (status active | paused), the mapping of rows not yet promoted, tags, duplicate policy, gate, another sender profile for a sender_search, a crm_list's interval or mapped properties. type, object_type and playtable_sid are immutable. A payload patch names only what its kind lets a caller change; payload.prompt rule plan_built and payload.url rule agreement mean the change is a new source. At least one field, else 422 nothing_to_update.
+        Partial edit of a source: rename, pause or resume (status active | paused), the mapping of rows not yet promoted, tags, duplicate policy, gate, another sender profile for a sender_search, a crm_list's interval or properties, a data_search's limit. type, object_type and playtable_sid are immutable. A payload patch names only what its kind lets a caller change; payload.prompt rule plan_built and payload.url rule agreement mean a new source. At least one field, else 422 nothing_to_update.
 
         Contract:
         - MCP tool `update_data_source`, registry package `mcp.playtables/data_sources`, mount `playtables.sources`.
@@ -8939,7 +8939,8 @@ components:
             - csv
             - webhook
             - crm_list
-          description: "Required: ai_search | sender_search | post_engagement | find_people | webhook | crm_list. A link that is no Sales Navigator search is no ai_search (422 url needs_sender). csv: create_data_source_upload_url, PUT the file, import_data_source."
+            - data_search
+          description: "Required: ai_search | sender_search | post_engagement | find_people | webhook | crm_list | data_search. A link that is no Sales Navigator search is no ai_search (422 url needs_sender). csv: create_data_source_upload_url, PUT the file, import_data_source."
         url:
           type: string
           maxLength: 15000
@@ -8950,7 +8951,7 @@ components:
           enum:
             - people
             - company
-          description: "What the rows become: people | company. Required for a description-mode ai_search. Elsewhere optional and checked for agreement with the link (or with the kind: find_people, webhook and crm_list always bring people)."
+          description: "What the rows become: people | company. Required for a description-mode ai_search and for a data_search by filter or sids. Elsewhere optional and checked against the link or the kind (find_people, webhook and crm_list always bring people)."
         name:
           type: string
           minLength: 1
@@ -8992,7 +8993,7 @@ components:
                 - daily
                 - weekly
                 - monthly
-              description: "sender_search, post_engagement, crm_list: hourly | daily | weekly | monthly reruns at that interval, bringing what is new (a post engagement: new people on the post, or new posts in the window); null or absent = once (a crm_list: hourly)."
+              description: "sender_search, post_engagement, crm_list: hourly | daily | weekly | monthly reruns it, bringing what is new; null or absent = once (a crm_list: hourly). data_search: daily alone, and only with data_search_sid of a saved search."
             target:
               type: string
               enum:
@@ -9083,10 +9084,49 @@ components:
               type: integer
               minimum: 1
               maximum: 25
-              description: find_people only. People taken per company (1..25); absent = the whole first search page (25).
+              description: "find_people: people taken per company (1..25); absent = the whole first search page (25). data_search with a people filter: at most this many of one employer, the most senior first."
             records_path:
               type: string
               description: webhook only. Where the array of records sits in an inbound body ("data.contacts"); absent = the body is the record or the array itself.
+            filter:
+              type: object
+              additionalProperties: {}
+              description: "data_search: who to add, the filter of search_data_people or search_data_companies: at least one key; no holding, held_in_playtable_sid or sid. Create reads it as the search does: a refused operator or value is 422 on payload.filter.<key>, nothing made."
+            sort:
+              type: object
+              properties:
+                field:
+                  type: string
+                  maxLength: 32
+                direction:
+                  type: string
+                  enum:
+                    - asc
+                    - desc
+              required:
+                - field
+              additionalProperties: false
+              description: "data_search with filter: the search's sort {field, direction}, which decides who is taken first. Absent = relevance, the most senior first."
+            sids:
+              type: array
+              items:
+                type: string
+                minLength: 18
+                maxLength: 18
+              minItems: 1
+              maxItems: 500
+              description: "data_search: chosen rows of a search (dt_pe_ or dt_co_ sids), 1 to 500, each once, added once; no limit, sort, per_company_limit or repeat beside them. With object_type."
+            data_search_sid:
+              type: string
+              minLength: 18
+              maxLength: 18
+              pattern: ^gd_sr_
+              description: "data_search: a saved or recent search (gd_sr_) instead of a filter; object_type follows it. Once: its filter is copied now. With repeat daily the source follows the SAVED search (422 not_saved for a recent one; one source a search)."
+            limit:
+              type: integer
+              minimum: 1
+              maximum: 100000
+              description: "data_search, required with filter or data_search_sid: how many to add in all, or a UTC day with repeat daily, 1 to 100,000. Each record that lands spends one enrichment of the plan's day (get_data_usage)."
             connection_sid:
               type: string
               minLength: 18
@@ -9124,7 +9164,7 @@ components:
                   - property
               maxItems: 25
               description: "crm_list: up to 25 more contact fields, {property, name}, each a text column on the people grid. The CRM's values win over our enrichment and are read again on every walk."
-          description: "Per kind: ai_search {prompt|filters}, sender_search {surface, repeat}, post_engagement {target, keyword, window, relevance, collect, repeat}, find_people {company_sids, company_filter, ...}, webhook {records_path}, crm_list {connection_sid, list_id, ...}."
+          description: "Per kind: ai_search {prompt|filters}, sender_search {surface}, post_engagement {target, window}, find_people {company_sids|company_filter}, webhook {records_path}, crm_list {connection_sid, list_id}, data_search {filter|sids|data_search_sid, limit}."
         field_mapping:
           type: array
           items:
@@ -9157,7 +9197,7 @@ components:
               - source
               - target_kind
               - target
-          description: Optional override for type=webhook (absent = attribute auto-detect at promotion); prohibited for the search kinds, whose collector emits the canonical parser shape, and for crm_list. A csv source gets its mapping at import.
+          description: Optional override for type=webhook (absent = attribute auto-detect at promotion); prohibited for the search kinds, whose collector emits the canonical parser shape, for crm_list and for data_search. A csv source gets its mapping at import.
         tag_sids:
           type: array
           items:
@@ -9177,7 +9217,7 @@ components:
           description: Default false - merge tag_sids onto matched duplicates.
         update_duplicate:
           type: boolean
-          description: "Default false. People only: a person already in the workspace takes the record's values (LinkedIn, emails, phones, mapped columns) instead of being left as they are; for a webhook that tells about people another source brought."
+          description: "Default false. People only: a person already in the workspace takes the record's values (LinkedIn, emails, phones, mapped columns) instead of being left as they are; for a webhook that tells about people another source brought. Refused on data_search."
         qualify:
           type: object
           nullable: true
@@ -9195,7 +9235,7 @@ components:
             - "on"
             - criterion
           additionalProperties: false
-          description: 'The source gate, "Check on save": {on, criterion}. A closed object (an unknown key is 422 rule invalid_qualify); on with no words is refused.'
+          description: 'The source gate, "Check on save": {on, criterion}. A closed object (an unknown key is 422 rule invalid_qualify); on with no words is refused, and so is on for a data_search.'
       required:
         - playtable_sid
         - type
@@ -9234,7 +9274,8 @@ components:
                 - csv
                 - webhook
                 - crm_list
-              description: "[ro] The source kind: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list. Immutable after create."
+                - data_search
+              description: "[ro] The source kind: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list | data_search. Immutable after create."
             object_type:
               type: string
               enum:
@@ -9416,9 +9457,35 @@ components:
                           type: integer
                           minimum: 0
                       description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, paid: $0.025 an engagement page, $0.005 a page of posts); each absent until its first read."
+                    limit:
+                      type: integer
+                      description: "data_search: how many it adds, in all or a UTC day when it repeats daily; the count of the rows on a source of chosen rows."
+                    data_search_sid:
+                      type: string
+                      description: "data_search, daily: the saved search (gd_sr_) it follows; linked_playtable_sid beside it is the table the link was made for."
+                    from_data_search_sid:
+                      type: string
+                      description: "data_search, once: the search (gd_sr_) its filter was copied from at create; nothing done to that search later changes the add."
+                    search_summary:
+                      type: string
+                      description: "data_search from a saved or recent search: one line of what it looks for, as the search said it at create."
+                    taken:
+                      type: integer
+                      minimum: 0
+                      description: "data_search: records taken so far, in all."
+                    taken_on_day:
+                      type: integer
+                      minimum: 0
+                      description: "data_search, daily: records taken on payload.day (YYYY-MM-DD, UTC)."
+                    walk_done:
+                      type: boolean
+                      description: "data_search, once: true when the add finished (its limit reached, or nobody left the workspace does not hold)."
+                    waiting:
+                      type: string
+                      description: "data_search, status active: why it takes nothing right now, tried again at next_collect_at with nothing to press. data_enrichments_spent (the day's enrichments, back at 00:00 UTC), data_lifetime_enrichments_spent, data_subscription_required (no data subscription), next_day (a daily source took its number for today), data_not_ready (GetSales data does not serve the workspace yet). A wait, never a failure."
                 - type: array
                   items: {}
-              description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at."
+              description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at. data_search (2026-12-02): filter with sort and per_company_limit (its own copy), or sids, or data_search_sid with linked_playtable_sid (the saved search a daily source follows); limit, repeat (daily or none), search_summary, from_data_search_sid, and its own state: taken, day with taken_on_day, walk_done, waiting (why it takes nothing right now), take (the take under way)."
             field_mapping:
               type: array
               nullable: true
@@ -9452,7 +9519,7 @@ components:
                   - source
                   - target_kind
                   - target
-              description: "source→target entries: set at import for csv (and may be []), an optional override for webhook (absent = attribute auto-detect at promotion), forbidden for the search kinds (their collector emits the canonical parser shape) and for crm_list."
+              description: "source→target entries: set at import for csv (and may be []), an optional override for webhook (absent = attribute auto-detect at promotion), forbidden for the search kinds (their collector emits the canonical parser shape), for crm_list and for data_search."
             tag_sids:
               type: array
               nullable: true
@@ -9500,11 +9567,11 @@ components:
             status_reason:
               type: string
               nullable: true
-              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
+              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say); a data_search paused: search_deleted (the saved search it follows was deleted or is no longer shared), filter_invalid (GetSales data no longer takes one of its filters: add from the search again in a new source), search_not_followed (the saved search feeds another table, or only its owner or an admin links it), search_out_of_reach (its filter reads a table the person no longer reaches), data_search_refused (resume tries again); a data_search that only waits stays active with payload.waiting, …"
             next_collect_at:
               type: string
               nullable: true
-              description: ISO 8601 UTC - the collect clock of a search kind or a crm_list, advanced by checkpoints and the repeat interval (sync_data_source sets it to now). null for csv and webhook, and nulled on a sender search once its repeats are set up to run on their own schedule.
+              description: "ISO 8601 UTC - the collect clock of a search kind, a crm_list or a data_search (when a waiting one is tried again: 00:00 UTC for the day's enrichments or a daily source's next take), advanced by checkpoints and the repeat interval (sync_data_source sets it to now). null for csv and webhook, and nulled on a sender search once its repeats are set up to run on their own schedule."
             created_by:
               type: object
               properties:
@@ -22447,7 +22514,8 @@ components:
                 - csv
                 - webhook
                 - crm_list
-              description: "[ro] The source kind: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list. Immutable after create."
+                - data_search
+              description: "[ro] The source kind: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list | data_search. Immutable after create."
             object_type:
               type: string
               enum:
@@ -22629,9 +22697,35 @@ components:
                           type: integer
                           minimum: 0
                       description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, paid: $0.025 an engagement page, $0.005 a page of posts); each absent until its first read."
+                    limit:
+                      type: integer
+                      description: "data_search: how many it adds, in all or a UTC day when it repeats daily; the count of the rows on a source of chosen rows."
+                    data_search_sid:
+                      type: string
+                      description: "data_search, daily: the saved search (gd_sr_) it follows; linked_playtable_sid beside it is the table the link was made for."
+                    from_data_search_sid:
+                      type: string
+                      description: "data_search, once: the search (gd_sr_) its filter was copied from at create; nothing done to that search later changes the add."
+                    search_summary:
+                      type: string
+                      description: "data_search from a saved or recent search: one line of what it looks for, as the search said it at create."
+                    taken:
+                      type: integer
+                      minimum: 0
+                      description: "data_search: records taken so far, in all."
+                    taken_on_day:
+                      type: integer
+                      minimum: 0
+                      description: "data_search, daily: records taken on payload.day (YYYY-MM-DD, UTC)."
+                    walk_done:
+                      type: boolean
+                      description: "data_search, once: true when the add finished (its limit reached, or nobody left the workspace does not hold)."
+                    waiting:
+                      type: string
+                      description: "data_search, status active: why it takes nothing right now, tried again at next_collect_at with nothing to press. data_enrichments_spent (the day's enrichments, back at 00:00 UTC), data_lifetime_enrichments_spent, data_subscription_required (no data subscription), next_day (a daily source took its number for today), data_not_ready (GetSales data does not serve the workspace yet). A wait, never a failure."
                 - type: array
                   items: {}
-              description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at."
+              description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at. data_search (2026-12-02): filter with sort and per_company_limit (its own copy), or sids, or data_search_sid with linked_playtable_sid (the saved search a daily source follows); limit, repeat (daily or none), search_summary, from_data_search_sid, and its own state: taken, day with taken_on_day, walk_done, waiting (why it takes nothing right now), take (the take under way)."
             field_mapping:
               type: array
               nullable: true
@@ -22665,7 +22759,7 @@ components:
                   - source
                   - target_kind
                   - target
-              description: "source→target entries: set at import for csv (and may be []), an optional override for webhook (absent = attribute auto-detect at promotion), forbidden for the search kinds (their collector emits the canonical parser shape) and for crm_list."
+              description: "source→target entries: set at import for csv (and may be []), an optional override for webhook (absent = attribute auto-detect at promotion), forbidden for the search kinds (their collector emits the canonical parser shape), for crm_list and for data_search."
             tag_sids:
               type: array
               nullable: true
@@ -22713,11 +22807,11 @@ components:
             status_reason:
               type: string
               nullable: true
-              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
+              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say); a data_search paused: search_deleted (the saved search it follows was deleted or is no longer shared), filter_invalid (GetSales data no longer takes one of its filters: add from the search again in a new source), search_not_followed (the saved search feeds another table, or only its owner or an admin links it), search_out_of_reach (its filter reads a table the person no longer reaches), data_search_refused (resume tries again); a data_search that only waits stays active with payload.waiting, …"
             next_collect_at:
               type: string
               nullable: true
-              description: ISO 8601 UTC - the collect clock of a search kind or a crm_list, advanced by checkpoints and the repeat interval (sync_data_source sets it to now). null for csv and webhook, and nulled on a sender search once its repeats are set up to run on their own schedule.
+              description: "ISO 8601 UTC - the collect clock of a search kind, a crm_list or a data_search (when a waiting one is tried again: 00:00 UTC for the day's enrichments or a daily source's next take), advanced by checkpoints and the repeat interval (sync_data_source sets it to now). null for csv and webhook, and nulled on a sender search once its repeats are set up to run on their own schedule."
             created_by:
               type: object
               properties:
@@ -23059,6 +23153,7 @@ components:
                     - csv
                     - webhook
                     - crm_list
+                    - data_search
                 in:
                   type: array
                   items:
@@ -23071,8 +23166,9 @@ components:
                       - csv
                       - webhook
                       - crm_list
+                      - data_search
               additionalProperties: false
-              description: "The kind tabs of the sources page: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list."
+              description: "The kind tabs of the sources page: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list | data_search."
             object_type:
               type: object
               properties:
@@ -35272,7 +35368,8 @@ components:
                 - csv
                 - webhook
                 - crm_list
-              description: "[ro] The source kind: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list. Immutable after create."
+                - data_search
+              description: "[ro] The source kind: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list | data_search. Immutable after create."
             object_type:
               type: string
               enum:
@@ -35454,9 +35551,35 @@ components:
                           type: integer
                           minimum: 0
                       description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, paid: $0.025 an engagement page, $0.005 a page of posts); each absent until its first read."
+                    limit:
+                      type: integer
+                      description: "data_search: how many it adds, in all or a UTC day when it repeats daily; the count of the rows on a source of chosen rows."
+                    data_search_sid:
+                      type: string
+                      description: "data_search, daily: the saved search (gd_sr_) it follows; linked_playtable_sid beside it is the table the link was made for."
+                    from_data_search_sid:
+                      type: string
+                      description: "data_search, once: the search (gd_sr_) its filter was copied from at create; nothing done to that search later changes the add."
+                    search_summary:
+                      type: string
+                      description: "data_search from a saved or recent search: one line of what it looks for, as the search said it at create."
+                    taken:
+                      type: integer
+                      minimum: 0
+                      description: "data_search: records taken so far, in all."
+                    taken_on_day:
+                      type: integer
+                      minimum: 0
+                      description: "data_search, daily: records taken on payload.day (YYYY-MM-DD, UTC)."
+                    walk_done:
+                      type: boolean
+                      description: "data_search, once: true when the add finished (its limit reached, or nobody left the workspace does not hold)."
+                    waiting:
+                      type: string
+                      description: "data_search, status active: why it takes nothing right now, tried again at next_collect_at with nothing to press. data_enrichments_spent (the day's enrichments, back at 00:00 UTC), data_lifetime_enrichments_spent, data_subscription_required (no data subscription), next_day (a daily source took its number for today), data_not_ready (GetSales data does not serve the workspace yet). A wait, never a failure."
                 - type: array
                   items: {}
-              description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at."
+              description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at. data_search (2026-12-02): filter with sort and per_company_limit (its own copy), or sids, or data_search_sid with linked_playtable_sid (the saved search a daily source follows); limit, repeat (daily or none), search_summary, from_data_search_sid, and its own state: taken, day with taken_on_day, walk_done, waiting (why it takes nothing right now), take (the take under way)."
             field_mapping:
               type: array
               nullable: true
@@ -35490,7 +35613,7 @@ components:
                   - source
                   - target_kind
                   - target
-              description: "source→target entries: set at import for csv (and may be []), an optional override for webhook (absent = attribute auto-detect at promotion), forbidden for the search kinds (their collector emits the canonical parser shape) and for crm_list."
+              description: "source→target entries: set at import for csv (and may be []), an optional override for webhook (absent = attribute auto-detect at promotion), forbidden for the search kinds (their collector emits the canonical parser shape), for crm_list and for data_search."
             tag_sids:
               type: array
               nullable: true
@@ -35538,11 +35661,11 @@ components:
             status_reason:
               type: string
               nullable: true
-              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
+              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say); a data_search paused: search_deleted (the saved search it follows was deleted or is no longer shared), filter_invalid (GetSales data no longer takes one of its filters: add from the search again in a new source), search_not_followed (the saved search feeds another table, or only its owner or an admin links it), search_out_of_reach (its filter reads a table the person no longer reaches), data_search_refused (resume tries again); a data_search that only waits stays active with payload.waiting, …"
             next_collect_at:
               type: string
               nullable: true
-              description: ISO 8601 UTC - the collect clock of a search kind or a crm_list, advanced by checkpoints and the repeat interval (sync_data_source sets it to now). null for csv and webhook, and nulled on a sender search once its repeats are set up to run on their own schedule.
+              description: "ISO 8601 UTC - the collect clock of a search kind, a crm_list or a data_search (when a waiting one is tried again: 00:00 UTC for the day's enrichments or a daily source's next take), advanced by checkpoints and the repeat interval (sync_data_source sets it to now). null for csv and webhook, and nulled on a sender search once its repeats are set up to run on their own schedule."
             created_by:
               type: object
               properties:
@@ -39853,6 +39976,7 @@ components:
                 - csv
                 - webhook
                 - crm_list
+                - data_search
               description: "The kind to create with this plan: ai_search for an open search, find_people for a company_scoped one."
             object_type:
               type: string
@@ -46141,7 +46265,8 @@ components:
                 - csv
                 - webhook
                 - crm_list
-              description: "[ro] The source kind: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list. Immutable after create."
+                - data_search
+              description: "[ro] The source kind: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list | data_search. Immutable after create."
             object_type:
               type: string
               enum:
@@ -46323,9 +46448,35 @@ components:
                           type: integer
                           minimum: 0
                       description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, paid: $0.025 an engagement page, $0.005 a page of posts); each absent until its first read."
+                    limit:
+                      type: integer
+                      description: "data_search: how many it adds, in all or a UTC day when it repeats daily; the count of the rows on a source of chosen rows."
+                    data_search_sid:
+                      type: string
+                      description: "data_search, daily: the saved search (gd_sr_) it follows; linked_playtable_sid beside it is the table the link was made for."
+                    from_data_search_sid:
+                      type: string
+                      description: "data_search, once: the search (gd_sr_) its filter was copied from at create; nothing done to that search later changes the add."
+                    search_summary:
+                      type: string
+                      description: "data_search from a saved or recent search: one line of what it looks for, as the search said it at create."
+                    taken:
+                      type: integer
+                      minimum: 0
+                      description: "data_search: records taken so far, in all."
+                    taken_on_day:
+                      type: integer
+                      minimum: 0
+                      description: "data_search, daily: records taken on payload.day (YYYY-MM-DD, UTC)."
+                    walk_done:
+                      type: boolean
+                      description: "data_search, once: true when the add finished (its limit reached, or nobody left the workspace does not hold)."
+                    waiting:
+                      type: string
+                      description: "data_search, status active: why it takes nothing right now, tried again at next_collect_at with nothing to press. data_enrichments_spent (the day's enrichments, back at 00:00 UTC), data_lifetime_enrichments_spent, data_subscription_required (no data subscription), next_day (a daily source took its number for today), data_not_ready (GetSales data does not serve the workspace yet). A wait, never a failure."
                 - type: array
                   items: {}
-              description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at."
+              description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at. data_search (2026-12-02): filter with sort and per_company_limit (its own copy), or sids, or data_search_sid with linked_playtable_sid (the saved search a daily source follows); limit, repeat (daily or none), search_summary, from_data_search_sid, and its own state: taken, day with taken_on_day, walk_done, waiting (why it takes nothing right now), take (the take under way)."
             field_mapping:
               type: array
               nullable: true
@@ -46359,7 +46510,7 @@ components:
                   - source
                   - target_kind
                   - target
-              description: "source→target entries: set at import for csv (and may be []), an optional override for webhook (absent = attribute auto-detect at promotion), forbidden for the search kinds (their collector emits the canonical parser shape) and for crm_list."
+              description: "source→target entries: set at import for csv (and may be []), an optional override for webhook (absent = attribute auto-detect at promotion), forbidden for the search kinds (their collector emits the canonical parser shape), for crm_list and for data_search."
             tag_sids:
               type: array
               nullable: true
@@ -46407,11 +46558,11 @@ components:
             status_reason:
               type: string
               nullable: true
-              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
+              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say); a data_search paused: search_deleted (the saved search it follows was deleted or is no longer shared), filter_invalid (GetSales data no longer takes one of its filters: add from the search again in a new source), search_not_followed (the saved search feeds another table, or only its owner or an admin links it), search_out_of_reach (its filter reads a table the person no longer reaches), data_search_refused (resume tries again); a data_search that only waits stays active with payload.waiting, …"
             next_collect_at:
               type: string
               nullable: true
-              description: ISO 8601 UTC - the collect clock of a search kind or a crm_list, advanced by checkpoints and the repeat interval (sync_data_source sets it to now). null for csv and webhook, and nulled on a sender search once its repeats are set up to run on their own schedule.
+              description: "ISO 8601 UTC - the collect clock of a search kind, a crm_list or a data_search (when a waiting one is tried again: 00:00 UTC for the day's enrichments or a daily source's next take), advanced by checkpoints and the repeat interval (sync_data_source sets it to now). null for csv and webhook, and nulled on a sender search once its repeats are set up to run on their own schedule."
             created_by:
               type: object
               properties:
@@ -53943,6 +54094,7 @@ components:
                     - csv
                     - webhook
                     - crm_list
+                    - data_search
                 in:
                   type: array
                   items:
@@ -53955,8 +54107,9 @@ components:
                       - csv
                       - webhook
                       - crm_list
+                      - data_search
               additionalProperties: false
-              description: "The kind tabs of the sources page: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list."
+              description: "The kind tabs of the sources page: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list | data_search."
             object_type:
               type: object
               properties:
@@ -54152,7 +54305,8 @@ components:
                       - csv
                       - webhook
                       - crm_list
-                    description: "[ro] The source kind: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list. Immutable after create."
+                      - data_search
+                    description: "[ro] The source kind: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list | data_search. Immutable after create."
                   object_type:
                     type: string
                     enum:
@@ -54334,9 +54488,35 @@ components:
                                 type: integer
                                 minimum: 0
                             description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, paid: $0.025 an engagement page, $0.005 a page of posts); each absent until its first read."
+                          limit:
+                            type: integer
+                            description: "data_search: how many it adds, in all or a UTC day when it repeats daily; the count of the rows on a source of chosen rows."
+                          data_search_sid:
+                            type: string
+                            description: "data_search, daily: the saved search (gd_sr_) it follows; linked_playtable_sid beside it is the table the link was made for."
+                          from_data_search_sid:
+                            type: string
+                            description: "data_search, once: the search (gd_sr_) its filter was copied from at create; nothing done to that search later changes the add."
+                          search_summary:
+                            type: string
+                            description: "data_search from a saved or recent search: one line of what it looks for, as the search said it at create."
+                          taken:
+                            type: integer
+                            minimum: 0
+                            description: "data_search: records taken so far, in all."
+                          taken_on_day:
+                            type: integer
+                            minimum: 0
+                            description: "data_search, daily: records taken on payload.day (YYYY-MM-DD, UTC)."
+                          walk_done:
+                            type: boolean
+                            description: "data_search, once: true when the add finished (its limit reached, or nobody left the workspace does not hold)."
+                          waiting:
+                            type: string
+                            description: "data_search, status active: why it takes nothing right now, tried again at next_collect_at with nothing to press. data_enrichments_spent (the day's enrichments, back at 00:00 UTC), data_lifetime_enrichments_spent, data_subscription_required (no data subscription), next_day (a daily source took its number for today), data_not_ready (GetSales data does not serve the workspace yet). A wait, never a failure."
                       - type: array
                         items: {}
-                    description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at."
+                    description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at. data_search (2026-12-02): filter with sort and per_company_limit (its own copy), or sids, or data_search_sid with linked_playtable_sid (the saved search a daily source follows); limit, repeat (daily or none), search_summary, from_data_search_sid, and its own state: taken, day with taken_on_day, walk_done, waiting (why it takes nothing right now), take (the take under way)."
                   field_mapping:
                     type: array
                     nullable: true
@@ -54370,7 +54550,7 @@ components:
                         - source
                         - target_kind
                         - target
-                    description: "source→target entries: set at import for csv (and may be []), an optional override for webhook (absent = attribute auto-detect at promotion), forbidden for the search kinds (their collector emits the canonical parser shape) and for crm_list."
+                    description: "source→target entries: set at import for csv (and may be []), an optional override for webhook (absent = attribute auto-detect at promotion), forbidden for the search kinds (their collector emits the canonical parser shape), for crm_list and for data_search."
                   tag_sids:
                     type: array
                     nullable: true
@@ -54418,11 +54598,11 @@ components:
                   status_reason:
                     type: string
                     nullable: true
-                    description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
+                    description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say); a data_search paused: search_deleted (the saved search it follows was deleted or is no longer shared), filter_invalid (GetSales data no longer takes one of its filters: add from the search again in a new source), search_not_followed (the saved search feeds another table, or only its owner or an admin links it), search_out_of_reach (its filter reads a table the person no longer reaches), data_search_refused (resume tries again); a data_search that only waits stays active with payload.waiting, …"
                   next_collect_at:
                     type: string
                     nullable: true
-                    description: ISO 8601 UTC - the collect clock of a search kind or a crm_list, advanced by checkpoints and the repeat interval (sync_data_source sets it to now). null for csv and webhook, and nulled on a sender search once its repeats are set up to run on their own schedule.
+                    description: "ISO 8601 UTC - the collect clock of a search kind, a crm_list or a data_search (when a waiting one is tried again: 00:00 UTC for the day's enrichments or a daily source's next take), advanced by checkpoints and the repeat interval (sync_data_source sets it to now). null for csv and webhook, and nulled on a sender search once its repeats are set up to run on their own schedule."
                   created_by:
                     type: object
                     properties:
@@ -72767,7 +72947,8 @@ components:
                 - csv
                 - webhook
                 - crm_list
-              description: "[ro] The source kind: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list. Immutable after create."
+                - data_search
+              description: "[ro] The source kind: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list | data_search. Immutable after create."
             object_type:
               type: string
               enum:
@@ -72949,9 +73130,35 @@ components:
                           type: integer
                           minimum: 0
                       description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, paid: $0.025 an engagement page, $0.005 a page of posts); each absent until its first read."
+                    limit:
+                      type: integer
+                      description: "data_search: how many it adds, in all or a UTC day when it repeats daily; the count of the rows on a source of chosen rows."
+                    data_search_sid:
+                      type: string
+                      description: "data_search, daily: the saved search (gd_sr_) it follows; linked_playtable_sid beside it is the table the link was made for."
+                    from_data_search_sid:
+                      type: string
+                      description: "data_search, once: the search (gd_sr_) its filter was copied from at create; nothing done to that search later changes the add."
+                    search_summary:
+                      type: string
+                      description: "data_search from a saved or recent search: one line of what it looks for, as the search said it at create."
+                    taken:
+                      type: integer
+                      minimum: 0
+                      description: "data_search: records taken so far, in all."
+                    taken_on_day:
+                      type: integer
+                      minimum: 0
+                      description: "data_search, daily: records taken on payload.day (YYYY-MM-DD, UTC)."
+                    walk_done:
+                      type: boolean
+                      description: "data_search, once: true when the add finished (its limit reached, or nobody left the workspace does not hold)."
+                    waiting:
+                      type: string
+                      description: "data_search, status active: why it takes nothing right now, tried again at next_collect_at with nothing to press. data_enrichments_spent (the day's enrichments, back at 00:00 UTC), data_lifetime_enrichments_spent, data_subscription_required (no data subscription), next_day (a daily source took its number for today), data_not_ready (GetSales data does not serve the workspace yet). A wait, never a failure."
                 - type: array
                   items: {}
-              description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at."
+              description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at. data_search (2026-12-02): filter with sort and per_company_limit (its own copy), or sids, or data_search_sid with linked_playtable_sid (the saved search a daily source follows); limit, repeat (daily or none), search_summary, from_data_search_sid, and its own state: taken, day with taken_on_day, walk_done, waiting (why it takes nothing right now), take (the take under way)."
             field_mapping:
               type: array
               nullable: true
@@ -72985,7 +73192,7 @@ components:
                   - source
                   - target_kind
                   - target
-              description: "source→target entries: set at import for csv (and may be []), an optional override for webhook (absent = attribute auto-detect at promotion), forbidden for the search kinds (their collector emits the canonical parser shape) and for crm_list."
+              description: "source→target entries: set at import for csv (and may be []), an optional override for webhook (absent = attribute auto-detect at promotion), forbidden for the search kinds (their collector emits the canonical parser shape), for crm_list and for data_search."
             tag_sids:
               type: array
               nullable: true
@@ -73033,11 +73240,11 @@ components:
             status_reason:
               type: string
               nullable: true
-              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
+              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say); a data_search paused: search_deleted (the saved search it follows was deleted or is no longer shared), filter_invalid (GetSales data no longer takes one of its filters: add from the search again in a new source), search_not_followed (the saved search feeds another table, or only its owner or an admin links it), search_out_of_reach (its filter reads a table the person no longer reaches), data_search_refused (resume tries again); a data_search that only waits stays active with payload.waiting, …"
             next_collect_at:
               type: string
               nullable: true
-              description: ISO 8601 UTC - the collect clock of a search kind or a crm_list, advanced by checkpoints and the repeat interval (sync_data_source sets it to now). null for csv and webhook, and nulled on a sender search once its repeats are set up to run on their own schedule.
+              description: "ISO 8601 UTC - the collect clock of a search kind, a crm_list or a data_search (when a waiting one is tried again: 00:00 UTC for the day's enrichments or a daily source's next take), advanced by checkpoints and the repeat interval (sync_data_source sets it to now). null for csv and webhook, and nulled on a sender search once its repeats are set up to run on their own schedule."
             created_by:
               type: object
               properties:
@@ -75109,7 +75316,12 @@ components:
             records_path:
               type: string
               description: webhook only.
-          description: "Merged in, the kind's own keys only: ai_search {prompt}, sender_search {repeat, url}, post_engagement {repeat, window, relevance, collect}, find_people {per_company_limit, prompt}, webhook {records_path}, crm_list {repeat, properties}; else 422."
+            limit:
+              type: integer
+              minimum: 1
+              maximum: 100000
+              description: "data_search, but not one of chosen rows: how many it adds, in all or a UTC day. What it adds is fixed at create."
+          description: "Merged in, per kind: ai_search {prompt}, sender_search {repeat, url}, post_engagement {repeat, window, relevance, collect}, find_people {per_company_limit, prompt}, webhook {records_path}, crm_list {repeat, properties}, data_search {limit}; else 422."
         tag_sids:
           type: array
           nullable: true
@@ -75191,7 +75403,8 @@ components:
                 - csv
                 - webhook
                 - crm_list
-              description: "[ro] The source kind: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list. Immutable after create."
+                - data_search
+              description: "[ro] The source kind: ai_search | sender_search | post_engagement | find_people | csv | webhook | crm_list | data_search. Immutable after create."
             object_type:
               type: string
               enum:
@@ -75373,9 +75586,35 @@ components:
                           type: integer
                           minimum: 0
                       description: "post_engagement: the reads made for the source so far, by the team's own LinkedIn accounts (own, free) and by the platform pool (pool, paid: $0.025 an engagement page, $0.005 a page of posts); each absent until its first read."
+                    limit:
+                      type: integer
+                      description: "data_search: how many it adds, in all or a UTC day when it repeats daily; the count of the rows on a source of chosen rows."
+                    data_search_sid:
+                      type: string
+                      description: "data_search, daily: the saved search (gd_sr_) it follows; linked_playtable_sid beside it is the table the link was made for."
+                    from_data_search_sid:
+                      type: string
+                      description: "data_search, once: the search (gd_sr_) its filter was copied from at create; nothing done to that search later changes the add."
+                    search_summary:
+                      type: string
+                      description: "data_search from a saved or recent search: one line of what it looks for, as the search said it at create."
+                    taken:
+                      type: integer
+                      minimum: 0
+                      description: "data_search: records taken so far, in all."
+                    taken_on_day:
+                      type: integer
+                      minimum: 0
+                      description: "data_search, daily: records taken on payload.day (YYYY-MM-DD, UTC)."
+                    walk_done:
+                      type: boolean
+                      description: "data_search, once: true when the add finished (its limit reached, or nobody left the workspace does not hold)."
+                    waiting:
+                      type: string
+                      description: "data_search, status active: why it takes nothing right now, tried again at next_collect_at with nothing to press. data_enrichments_spent (the day's enrichments, back at 00:00 UTC), data_lifetime_enrichments_spent, data_subscription_required (no data subscription), next_day (a daily source took its number for today), data_not_ready (GetSales data does not serve the workspace yet). A wait, never a failure."
                 - type: array
                   items: {}
-              description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at."
+              description: "Kind-discriminated config JSON, validated per kind server-side. ai_search: prompt | url + platform + surface, filters + engine (the stored plan), plan_chips / plan_warnings (the unmatched terms of a filter_unresolved pause among them), next_page / latest_page (the walk cursor), collect_error (what stopped the walk: kind transient | refused, http, code, reason, message, fields; with status_reason collect_failed | collect_interrupted). sender_search: url + platform + surface, repeat, and the collector's own cursor (next_page / latest_page for the Recruiter walker, poll_since / poll_cursor / poll_max for the network and inbox pollers; the bus-served surfaces keep none). find_people: company_sids, next_index, per_company_limit, prompt, filters + engine. csv: file_path, file_type, mode, total_rows, config, match. webhook: records_path. post_engagement (2026-10-28): target + post {urn} | person {ln_nickname; ln_id, ln_member_id, name once resolved} | company {ln_nickname, ln_id, name, logo_url}, window, relevance, collect, repeat, and the walk's own state: stage (posts | judge | engage | done), posts (what it read, with verdicts and feed cursors), cycle, reads {own, pool}, next_page / latest_page, migrated_from on a row born as a search with a post link before the kind existed. crm_list (2026-11-17): connection_sid, provider, list_id, list_name, repeat, linkedin_property, properties (each with the field_slug of its column), and the walk's own state: walk_id and walk_after (the page cursor while a read is under way), last_walk_at. data_search (2026-12-02): filter with sort and per_company_limit (its own copy), or sids, or data_search_sid with linked_playtable_sid (the saved search a daily source follows); limit, repeat (daily or none), search_summary, from_data_search_sid, and its own state: taken, day with taken_on_day, walk_done, waiting (why it takes nothing right now), take (the take under way)."
             field_mapping:
               type: array
               nullable: true
@@ -75409,7 +75648,7 @@ components:
                   - source
                   - target_kind
                   - target
-              description: "source→target entries: set at import for csv (and may be []), an optional override for webhook (absent = attribute auto-detect at promotion), forbidden for the search kinds (their collector emits the canonical parser shape) and for crm_list."
+              description: "source→target entries: set at import for csv (and may be []), an optional override for webhook (absent = attribute auto-detect at promotion), forbidden for the search kinds (their collector emits the canonical parser shape), for crm_list and for data_search."
             tag_sids:
               type: array
               nullable: true
@@ -75457,11 +75696,11 @@ components:
             status_reason:
               type: string
               nullable: true
-              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say), …"
+              description: "Reason token behind a paused or failed state (max 2048): playtable_deleted, sales_nav_required, recruiter_required, recruiter_reauth_required, executor_account_missing, plan_failed, filter_unresolved (an ai_search paused right after its plan: a term of the description matched no search value, named in payload.plan_warnings as \"unresolved: industries 'Marketing and Advertising'\"; resume walks the plan without it, other words are a new source), collect_failed, collect_interrupted, post_unavailable (the post could not be read: deleted or private), target_not_found (no page at the slug), allowance_exhausted (the balance ran out for the AI post filter; paused), crm_list_scope_missing (failed: the HubSpot grant predates the lists scope; connect the portal again, then status active), crm_list_unreadable (failed: HubSpot refused the read, the segment deleted, say); a data_search paused: search_deleted (the saved search it follows was deleted or is no longer shared), filter_invalid (GetSales data no longer takes one of its filters: add from the search again in a new source), search_not_followed (the saved search feeds another table, or only its owner or an admin links it), search_out_of_reach (its filter reads a table the person no longer reaches), data_search_refused (resume tries again); a data_search that only waits stays active with payload.waiting, …"
             next_collect_at:
               type: string
               nullable: true
-              description: ISO 8601 UTC - the collect clock of a search kind or a crm_list, advanced by checkpoints and the repeat interval (sync_data_source sets it to now). null for csv and webhook, and nulled on a sender search once its repeats are set up to run on their own schedule.
+              description: "ISO 8601 UTC - the collect clock of a search kind, a crm_list or a data_search (when a waiting one is tried again: 00:00 UTC for the day's enrichments or a daily source's next take), advanced by checkpoints and the repeat interval (sync_data_source sets it to now). null for csv and webhook, and nulled on a sender search once its repeats are set up to run on their own schedule."
             created_by:
               type: object
               properties:

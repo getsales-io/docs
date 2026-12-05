@@ -2,8 +2,8 @@
 
 Developer documentation for GetSales, served at [docs.getsales.io](https://docs.getsales.io):
 quickstart, authentication, the response contract, the webhooks guide, MCP setup, and the
-generated reference for the whole public contract: five services, 349 operations (Playtables 126,
-Unibox 109, ID and Teams 65, Integrations 32, Signals 17).
+generated reference for the whole public contract: six services, 359 operations (Playtables 126,
+Unibox 109, ID and Teams 65, Integrations 32, Signals 17, Data 10).
 
 Related:
 
@@ -20,7 +20,7 @@ gs.docs/
 ├── guides/webhook-events.mdx  # GENERATED: every webhook event's payload, from the Integrations spec
 ├── api-reference/
 │   ├── overview.mdx           # hand-written intro to the reference
-│   └── {playtables,unibox,signals,integrations,id}/openapi.yaml   # GENERATED, synced copies
+│   └── {playtables,unibox,signals,integrations,id,data}/openapi.yaml   # GENERATED, synced copies
 ├── sync-openapi.sh            # pulls the specs in from gs.openapi.public, then renders the events page
 ├── scripts/webhook-events.mjs # renders guides/webhook-events.mdx from the Integrations copy
 └── logo/, favicon.svg         # brand assets (the app's own mark and the landing's wordmark)
@@ -28,7 +28,7 @@ gs.docs/
 
 ## The api-reference specs are generated. Do not edit them here.
 
-The five `openapi.yaml` files are byte-identical copies of
+The six `openapi.yaml` files are byte-identical copies of
 `product/openapi/gs.openapi.public/services/<svc>/openapi.yaml` in the getsales.io monorepo,
 which is itself projected from the Zod MCP tool registry in `product/mcp/gs.mcp`. The chain is
 one-way:

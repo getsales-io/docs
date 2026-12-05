@@ -4,7 +4,7 @@ sidebarTitle: "Overview"
 description: "Your GetSales workspace, exposed as Model Context Protocol tools an AI agent can call."
 ---
 
-GetSales runs a managed MCP server for your workspace at `https://mcp2.getsales.io/mcp/public`. Claude, Cursor, ChatGPT or a custom agent runtime can build tables, enrich rows, author and run workflows, read the inbox and the AI SDR's drafts, train the AI SDR, and watch signals in a workspace you own.
+GetSales runs a managed MCP server for your workspace at `https://mcp2.getsales.io/mcp/public`. Claude, Cursor, ChatGPT or a custom agent runtime can build tables, search GetSales data for the people and companies to fill them with, enrich rows, author and run workflows, read the inbox and the AI SDR's drafts, train the AI SDR, and watch signals in a workspace you own.
 
 MCP and REST are the same contract. Every tool maps 1:1 to an endpoint in the [API reference](/api-reference/overview), but for the two tools of `knowledge-base`, which read this documentation: one Zod schema defines the tool, the endpoint and this documentation, so an agent and your backend code see identical shapes and work under the same server-side rules.
 
@@ -23,7 +23,7 @@ The tools are grouped by the entity they belong to, never by a menu. A prefix ex
 | `playtables.columns` | Build a column, try a prompt on one row, estimate the price, start and stop a run, inspect a cell. |
 | `playtables.rows` | The rows of all tables, people and companies: find, read, edit, merge duplicates, read a LinkedIn profile, the feed of what happened to each. |
 | `playtables.crm` | The CRM mechanics of rows: pipeline stages, tags, notes, and the stoplist (block, unblock, check a value across every table). External CRMs are `workspace.integrations`. |
-| `playtables.sources` | Where rows come from: data sources of seven kinds, a list of your CRM among them, their items and their funnel. |
+| `playtables.sources` | Where rows come from: data sources of eight kinds, a list of your CRM and a search of GetSales data among them, their items and their funnel. |
 | `playtables.workflows` | Build, validate, publish, run and edit a workflow, and decide who enters it. |
 | `playtables.workflow-records` | One row per person in a workflow and its tasks: where the person stands, pause, resume, restart, exit, approve or retry a step. |
 | `inbox` | Work the inbox: find a thread, read it, reply, approve or cancel drafts, close, hand over, stoplist, tasks, link a thread to a person. |
@@ -33,6 +33,7 @@ The tools are grouped by the entity they belong to, never by a menu. A prefix ex
 | `ai-sdr.agents` | The AI SDR itself: create it, its Brief, Rules, hosts, voice, scenarios, plans, runs and how it did. |
 | `ai-sdr.training` | What the AI SDR knows and how it learns: Knowledge (answers and the documents they come from), the golden set, hints, tests on a real thread, one "teach it" entry. |
 | `signals` | Who was on your site and who viewed a profile, and the plays that react to a table's facts. |
+| `data` | Search GetSales data, people and companies beyond your own tables: find and count them by who they are and where they work, size a market's three audiences in one call, look up the values a filter takes, keep saved searches, read what is left of the plan's day. Rows carry no contact. Adding what a search found is a data source of `playtables.sources`. See [Search GetSales data](/guides/data-search). |
 | `workspace.team` | The General, Profile and Teammates panels: who you are and in which workspace, the onboarding cards and the website read for them, members and invites, account emails. |
 | `workspace.access` | The API keys and OAuth panels: which keys stand and what is connected, revoke a leaked key, disconnect an app. Keys are minted over REST, never through a model. |
 | `workspace.billing` | The Subscription, Usage and Invoices panels: what was bought, the balance left in dollars and what it went on, a price or capacity change, reseller allocations. |
@@ -42,7 +43,7 @@ The tools are grouped by the entity they belong to, never by a menu. A prefix ex
 | `workspace.whitelabel` | Reseller Admin: brand, domain, certificate, email domain, clients. |
 | `knowledge-base` | How the product works, as published on https://docs.getsales.io: search the knowledge base, the guides and the API reference, and read a page whole. It holds no workspace data. |
 
-The server holds 316 tools in these 22 groups, and the public address serves 272 of them in 20. It serves every group but the tools that act on a channel or set up an account for one: a message is sent, approved or sent again in the GetSales app, a sender profile's accounts are connected there too, and a LinkedIn profile is read in the app. The full facade at `https://mcp2.getsales.io/mcp` and the groups' own URLs serve those tools to a signed-in client.
+The server holds 331 tools in these 23 groups, and the public address serves 286 of them in 21. It serves every group but the tools that act on a channel or set up an account for one: a message is sent, approved or sent again in the GetSales app, a sender profile's accounts are connected there too, and a LinkedIn profile is read in the app. The full facade at `https://mcp2.getsales.io/mcp` and the groups' own URLs serve those tools to a signed-in client.
 
 ## What to ask
 
@@ -51,6 +52,8 @@ Once a client is connected, the agent picks the tools itself from a plain reques
 | Ask | What the agent does |
 |---|---|
 | "Build a table of marketing agencies in Berlin and find their heads of growth" | creates a table, adds a company search as its data source and a Find people column that runs on every row that lands |
+| "How many heads of sales are there at German software companies of 51 to 200 people?" | looks up the industry's value, counts the people in GetSales data without spending a search, and says how many of them you already hold |
+| "Add them to a new table, three a company, 50 a day" | creates the table, saves the search with three a company and adds it as a data source that follows it: up to 50 people every day, one enrichment a person |
 | "Which of my tables are still importing?" | searches the data sources by status and reports each table's progress |
 | "Find and verify a work email for everyone in this table without one" | adds the enrichment column over the rows that need it and reports the fill's estimate before it runs |
 | "Show me the replies from this week that nobody answered" | searches the conversations by state and last inbound message, newest first |

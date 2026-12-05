@@ -1,0 +1,316 @@
+---
+title: "Search GetSales data"
+description: "Find and count people and companies beyond your own tables over the API or MCP, save the search, and add what it finds to a table. Covers what a row carries, what the plan's day counts, and the refusals."
+---
+
+GetSales data is people and companies you do not hold yet. The Data service searches them by who they are, where they work and where they live. A search answers rows that name a person or a company and carry no way to reach them. The record, with the contacts it holds, comes when you add the person or the company to a table.
+
+Two things follow from that split, and the rest of this page is their detail:
+
+- **Looking is cheap.** A count is free, a search counts against the plan's searches of the day, and scrolling it is free.
+- **Taking is the add.** Adding a person or a company to a table spends one enrichment of the plan's day, and it is a data source of the table, not a call of this service.
+
+<Tip>
+  **Give this to your AI agent** with who you sell to:
+
+  "On GetSales (MCP connector at `https://mcp2.getsales.io/mcp/public`, or REST at api2.getsales.io with my key): count how many people in GetSales data fit WHO I SELL TO, without spending a search. Look up the ids of the companies, places and industries I name before you filter by them. Show me the count and the first page, tell me how many searches and enrichments are left today, and wait for my yes before you add anybody to a table."
+</Tip>
+
+## 1. Base URL and rights
+
+The Data service is at `https://api2.getsales.io/data/v1`. Auth is the same as everywhere: `Authorization: Bearer <token>` with an [API key, an OAuth access token or a session JWT](/authentication).
+
+| What you do | Permission |
+|---|---|
+| Search people and companies, read saved searches, look up filter values, read what is left today | `can_view_data` |
+| Save, change and delete your own searches | `can_act_data` |
+| Change or delete any saved search of the workspace | `can_manage_data` |
+| Read the history of usage by day | `can_view_billing` |
+| Add people or companies to a table | the table rights of Playtables |
+
+Searching what the workspace already holds (`holding` sent as `held` or `any`, or a filter that names one of your tables) also needs the right to see the workspace's people.
+
+## 2. Count first
+
+`page_size: 0` answers the count alone. It spends no search and writes nothing. A day allows 20 counts for each search of your plan (1,000 on Startup); past that a count answers `429` with `data_counts_spent` until 00:00 UTC, and a search still works.
+
+```bash
+curl -X POST "https://api2.getsales.io/data/v1/api/data-people/search" \
+  -H "Authorization: Bearer $GETSALES_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "filter": {
+      "seniority":         { "in": ["head", "vp", "director"] },
+      "department":        { "in": ["sales"] },
+      "company_headcount": { "in": ["11_50", "51_200"] },
+      "country":           { "in": ["DE"] }
+    },
+    "page_size": 0
+  }'
+```
+
+```json
+{
+  "success": true,
+  "operation": "search",
+  "items": [],
+  "pagination": { "next_cursor": null, "has_more": false, "total_count": null },
+  "counts": {
+    "total_count": 4380,
+    "total_capped": false,
+    "held_count": 212,
+    "results_limit": 1000,
+    "groups": {}
+  }
+}
+```
+
+- `counts.total_count` is exact up to 10,000. Past that it stays 10,000 and `total_capped` is true: say "more than 10,000".
+- `counts.held_count` is how many of the matching people your workspace already holds. They are left out of the search by default and are never added twice. It reads 0 for a caller who may not see the workspace's people.
+- `counts.results_limit` is how deep one search goes on your plan.
+- `pagination.total_count` is always null here: the count lives in `counts`.
+
+Companies work the same way at `POST https://api2.getsales.io/data/v1/api/data-companies/search`.
+
+### Size a market: three audiences in one call
+
+`POST https://api2.getsales.io/data/v1/api/data-searches/count-market` sizes up to three audiences at once: the whole market (`tam`), the part you can serve (`sam`) and the part you go after first (`som`). Each ring is a `kind` (`people` or `companies`) and a filter. The answer is a grade for each ring, the step of a ladder the ring stands on, and nothing else: never a number, and no row.
+
+```bash
+curl -X POST "https://api2.getsales.io/data/v1/api/data-searches/count-market" \
+  -H "Authorization: Bearer $GETSALES_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "rings": {
+      "tam": { "kind": "companies", "filter": { "industry": { "in": ["Software Development"] }, "country": { "in": ["DE"] } } },
+      "sam": { "kind": "people",    "filter": { "seniority": { "in": ["head", "vp"] }, "department": { "in": ["sales"] }, "company_industry": { "in": ["Software Development"] }, "country": { "in": ["DE"] } } },
+      "som": { "kind": "people",    "filter": { "title": { "in": ["head of sales"] }, "company_industry": { "in": ["Software Development"] }, "company_headcount": { "in": ["51_200"] }, "country": { "in": ["DE"] } } }
+    }
+  }'
+```
+
+```json
+{
+  "success": true,
+  "operation": "action",
+  "action": "count-market",
+  "item": null,
+  "result": {
+    "rings": {
+      "tam": { "kind": "companies", "grade": "20000_plus", "floor": 20000, "label": "20,000+" },
+      "sam": { "kind": "people", "grade": "5000_plus", "floor": 5000, "label": "5,000+" },
+      "som": { "kind": "people", "grade": "under_1000", "floor": 0, "label": "<1,000" }
+    }
+  }
+}
+```
+
+- `grade` is one of ten steps: `under_1000`, `1000_plus`, `5000_plus`, `10000_plus`, `20000_plus`, `50000_plus`, `100000_plus`, `200000_plus`, `500000_plus` and `1000000_plus`. `under_1000` is fewer than 1,000, none included. Every other step is that many or more; `1000000_plus` is the top, and nothing above it is said. `floor` is the least a ring on its step holds, and `label` is the step as a person reads it: say a ring's size in those words.
+- A market count never answers a number. For an exact count use a search with `page_size: 0`: it is exact up to 10,000.
+- The whole of GetSales data is counted, whatever your workspace holds, so there is no `held_count` here, and the key needs the right to see the workspace's people (`can_view_people`) beside `can_view_data`: without it the call answers `403` with the reason `holding_out_of_reach`. Count with a search (`page_size: 0`) when you want your own rows left out.
+- A ring's filter takes the fields that describe an audience, and at least one of them. People: `title`, `any_title`, `seniority`, `department`, `company_industry`, `company_headcount`, `company_founded_year`, `company_country`, `company_place_sid`, `country`, `place_sid`. Companies: `industry`, `headcount`, `founded_year`, `country`, `place_sid`. Any other field of a search answers `422` with the rule `not_an_audience_key`.
+- It spends no search. Each ring draws one of the day's counts, all the rings of a call or none. A call that ends in `503` keeps the counts it drew.
+
+## 3. Search, then page
+
+The same request with a page (`page_size` 1 to 100, default 25) is a search.
+
+- A first page spends **one search** of the plan's day, unless the same search already ran that day on your subscription. The same search means the same filter, sort and per-company limit, whoever sent it.
+- A further page (send `pagination.next_cursor` back as `cursor`) spends nothing, up to `counts.results_limit` rows.
+- A search that fails or finds nobody spends no search. A first page that finds nobody draws on the day's counts, as a count does.
+- People and companies draw on the same searches of the day.
+
+`per_company_limit` (1 to 25, people only) keeps at most that many people of one employer, the most senior first. `counts.total_count` is counted before it.
+
+`sort` takes one field and a direction. People sort by `relevance` (the default), `role_started_on`, `years_experience` or `seniority`. Companies sort by `relevance`, `headcount`, `followers`, `founded_year` or `people_count`.
+
+<Warning>
+The two searches take no `include`, and they refuse a top-level key they do not have with a `422` that names it. A request the service could not read whole is never answered as if it had asked for less.
+</Warning>
+
+## 4. What a row carries
+
+A person's row: `sid` (`dt_pe_...`), `full_name`, `title`, `seniority`, `department`, `role_started_on`, `years_experience`, the current employer (`company`: its `sid`, `name`, `industry`, `headcount` and `country`), `location`, and flags and counts for what the record holds: `has_work_email`, `work_email_confirmed`, `has_personal_email`, `has_phone`, `open_profile`, `past_roles_count`, `schools_count`, `skills_count`. `held` says whether your workspace already holds the person.
+
+A company's row: `sid` (`dt_co_...`), `name`, `industry`, `headcount`, `founded_year`, `location`, `followers`, `people_count`, `has_domain`, `has_about`, `specialities_count` and `held`.
+
+No row carries an email, a phone, a profile link or a company's domain. The flags say what you would get. `has_personal_email` is never true for a person in the EEA, the UK or Switzerland, or for one whose country is unknown.
+
+## 5. Filters
+
+`filter` is an object of fields, each with an object of operators, as on every list endpoint ([Pagination and filtering](/concepts/pagination-and-filtering)). Each field's operators and values are in the reference of the two searches. The ones you will reach for first:
+
+| You want | People filter | Companies filter |
+|---|---|---|
+| Words anywhere in the profile or the company | `q` | `q` |
+| A title phrase | `title`, `past_title`, `any_title` | |
+| A level or a function | `seniority`, `department` | |
+| New in role | `role_started_months_ago: { "lte": 3 }` | |
+| An employer by id or by domain | `company_sid`, `company_domain` | `sid`, `domain` |
+| The companies of one of your tables | `company_in_playtable_sid` | |
+| Industry and size | `company_industry`, `company_headcount` | `industry`, `headcount` |
+| A country, a region or a city | `country`, `place_sid` | `country`, `place_sid` |
+| A distance around a city | `near_place_sid` with `near_km` | `near_place_sid` with `near_km` |
+| What the record holds | `has_work_email`, `work_email_confirmed`, `has_phone` | `has_domain` |
+| What you already hold | `holding`, `held_in_playtable_sid` | `holding`, `held_in_playtable_sid` |
+
+A list holds at most 500 values (100 sids, 50 title phrases). An unknown field, an operator a field does not take or a value of the wrong kind is a `422` that names the path. Nothing is dropped.
+
+### Look up the values a filter takes
+
+A company, a place, an industry, a school or a skill is filtered by a value you cannot guess. `POST https://api2.getsales.io/data/v1/api/data-searches/suggest-values` answers them by what was typed, and spends no search (a suggestion asked by a whole company domain draws on the day's counts):
+
+```json POST /data/v1/api/data-searches/suggest-values
+{ "field": "place", "q": "Mun", "country": "DE" }
+```
+
+```json
+{
+  "success": true,
+  "operation": "action",
+  "action": "suggest-values",
+  "item": null,
+  "result": {
+    "field": "place",
+    "filter_keys": ["place_sid", "near_place_sid", "company_place_sid", "company_near_place_sid"],
+    "values": [{ "value": "gd_pl_Qm3xT8vK2nLp", "label": "Munich, Germany", "hint": "city" }],
+    "has_more": false
+  }
+}
+```
+
+`field` is one of `title`, `company`, `industry`, `place`, `skill`, `school`, `degree`, `field_of_study`, `time_zone` and `profile_language`. A company answers `dt_co_...` sids, a place `gd_pl_...` sids, the others the strings a filter takes. `industry`, `time_zone` and `profile_language` are closed lists, answered whole with no `q`. `values` instead of `q` puts names on values already in a filter, which is how you read what the sids of a saved search stand for. No answer carries a domain.
+
+### What you already hold
+
+By default a search leaves out the people and companies your workspace holds in its tables, whatever brought them there: a CSV, a LinkedIn search, an earlier add. `holding: { "eq": "held" }` shows them, `{ "eq": "any" }` shows both, and each is a search of its own. A row shown this way is still a row: to read what a table holds about a person, search the table.
+
+## 6. Save a search
+
+A search that ran with a page is kept for the person who ran it as a recent search. Saving gives it a name and shares it with the workspace:
+
+```json POST /data/v1/api/data-searches
+{
+  "name": "Heads of Sales DACH",
+  "kind": "people",
+  "filter": {
+    "seniority":  { "in": ["head", "vp"] },
+    "department": { "in": ["sales"] },
+    "country":    { "in": ["DE", "AT", "CH"] }
+  }
+}
+```
+
+- `kind` is `people` or `companies`. `source_sid` instead of `kind` and `filter` saves a search you can see as it is stored.
+- `shared: false` keeps it to its owner. Saving spends nothing, and the same search under the same name again answers `already_exists: true`.
+- To run a saved or recent search, send its sid as `data_search_sid` to either search, instead of `filter` and `sort`.
+- `PATCH https://api2.getsales.io/data/v1/api/data-searches/{sid}` renames it, shares it or replaces its filter whole. Send `expected_search_key` (the `search_key` you read) to be refused with `409 search_changed` when somebody changed it in between.
+- `DELETE https://api2.getsales.io/data/v1/api/data-searches/{sid}` removes it. A search that feeds a table answers `409 delete_blocked` with the soft blocker `stop_feeding` until the call repeats with `acknowledge[]=stop_feeding`.
+
+## 7. Add people or companies to a table
+
+Adding is a data source of the table, on the Playtables service. Its `type` is `data_search`, and its `payload` says who to add in exactly one of three ways.
+
+The filter a search ran, kept as the source's own copy:
+
+```json POST /playtables/v1/api/data-sources
+{
+  "playtable_sid": "pt_tb_8Kq2mZ4vL9xA",
+  "type": "data_search",
+  "object_type": "people",
+  "payload": {
+    "filter": {
+      "seniority":  { "in": ["head", "vp"] },
+      "department": { "in": ["sales"] },
+      "country":    { "in": ["DE"] }
+    },
+    "per_company_limit": 3,
+    "limit": 500
+  }
+}
+```
+
+Rows you chose, by their sids (1 to 500, added once):
+
+```json
+{ "playtable_sid": "pt_tb_8Kq2mZ4vL9xA", "type": "data_search", "object_type": "people",
+  "payload": { "sids": ["dt_pe_Hx7kQ3mN2pL4", "dt_pe_Rt5wB9cD1fGh"] } }
+```
+
+A saved search, followed every day:
+
+```json
+{ "playtable_sid": "pt_tb_8Kq2mZ4vL9xA", "type": "data_search",
+  "payload": { "data_search_sid": "gd_sr_Hx7kQ3mN2pL4", "limit": 100, "repeat": "daily" } }
+```
+
+- `limit` is how many to add in all, or a UTC day when `repeat` is `daily`. A daily source follows a **saved** search, so save the search first. One saved search feeds one source.
+- `object_type` is `people` or `company`. With `data_search_sid` it follows the search.
+- A filter here names at least one key and takes no `holding`, `held_in_playtable_sid` or `sid`: an add takes what the workspace does not hold, and chosen rows travel as `sids`.
+- The source reads a filter the way the search does when it is created, so a filter the search refuses is refused right there and nothing is made. A count with the same filter tells you the same first, with how many there are.
+- What the create refuses, as `422` field errors: a filter with no key (`payload.filter`, rule `required`); an operator or a value the search does not take (`payload.filter.<key>`, with the search's own rule and message, for example `filter_operator_not_allowed`), and a sort or a limit a company it does not take (`payload.sort`, `payload.per_company_limit`); a filter that names a playtable whose people you may not see (`payload.filter`, `holding_out_of_reach`); `repeat` beside a filter (`payload.data_search_sid`, `required`) or with a search that is not saved (`not_saved`); a search that looks among the people you already hold (`includes_held`); a saved search another source already follows (`already_linked`) or that only its owner or a workspace admin may link (`not_owner`); a search that does not exist or is not shared with you (`not_found`). When GetSales data cannot be reached the create answers `503` and makes nothing: send it again.
+- Each record that lands as a row spends **one enrichment** of the plan's day. A record that turns out to be somebody you already hold is given back and spends nothing.
+- The source takes no link, no sender profile, no field mapping and no check on save.
+
+While the day's enrichments are spent the source does not fail. It stays `active` with `payload.waiting` set (`data_enrichments_spent`, `data_subscription_required`, `next_day` or `data_not_ready`) and `next_collect_at` saying when it is tried again, and it goes on by itself. A source that cannot go on is `paused` with a `status_reason`: `search_deleted`, `filter_invalid`, `search_not_followed`, `search_out_of_reach` or `data_search_refused`.
+
+## 8. The plan's day
+
+The limits belong to your subscription's plan and are shared by every workspace on it. The day is UTC. `POST https://api2.getsales.io/data/v1/api/data-usage-days/current` reads what is left:
+
+```json
+{
+  "success": true,
+  "operation": "action",
+  "action": "current",
+  "item": null,
+  "result": {
+    "searches_left": 38,
+    "searches_limit": 50,
+    "enrichments_left": 4500,
+    "enrichments_limit": 5000,
+    "results_per_search": 1000,
+    "resets_at": "2026-12-03T00:00:00.000000Z",
+    "lifetime_enrichments_left": null,
+    "lifetime_enrichments_limit": null,
+    "lifetime_enrichments_with_card": null,
+    "plan": "startup",
+    "next_plan": { "plan": "sales_team", "searches_per_day": 200, "results_per_search": 10000, "enrichments_per_day": 30000 }
+  }
+}
+```
+
+| Counts | Does not count |
+|---|---|
+| The first page of a search the subscription has not run that day: one search | A count (`page_size: 0`), a further page, the same search again that day |
+| A person or a company added from a search: one enrichment | A read of chosen rows by `sid`, a suggestion, saving a search |
+| A record an enrich column finds: one enrichment | A miss, and a record given back as a duplicate |
+
+It is a reading, not a promise: every workspace on the subscription draws on the same numbers. `item` is the day's row for a caller who may read billing, else null, and the three `lifetime` fields are null on every plan. A workspace with no data subscription reads plan `none` and zeros. `POST https://api2.getsales.io/data/v1/api/data-usage-days/search` is the history by day.
+
+## 9. Refusals
+
+Every refusal is the shared error envelope ([Envelopes and errors](/concepts/envelopes-and-errors)). Branch on `error.context.reason`, or on the rule of a field error, never on the sentence:
+
+| HTTP | Code | Reason or rule | What it means |
+|---|---|---|---|
+| 429 | `limit_exceeded` | `data_searches_spent` | The day's searches are spent. `context.retry_after` is the next 00:00 UTC. A count and an add still work |
+| 429 | `rate_limited` | `data_counts_spent` | More counts than the day allows. A search still works |
+| 429 | `rate_limited` | `data_rows_spent` | More rows read by `sid` than the day allows |
+| 402 | `payment_required` | `data_subscription_required` | The workspace has no data subscription |
+| 503 | `service_unavailable` | `allowance_unknown`, `holdings_not_ready`, `partial_result` | Try again shortly. Nothing was spent |
+| 403 | `forbidden` | `holding_out_of_reach` | The filter reads what the workspace holds, or the call is a market count (which counts the whole data), and the caller may not see the workspace's people |
+| 422 | `validation_failed` | rule `cursor_expired` | The cursor expired. Run the search again: it is free the same day |
+| 422 | `validation_failed` | rule `contact` | A people search looks for words. An email, a phone or a link is refused |
+| 422 | `validation_failed` | rules `sid_alone`, `required_with`, `kind_mismatch`, `unknown_field` | `sid` beside another filter key, half of a distance, a search of the other kind run by sid, a key the request does not have |
+| 422 | `validation_failed` | rules `unknown_filter_field`, `filter_operator_not_allowed`, `operator_object` | A filter key this kind of search does not have, an operator the key does not take, a bare value where an operator object such as `{"in": [...]}` is expected |
+| 422 | `validation_failed` | rule `held_list_too_long` | A filter inside what the workspace holds is too long to search: narrow it to one table with `held_in_playtable_sid` |
+| 422 | `validation_failed` | rule `not_a_search` | A read of rows by `sid` is not a search and cannot be saved |
+| 422 | `validation_failed` | rule `not_an_audience_key` | A market count takes the fields that describe an audience. The field named is one a search counts: use `page_size: 0` there. Over MCP the tool's own schema refuses such a field by name before the call is made |
+| 409 | `conflict` | `search_changed` | A saved search changed since you read it. `context.search_key` is the current key |
+
+## 10. Over MCP
+
+The same contract is the `data` group of the [MCP server](/mcp/overview), at `https://mcp2.getsales.io/mcp/data` or behind the public address: `search_data_people`, `search_data_companies`, `count_data_market`, `suggest_data_search_values`, `search_data_searches`, `get_data_search`, `create_data_search`, `update_data_search`, `delete_data_search`, `get_data_usage` and `search_data_usage_days`. Adding is `create_data_source` of `playtables.sources`, with the payloads of section 7. `delete_data_search` previews first, like every delete.
+
+The people and companies already in your tables are a different search: `search_people` and `search_companies` of `playtables.rows`.

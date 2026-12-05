@@ -1,6 +1,6 @@
 ---
 title: "Connect your AI assistant"
-description: "Connect Claude, ChatGPT, Cursor, Claude Code or any MCP client to GetSales at https://mcp2.getsales.io/mcp/public (272 tools in 20 groups behind four meta-tools): you sign in on a GetSales consent page and pick the workspaces, and the assistant works tables, workflows, the inbox, the AI SDR, signals and settings with your permissions. A delete, a cancel, a publish or a plan change answers a preview first, whose token expires in 300 seconds. This address has no tool that sends a message, approves a draft or connects an account, but a workflow the assistant publishes still sends, and so does the AI SDR where a scenario's level lets it. 600 calls and 120 writes a minute per workspace. Disconnect it under Settings, Connected apps. A headless client uses an API key (gs_live_)."
+description: "Connect Claude, ChatGPT, Cursor, Claude Code or any MCP client to GetSales at https://mcp2.getsales.io/mcp/public (286 tools in 21 groups behind four meta-tools): you sign in on a GetSales consent page and pick the workspaces, and the assistant works tables, workflows, the inbox, the AI SDR, signals and settings with your permissions. A delete, a cancel, a publish or a plan change answers a preview first, whose token expires in 300 seconds. This address has no tool that sends a message, approves a draft or connects an account, but a workflow the assistant publishes still sends, and so does the AI SDR where a scenario's level lets it. 600 calls and 120 writes a minute per workspace. Disconnect it under Settings, Connected apps. A headless client uses an API key (gs_live_)."
 ---
 
 Connect an AI assistant to GetSales once, and it works in your workspace when you ask: it builds tables and
@@ -26,7 +26,7 @@ events:
    **Allow**.
 3. The assistant receives a token that lasts one hour and renews itself. Your sign-in never passes through the
    assistant.
-4. From then on the assistant finds the tool it needs among 272 tools in 20 groups, through four tools of its
+4. From then on the assistant finds the tool it needs among 286 tools in 21 groups, through four tools of its
    own: `search_tools`, `describe_tool`, `call_tool` and `list_toolsets`.
 
 The assistant never does more than you can: in each workspace it holds at most the permissions you hold there
@@ -174,10 +174,10 @@ connection's permissions only, never its workspaces.
 ## What can the assistant do in GetSales?
 
 An assistant connected to GetSales works almost everything you work on in the app, within your permissions: tables,
-columns, rows, sources and workflows, the inbox and the AI SDR, signals and plays, and the workspace's team, keys,
+columns, rows, sources and workflows, the inbox and the AI SDR, signals and plays, GetSales data, and the workspace's team, keys,
 billing, website tracking, integrations, webhooks and white label. It reads sender profiles and what each did today,
 but it cannot act on a channel: it never sends, approves a draft or connects an account
-([what it cannot do](#what-can-the-assistant-not-do)). Its tools come in 20 groups named after what they belong to,
+([what it cannot do](#what-can-the-assistant-not-do)). Its tools come in 21 groups named after what they belong to,
 and if it looks in the wrong place, name the group: "look in playtables.crm".
 
 | Group | What the assistant can do | Try asking |
@@ -194,6 +194,7 @@ and if it looks in the wrong place, name the group: "look in playtables.crm".
 | `ai-sdr.agents` | Read and change an AI SDR's Brief, state, Dialog Rules and scenarios, read its plans and why it acted, see how it did | "What does the AI SDR do when someone asks for pricing?" |
 | `ai-sdr.training` | The AI SDR's Knowledge and documents, the golden set, the hints, a test reply on a real thread with nothing sent | "Test the AI SDR on Lina's last reply and show me what it would send." |
 | `signals` | The visitor feed, who visited, binding a visitor to a person, who viewed your sender profiles, the plays of a table (create, price, switch on or off) | "Who visited the pricing page this week and has not replied?" |
+| `data` | Search GetSales data, the people and companies your tables do not hold yet, look up the values a filter takes, size a market as a grade, save a search, read what is left of the plan's searches of the day | "How many heads of sales at German software companies of 51 to 200 people are in GetSales data?" |
 | `workspace.team` | Your account and workspaces, the workspace profile, members and invites, notifications | "Invite dana@acme.example with the same permissions as Marta." |
 | `workspace.access` | List API keys and revoke one, list connected apps and disconnect one | "Which keys have not been used in 60 days?" |
 | `workspace.billing` | Subscriptions, the price of a change before it is made, invoices and their PDF, the balance of Premium data & AI credits and what it went on | "How much is left on our balance, and what did enrichment cost this month?" |

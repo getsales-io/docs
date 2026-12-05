@@ -22,7 +22,7 @@ Everything is set up from GetSales. Nothing is installed in Close by hand.
 
 1. Open [https://app.getsales.io/settings/integrations](https://app.getsales.io/settings/integrations) and pick **Close**.
 2. Click **Connect Close** (or **Connect another organization** when one is already connected).
-3. Close asks you to sign in if you are not, shows the access GetSales asks for (below), and lets you pick the organization. Pick it and allow access.
+3. Close asks you to sign in if you are not, then shows "GetSales wants to access an Organization in Close": pick the organization under **Grant access to**, read the access GetSales asks for (below), and click **Allow**.
 4. Close sends you back to GetSales, and the organization appears under **Organizations** with the status **On**.
 
 Connect within 15 minutes of clicking Connect Close. A link that waited longer is refused, and you start again from step 2.
@@ -31,12 +31,12 @@ A workspace holds one connection per Close organization. Each connection is a gr
 
 ### What GetSales can access
 
-Close gives every app the same two scopes, and an app cannot ask for less:
+Close gives every app the same two scopes, and an app cannot ask for less. Its screen names them in its own words:
 
-| Access | What it means |
-| --- | --- |
-| `all.full_access` | The same access as an API key of the user who connects. GetSales uses it to find, create and update contacts and leads, log notes and email activities, move a status or a field, and read your Smart Views, lead statuses and custom fields. |
-| `offline_access` | Lets GetSales renew its access without asking you again. |
+| Access | On Close's screen | What it means |
+| --- | --- | --- |
+| `all.full_access` | Create, view, edit and delete data in this Close organization | The same access as an API key of the user who connects. GetSales uses it to find, create and update contacts and leads, log notes and email activities, move a status or a field, and read your Smart Views, lead statuses and custom fields. |
+| `offline_access` | Maintain access to data you have given this app access to | Lets GetSales renew its access without asking you again. |
 
 GetSales reads and writes only what the parts you turn on need, and never deletes a record in Close.
 
@@ -69,7 +69,7 @@ Add a **Send to CRM** column to a table and pick the Close organization under **
 
 - **Matching**: a person is found by the Close contact id they already hold, then by their LinkedIn profile among the contact's URLs (and in your LinkedIn field, when you picked one), then by their email, in any case. When none of these finds a contact, a new one is created from the row's name, title, email and LinkedIn link.
 - **The lead**: Close keeps every contact under a lead. A new contact joins the lead of its company: the lead whose website holds the company's domain, else the lead named exactly as the company, else a new lead with the company's name and website. A person with no company gets a lead of their own, named after them, as Close does for a person alone.
-- **Field mapping**: each Close field you add gets its value from the row, written per row. Type `/` in a value to insert a column of the table. Only mapped fields are written, on the lead or the contact, wherever the field lives. For a choices field, write the choice as Close names it; a date field takes a date. A lead's status is written only on a lead the column creates. On a lead that exists, the status moves through Status and dates alone.
+- **Field mapping**: each Close field you add gets its value from the row, written per row. Type `/` in a value to insert a column of the table. Only mapped fields are written, on the lead or the contact, wherever the field lives. For a choices field, write one of the field's choices, in any case (`replied` writes Replied); a date field takes a date. A lead's status is written only on a lead the column creates. On a lead that exists, the status moves through Status and dates alone.
 - **Send new rows**: when on, every row that lands in the table is sent as it arrives. When another column of the row is still filling its name or email, such as an enrichment, the send waits for it.
 
 Emails and links a contact already holds stay when GetSales adds one, and an address unsubscribed in Close stays unsubscribed. Run the column on the rows you choose to send them at once. The cell shows the Close contact it wrote, or why Close refused it.
@@ -81,7 +81,7 @@ In a table, open **Data sources** and choose **CRM segment**:
 1. Pick the Close organization and type to find the Smart View by name. A view of leads brings the contacts of its leads, a view of contacts brings its contacts.
 2. Under **LinkedIn field**, keep or pick the field that holds the LinkedIn link, so each person arrives with it.
 3. Under **Sync**, choose every hour, every day or every week. A contact who starts matching the view is added to the table. A contact who stops matching it leaves the table's campaigns, and the row stays with what it learned.
-4. Under **Columns from Close**, add up to 25 lead or contact fields, each with a column name of your own. Name, email, company, title and the LinkedIn link always come. A mapped field's value wins over enrichment and follows Close on every sync.
+4. Under **Columns from Close**, add up to 25 fields, each with a column name of your own: the lead's status, and the custom fields of the lead or the contact. Name, email, company, title and the LinkedIn link always come. A mapped field's value wins over enrichment and follows Close on every sync.
 
 **Sync now** reads the view at once. A view of any size is read whole, past the 10,000 results one Close search can answer.
 
@@ -110,7 +110,7 @@ When access is taken back in Close instead, GetSales learns it at its next call:
 
 - **"Not created: Close needs a name or an email for a new contact."**: the row matched no contact and has neither a name nor an email to create one. Enrich the row or fill one of them, then run the cell again.
 - **Leads are not found by their LinkedIn profile**: check that the contact keeps the link among its URLs, or pick the field that holds it under **Status and dates**, **LinkedIn link**.
-- **A choices value is refused**: write the choice as Close names it in the field's settings.
+- **"A mapped value is not one of the options of its Close field."**: the column sent a value that is no choice of the field, or no lead status of your organization. GetSales refuses it before anything is written. Use one of the field's choices (in any case), or add the choice in Close first.
 - **The organization needs attention**: Close refused its access, often after the app was removed in Close or the user who connected it left the organization. Connect it again.
 
 Questions: [support@getsales.io](mailto:support@getsales.io).

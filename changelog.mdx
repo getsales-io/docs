@@ -3,6 +3,29 @@ title: "Changelog"
 description: "What's new in the GetSales platform and this documentation."
 ---
 
+<Update label="2026-12-05" description="GetSales data: search people and companies in the app, over the API and through MCP">
+  **The Data page.** **Data** in the sidebar searches GetSales data, the people and companies your playtables do not
+  hold yet, by role, company, location and more. A count is free, a search counts against the plan's searches of the
+  day, and **Add to playtable** adds who a search finds, once or every day from a saved search, one enrichment a
+  record. A row names a person or a company and carries no email, phone, profile link or company domain: the record
+  comes with the add. How it works: [Find people and companies in GetSales data](/kb/tables/getsales-data).
+
+  **The Data API.** A new service in the reference, Data (`https://api2.getsales.io/data/v1`): search and count
+  people and companies, look up the values a filter takes, save a search, read what is left of the plan's day, and
+  size a market's three audiences in one call, a grade each such as "20,000+" and never a number. The guide:
+  [Search GetSales data](/guides/data-search).
+
+  **A new kind of data source.** A data source of a table takes the kind `data_search`: the people or companies a
+  search found, once or every day. `POST /api/data-sources` reads its `payload.filter` as the search does and
+  refuses a filter the search refuses, `422` on `payload.filter.<key>`.
+
+  **Over MCP.** The same tools are the `data` group (`https://mcp2.getsales.io/mcp/data`, and behind the public
+  address `https://mcp2.getsales.io/mcp/public`).
+
+  **The day's limits are fair use.** They belong to the plan, every workspace on it shares them, and they reset at
+  00:00 UTC: [Plans, prices and billing](/kb/workspace/plans-credits-and-billing).
+</Update>
+
 <Update label="2026-12-01" description="A refund or a chargeback takes back what it refunds, and what the balance cannot give is a debt">
   **A refund takes back the credits it paid for.** A payment that is refunded or charged back takes the Premium
   data & AI credits it bought off the workspace's balance at once, spent or not: first what is left of them, then

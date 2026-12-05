@@ -39,6 +39,7 @@
             "pages": [
               "guides/receive-webhooks",
               "guides/webhook-events",
+              "guides/data-search",
               "guides/connect-mailboxes",
               "guides/hubspot",
               "guides/pipedrive",
@@ -78,6 +79,7 @@
             "pages": [
               "kb/tables/tables",
               "kb/tables/add-people-and-companies",
+              "kb/tables/getsales-data",
               "kb/tables/find-people-at-companies",
               "kb/tables/find-emails-and-enrich",
               "kb/tables/ai-columns"
@@ -139,6 +141,13 @@
             "openapi": {
               "source": "api-reference/unibox/openapi.yaml",
               "directory": "api-reference/unibox"
+            }
+          },
+          {
+            "group": "Data API",
+            "openapi": {
+              "source": "api-reference/data/openapi.yaml",
+              "directory": "api-reference/data"
             }
           },
           {

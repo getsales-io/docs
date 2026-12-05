@@ -1,19 +1,20 @@
 ---
 title: "GetSales documentation"
 sidebarTitle: "Introduction"
-description: "A typed REST API and MCP server for the whole outbound stack: tables of people and companies, enrichment, data sources, multichannel workflows, the team inbox with its AI SDR, website signals, billing and webhooks."
+description: "A typed REST API and MCP server for the whole outbound stack: tables of people and companies, the search of GetSales data that fills them, enrichment, data sources, multichannel workflows, the team inbox with its AI SDR, website signals, billing and webhooks."
 ---
 
-GetSales runs outbound as one product. Playtables hold the people and companies with their enrichment columns and the data sources that fill them, Workflows run the LinkedIn and email steps, Unibox keeps every thread in one inbox next to the AI SDR that answers in it, Signals watches your website and your senders' profile views, and the integrations service connects all of it to your own APIs, CRMs and webhook receivers. Everything the app does is exposed twice from one schema: as typed REST endpoints, and as MCP tools an AI agent can call.
+GetSales runs outbound as one product. Playtables hold the people and companies with their enrichment columns and the data sources that fill them, the Data service finds the people and companies you do not hold yet, Workflows run the LinkedIn and email steps, Unibox keeps every thread in one inbox next to the AI SDR that answers in it, Signals watches your website and your senders' profile views, and the integrations service connects all of it to your own APIs, CRMs and webhook receivers. Everything the app does is exposed twice from one schema: as typed REST endpoints, and as MCP tools an AI agent can call.
 
 ## The API surface
 
-Five services, one contract style. Every endpoint authenticates the same way, returns the same response envelope, and fails with the same error taxonomy.
+Six services, one contract style. Every endpoint authenticates the same way, returns the same response envelope, and fails with the same error taxonomy.
 
 | Service | Base URL | What it covers |
 | --- | --- | --- |
 | Playtables | `https://api2.getsales.io/playtables/v1` | Tables, views and columns, people and companies, pipeline stages, plays and notes, data sources and imports, the stoplist, the activity feed, the ledger of what paid work cost, workflows with their records, tasks and sources |
 | Unibox | `https://api2.getsales.io/unibox/v1` | Conversations, messages and the timeline, manual tasks, sender profiles with their LinkedIn account and mailboxes, the AI SDR agents with their scenarios, plans, runs, knowledge and memory |
+| Data | `https://api2.getsales.io/data/v1` | The search of GetSales data: people and companies beyond your own tables with their counts, the saved and recent searches, the values a filter takes, the plan's day of searches and enrichments |
 | Signals | `https://api2.getsales.io/signals/v1` | Registered websites with key pages and tracked events, sessions and visitors, profile view sightings, the Signals page preferences |
 | Integrations | `https://api2.getsales.io/integrations/v1` | Provider connections and the priced provider catalog, custom HTTP tools over your own APIs, the provider call log, webhook subscriptions and their delivery log, the Slack channels that hear alerts |
 | ID and Teams | `https://api2.getsales.io/id/v1` | The signed-in account, workspaces and members, sessions, API keys, OAuth clients and consents, billing, white label brands, notifications |
@@ -32,7 +33,7 @@ Paths in the reference are relative to these base URLs. `POST /api/playtables/se
   </Card>
 
   <Card title="API reference" href="/api-reference/overview">
-    Every endpoint of the five services, with an interactive playground.
+    Every endpoint of the six services, with an interactive playground.
   </Card>
 
   <Card title="Receive webhooks" href="/guides/receive-webhooks">

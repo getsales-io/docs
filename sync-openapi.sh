@@ -8,13 +8,13 @@
 # page must be what scripts/webhook-events.mjs renders from its copy; never edit
 # either here. Regenerate upstream, then re-run this script.
 #
-#   ./sync-openapi.sh          copy the five documents in, then render the page
+#   ./sync-openapi.sh          copy the six documents in, then render the page
 #   ./sync-openapi.sh --check  exit 1 if any copy drifts from the source, or the page from its copy
 set -euo pipefail
 
 DOCS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC_DIR="$DOCS_DIR/../../../product/openapi/gs.openapi.public/services"
-SERVICES=(playtables unibox signals integrations id)
+SERVICES=(playtables unibox signals integrations id data)
 
 if [[ ! -d "$SRC_DIR" ]]; then
   echo "source not found: $SRC_DIR" >&2
