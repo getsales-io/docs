@@ -48953,7 +48953,7 @@ components:
             text:
               type: string
               maxLength: 49152
-              description: "The whole Brief in markdown: five sections in order, Who we are and what we sell; Who we sell to; How we talk; What we never say or promise; What to leave to a person. The team's words, nothing invented; a bracketed line where nothing answers a section."
+              description: "The whole Brief in markdown: five sections in order, Who it answers; What we sell; Where a good conversation ends; What it never does; How it writes. The team's words, nothing invented; a bracketed line where nothing answers a section."
           required:
             - text
           description: "The Brief as its whole text (brief.text), which replaces the stored one: read it first. The compaction's copies are read-only (422)."

@@ -1,7 +1,7 @@
 ---
 title: "AI SDR"
 sidebarTitle: "AI SDR"
-description: "The GetSales AI SDR (agents, ub_ag_) labels each reply on the threads it works as one of 15 platform scenarios or one of your own, runs the scenario's steps, and answers as that scenario's level says: on its own on Autopilot, as a plan and drafts for your OK on Copilot. An agent is on or off and a thread is On, Off or taken over by you: neither has a mode. Follow-ups go on their own by default or after your OK, and what a signal earns is drafted for your OK by default, written on its own or left alone. It comes with Sales team and Agency in every workspace and is a $99 a month add-on on Startup (a trial holds it), and an agent switched off labels replies and does nothing else. A workspace's first agent, AI SDR, is a draft that only labels replies until its Brief is complete and its state is on. At https://app.getsales.io it is set up through Creator or an AI assistant on the GetSales MCP, as the app's Agents section is not open there. While live it hands a thread to a person, by default, on a legal or security question, a question its Brief and Knowledge cannot answer, a third reschedule, a reply it cannot read with confidence, a job seeker or a support request, and always on a file. At its spending cap ($2 a thread by default) the thread goes to a person whatever the agent's state. A thread stops as Stalled after its follow-ups (3 by default). It is told never to mention tracking or quote a price its Brief or Knowledge does not state. Its model calls are paid from the workspace's balance, Premium data & AI credits, at the model's own price in US dollars, labels included, and sending costs nothing. API: get_agent, update_agent, update_agent_scenario, update_conversation, approve_messages, cancel_messages, update_task."
+description: "The GetSales AI SDR (agents, ub_ag_) labels each reply on the threads it works as one of 15 platform scenarios or one of your own, runs the scenario's steps, and answers as that scenario's level says: on its own on Autopilot, as a plan and drafts for your OK on Copilot. An agent is on or off and a thread is On, Off or taken over by you: neither has a mode. Follow-ups go on their own by default or after your OK, and what a signal earns is drafted for your OK by default, written on its own or left alone. It comes with Sales team and Agency in every workspace and is a $99 a month add-on on Startup (a trial holds it), and an agent switched off labels replies and does nothing else. A workspace's first agent, AI SDR, reads Setup required and only labels replies until its Brief is complete and its state is on. At https://app.getsales.io it is set up through Creator, which asks up to four questions, shows one plan, builds it and never switches the agent on, or through an AI assistant on the GetSales MCP, as the app's Agents section is not open there. While live it hands a thread to a person, by default, on a legal or security question, a question its Brief and Knowledge cannot answer, a third reschedule, a reply it cannot read with confidence, a job seeker or a support request, and always on a file. At its spending cap ($2 a thread by default) the thread goes to a person whatever the agent's state. A thread stops as Stalled after its follow-ups (3 by default). It is told never to mention tracking or quote a price its Brief or Knowledge does not state. Its model calls are paid from the workspace's balance, Premium data & AI credits, at the model's own price in US dollars, labels included, and sending costs nothing. API: get_agent, update_agent, update_agent_scenario, update_conversation, approve_messages, cancel_messages, update_task."
 ---
 
 The AI SDR labels every reply on the threads it works and answers it: on its own, or as a draft that waits for your
@@ -27,8 +27,9 @@ The AI SDR answers a reply in a fixed order, and each step can stop it:
 2. **It classifies the reply** as one scenario: one of the platform's (**Interested**, **Meeting request**, **Info
    request**, **Not now**, **Out of office**, **Auto-reply**, **Objection**, **Referral**, **Wrong person**, **Not
    interested**, **Do not contact**, **Vendor pitch**, **Reschedule request**, **Cancel request**, **Low signal**)
-   or one of your own, with how sure it is and why. An agent that is a draft or paused stops here, except that a
-   **Do not contact** reply still puts the person on your stoplist.
+   or one of your own, with how sure it is and why. An agent that still needs its setup (**Setup required**) or
+   is switched off (**Off**) stops here, except that a **Do not contact** reply still puts the person on your
+   stoplist.
 3. **It checks the hand-offs.** A reply that must go to a person opens a task for you. Until the task is closed,
    the AI SDR plans and writes nothing more on that thread, and only labels new replies.
 4. **It runs the scenario's steps**: a reaction, a stage move, a message, the dialog led toward your goal, a wait, a
@@ -71,13 +72,23 @@ their other imported threads included.
 
 At https://app.getsales.io you set the AI SDR up through Creator or an AI assistant connected to GetSales
 ([how](/kb/ai/connect-your-ai-assistant)), with the tools named below: the app's **Agents** section is not open
-there. Your workspace starts with one agent, named **AI SDR** and marked **Default**, as a draft (`state`
-`setup_required`): it labels the replies on the threads it works and answers none until it goes live. Changing an
-agent takes the **Manage** permission on **Agents** ([team members and roles](/kb/workspace/team-members-and-roles)).
+there. Your workspace starts with one agent, named **AI SDR** and marked **Default**, which still needs its setup
+(**Setup required**, `state` `setup_required`): it labels the replies on the threads it works and answers none until
+it goes live. Changing an agent takes the **Manage** permission on **Agents**
+([team members and roles](/kb/workspace/team-members-and-roles)).
 
 The AI SDR needs a plan that holds it. A trial holds it, Sales team and Agency include it in every workspace, Startup
 holds it as a $99 a month add-on, and a workspace with no subscription holds none:
 [Plans, prices and billing](/kb/workspace/plans-credits-and-billing).
+
+The short way is to tell [Creator](/kb/start/get-started#what-is-creator) "Set up the AI SDR with me". Creator reads
+what your workspace already says (the agent, your workflows, your profile and your site) and asks only what is still
+open, on one card of up to four questions: what you sell and who writes back, what a good conversation should end
+in, which replies the AI SDR should answer, and how much it should send on its own at the start. Then it shows one
+plan: the Brief, the facts it knows, the goal and the link, where it answers, how it sends, and a test on up to five
+of the newest replies your workflows got, where nothing is sent. **Run plan** builds it. The setup never switches the
+agent on: that stays yours, and when you tell Creator to turn it on, its card asks you once more. The steps below are
+what that plan covers, and what you do yourself through an AI assistant or the API.
 
 1. **Write the Brief**, what the AI SDR knows about you, read before every answer. A new agent's Brief is a template
    of five headings, each with a bracketed slot: **Who it answers** (role, company, size, where), **What we sell**
@@ -97,7 +108,7 @@ holds it as a $99 a month add-on, and a workspace with no subscription holds non
 5. **Go live** (see how the AI SDR goes live, below).
 
 [`create_agent`](/api-reference/unibox/agents/create-agent) makes another agent, such as one per offer (up to 20 in
-a workspace), a draft like the first.
+a workspace), which needs its setup like the first.
 
 ## How do you give the AI SDR Knowledge?
 
@@ -113,10 +124,10 @@ pages and 20 MB) is uploaded only in the app's Agents section, which is not open
 
 ## How does the AI SDR go live?
 
-A draft AI SDR answers nothing until its `state` is `on`, set with
+An AI SDR that reads **Setup required** answers nothing until its `state` is `on`, set with
 [`update_agent`](/api-reference/unibox/agents/update-agent) through Creator, an AI assistant or the API. Try it on a
 real reply first ([`start_agent_test`](/api-reference/unibox/agent_tests/test-the-ai-sdr-on-a-reply): nothing is
-sent). A draft (`setup_required`) is refused `on` (422 `validation_failed`, its message on `state` naming
+sent). An agent in `setup_required` is refused `on` (422 `validation_failed`, its message on `state` naming
 `setup_incomplete`) until every section of its Brief has an answer and no bracketed slot is left, and
 [`get_agent`](/api-reference/unibox/agents/get-agent) with `include` `readiness` lists what is left. Until then it
 labels the replies on the threads it works and answers none. In a workspace whose plan does not hold the AI SDR, `on`
@@ -132,11 +143,11 @@ conversations wait, and [`get_agent`](/api-reference/unibox/agents/get-agent) wi
 starts by itself within the hour once the balance is back. A reply that waited longer than the agent's recency
 window is not answered late: it is left to a person.
 
-`off` pauses it: a paused agent labels each new reply and does nothing else. It plans, writes and sends nothing, its
-plans and follow-ups wait where they stand, and a draft already waiting stays for you to approve. Set it back to `on`
-and it goes on from there within about 15 minutes: a reply that came meanwhile is read as if it had just arrived,
-unless it is older than the agent's recency window (30 days by default) or a hand-off task is open on the thread.
-What waited longer than that window is dropped, not sent.
+`off` switches it off, and the app reads **Off**: an agent that is off labels each new reply and does nothing else. It
+plans, writes and sends nothing, its plans and follow-ups wait where they stand, and a draft already waiting stays for
+you to approve. Set it back to `on` and it goes on from there within about 15 minutes: a reply that came meanwhile is
+read as if it had just arrived, unless it is older than the agent's recency window (30 days by default) or a hand-off
+task is open on the thread. What waited longer than that window is dropped, not sent.
 
 ## Where are the AI SDR's screens in the app?
 
@@ -150,7 +161,11 @@ The Agents section holds the agents and **New agent**. An agent's tabs are **Ove
 **Scenarios**, **Meetings**, **Dialog Rules**, **Voice**, **Golden set**, **Analyzer** and **Settings**. There
 **Improve**, then **Draft it from your website instead**, drafts the Brief (kept on **Keep**), **Add knowledge** and
 **Parse from document** fill Knowledge, **Test** tries the agent on a reply, and **Go live** waits until every
-section and slot of the Brief has an answer.
+section and slot of the Brief has an answer. An agent reads **Setup required**, **On** or **Off** there, and **On,
+answers nowhere** when it is on but no workflow hands it replies and it stays out of the inbox. **Set up with
+Creator** on its setup card hands the setup to Creator, and an agent that was switched off has **Turn on** in place
+of **Go live**. When the agent answers outside workflows and such conversations got a message in the last 7 days,
+the switch asks first, with their count: **The whole inbox** or **Workflows only**.
 
 ## How does the AI SDR decide between sending on its own and waiting for your OK?
 
@@ -232,9 +247,9 @@ over, not even a file. On by default: a legal or security question, a question t
 answer, a third request to move the meeting, a reply it cannot read with confidence, a job seeker, a customer with a
 support request. Off by default: a price question, a call request. A document, an image, an audio file or a video
 the lead attaches always goes to a person. **Your own: hand the thread to a person when the lead...** adds up to 10
-conditions in your words (`custom_escalation_triggers`), such as "mentions a competitor by name". A draft or paused
-agent, or a thread set to **Off**, hands none of these over. The spending cap still hands a thread to you while the
-agent is a draft or paused, since its labels count toward it.
+conditions in your words (`custom_escalation_triggers`), such as "mentions a competitor by name". An agent that
+still needs its setup or is switched off, or a thread set to **Off**, hands none of these over. The spending cap
+still hands a thread to you while the agent is in either state, since its labels count toward it.
 
 A hand-off opens a task, the thread waits in **Needs you**, and by default an email goes to the sender profile's
 **Assignee**, or to the workspace owner when nobody is assigned (**Tells you**: **in the inbox**, **by email
@@ -358,7 +373,7 @@ AI model's own price in US dollars, with nothing added. Sending what it wrote co
 
 | Work | Cost |
 |---|---|
-| Labelling a reply, also while the agent is a draft or paused | Charged by what each turn used |
+| Labelling a reply, also while the agent reads Setup required or Off | Charged by what each turn used |
 | Planning, drafting, answering | Charged by what each turn used |
 | Sending a message it wrote, or you approved | None |
 | Drafting or saving the Brief, reading a website or documents into Knowledge | Charged by what each call used |
@@ -420,8 +435,8 @@ to you.
 - It does not place calls or send voice messages: it writes LinkedIn messages and emails.
 - It does not work LinkedIn group threads or, unless you turn it on, threads from the history import.
 - It does not follow up on threads synced from before it started, unless you turn that on.
-- It does not answer while it is a draft (`setup_required`) or paused (`off`): it only labels the replies, and
-  labelling is paid from the balance. Neither a draft nor a paused agent hands a thread over on its
+- It does not answer while it reads **Setup required** (`setup_required`) or **Off** (`off`): it only labels the
+  replies, and labelling is paid from the balance. In neither state does it hand a thread over on its
   **Always to a person** triggers, but the spending cap still does: every turn on the thread, a label included,
   counts toward it. On a thread set to **Off** it does not even label them.
 
