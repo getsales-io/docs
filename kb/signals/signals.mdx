@@ -1,6 +1,6 @@
 ---
 title: "Signals"
-description: "Signals collects what the people you work with do: visits to your site (one snippet per site, added in Settings, Website, at the Companies level by default or at People, each level once you confirm your consent duty for it), LinkedIn events such as a reply, a profile view or a job change, and email events. Plays on a table's Plays tab answer them: a play runs within a minute of Switch on, then every morning at 07:00 in the workspace's time zone, and the four that answer a signal also act about 30 seconds after it lands. A find people play spends $5 per 1,000 accounts where somebody is found (a miss is free) and $5 per 1,000 once to look up the LinkedIn id of an account its row knows only by page or website, Keep data fresh pays each re-read at its column's price, Engage with posts pays its Latest posts reads at the column's price and one AI call per post while the AI picks the reaction (the default) or writes a comment, all from the workspace's balance in US dollars, the other plays spend nothing, and a Daily ceiling in dollars caps what a play's reads, AI calls and accounts handed to its search cost each day. The AI SDR never mentions a visit."
+description: "Signals collects what the people you work with do: visits to your site (one snippet per site, added in Settings, Website, at the Companies level by default or at People, each level once you confirm your consent duty for it), LinkedIn events such as a reply, a profile view or a job change, and email events. Plays on a table's Plays tab answer them: a play runs within a minute of Switch on, then every morning at 07:00 in the workspace's time zone, and the four that answer a signal also act about 30 seconds after it lands. A find people play spends $5 per 1,000 accounts where somebody is found (a miss is free) and $5 per 1,000 once to look up the LinkedIn id of an account its row knows only by page or website, Keep data fresh pays each re-read at its column's price, Engage with posts pays its Latest posts reads at the column's price and one AI call per post while the AI picks the reaction (the default) or writes a comment, all from the workspace's balance in US dollars, the other plays spend nothing, and a Daily ceiling in dollars caps what a play's reads, AI calls and accounts handed to its search cost each day. The AI SDR never mentions a visit. Website visits (https://app.getsales.io/signals/website) lists which companies visited your website, or at the People level which people, among those the workspace holds, and anyone else stays an Unknown visitor."
 ---
 
 Signals shows what the people and companies you work with do, on your website, on LinkedIn and by email, and
@@ -71,6 +71,25 @@ your own sends, what your sender profiles did (likes, comments, profile visits),
 facts, and record, stage and enrichment changes. The visits are
 [`search_website_session_owners`](/api-reference/signals/website_session_owners/search-website-session-owners) (who
 visited) and [`search_website_sessions`](/api-reference/signals/website_sessions/search-website-sessions).
+
+## Which companies visited my website?
+
+The companies that visited your website are on **Website visits** (https://app.getsales.io/signals/website), under
+**Signals** in the sidebar: its **Visits** tab, filtered to **Companies**, lists each company by its latest
+signal, with the pages it opened, the time on the site and the place, and **Key page**, **Country**, table and site
+narrow the list. A site added in Settings, Website names companies by default.
+
+A visit names a company only when one of your tables already holds it, by one of these:
+
+- **The code in your links.** A link your messages carry to your own site holds the company's code (or a person's,
+  turned into their company), so a click names the company.
+- **The visitor's network**, when it belongs to a company you hold.
+
+Anyone else stays an **Unknown visitor**: GetSales does not look up companies you do not hold, never adds a company
+to a table from a visit, and buys no intent data. To see which of your people came, switch the site to People:
+[the difference](#what-is-the-difference-between-companies-and-people). Over the API or MCP,
+[`search_website_session_owners`](/api-reference/signals/website_session_owners/search-website-session-owners)
+lists who visited.
 
 ## How do I add my website to Signals?
 
