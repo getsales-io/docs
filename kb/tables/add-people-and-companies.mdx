@@ -1,6 +1,6 @@
 ---
 title: "Add people and companies"
-description: "Data sources fill a table in bulk: an AI search ($0.025 a page of 25 results that returns somebody, up to 100 pages, plus an AI call and term lookups to build its filter from words, paid from the workspace's balance in US dollars), a sender search of a LinkedIn, Sales Navigator or Recruiter link on your own sender profile (free), post engagement (free when one of your sender profiles reads the posts), a CSV up to 50 MB (under $0.05 to match its columns), a webhook (100 records a call, 1 MB each) or a list of your CRM (a HubSpot segment, a Pipedrive saved filter, a Salesforce campaign or list view, a folk group). Each record ends Imported, Duplicate, Moved here, Stoplisted, Disqualified or Failed. A row added by hand, moved from another table or created with create_person has no data source."
+description: "Leads are uploaded and imported into GetSales by data sources that fill a table in bulk: an AI search ($0.025 a page of 25 results that returns somebody, up to 100 pages, plus an AI call and term lookups to build its filter from words, paid from the workspace's balance in US dollars), a sender search of a LinkedIn, Sales Navigator or Recruiter link on your own sender profile (free), post engagement (free when one of your sender profiles reads the posts), a CSV up to 50 MB (under $0.05 to match its columns), a webhook (100 records a call, 1 MB each) or a list of your CRM (a HubSpot segment, a Pipedrive saved filter, a Salesforce campaign or list view, a folk group). Each record ends Imported, Duplicate, Moved here, Stoplisted, Disqualified or Failed. A row added by hand, moved from another table or created with create_person has no data source."
 ---
 
 A data source (`data_source`) brings people or companies into a table in bulk. It sits on the table's
@@ -19,6 +19,27 @@ source. If I give you a LinkedIn search link instead, create a sender search on 
 SENDER NAME. Once it runs, tell me its status, the page it has reached, and how many records were
 imported, duplicate or stoplisted."
 </Tip>
+
+## How do I upload and import leads into GetSales?
+
+Leads come into GetSales as people, or companies, in a table: open the table, click **Data sources**, then
+pick how they come in. To upload a file of leads, click **CSV** and drop a `.csv` file of up to 50 MB: matching
+its columns costs under $0.05 for the whole file, and the rows are free. To import leads from somewhere else:
+
+- **A LinkedIn, Sales Navigator or Recruiter search, or your own network:** **Sender search** on your sender
+  profile, free.
+- **Words for who you sell to:** **AI search**, $0.025 a page of results that returns somebody.
+- **The people who engaged with a post:** **Post engagement**.
+- **A list in your CRM** (a HubSpot segment, a Pipedrive saved filter, a Salesforce campaign or list view, a
+  folk group): **CRM segment**, free.
+- **Another tool:** **Webhook**, free.
+- **People you do not hold yet:** GetSales data, on the **Data** page:
+  [Find people and companies in GetSales data](/kb/tables/getsales-data).
+
+Each lead an import brings ends **Imported**, **Duplicate** (a table of the workspace holds them already),
+**Moved here**, **Stoplisted**, **Disqualified** or **Failed**:
+[what happens to each record](#what-happens-to-each-record-a-data-source-brings). A lead can also be added
+by hand, under the grid's last row.
 
 ## Which data source should I use?
 

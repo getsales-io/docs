@@ -1,7 +1,7 @@
 ---
 title: "When a workflow does not send"
 sidebarTitle: "Workflow troubleshooting"
-description: "Why a GetSales workflow sends nothing, and the fix: nobody enters (a draft or paused workflow, no source, auto-add off, a full People limit, the stoplist, a person already in, whom only Restart from top, add_workflow_people with restart, a Move to workflow step or a play runs again), people wait (the sending window, a wait or delay, a sender profile's daily limit, a paused workflow, an accept wait decided after the account's LinkedIn sync, a mailbox that is paused or still syncing, a LinkedIn account in its first sync, an email that holds an unsubscribe link with no verified tracking domain, a suspended workspace), a step was skipped (already_connected, already_invited, required_fields_missing, no_endorsable_skills, no_recent_post when the person has no post of their own from the last 90 days, recipient_suppressed), failed (not_connected, email_missing, nothing_to_withdraw, an account that needs attention or that no plan covers, with up to 3 attempts for a passing failure, at least 15 and then 30 minutes apart) or may have arrived already (send_unconfirmed), or a reply paused the person (paused_on_reply). Retry, Send now, Skip and Restart from top, with their API operations."
+description: "Why a GetSales workflow sends nothing, and the fix: nobody enters (imported contacts left in another table as Duplicate, a draft or paused workflow, no source, auto-add off, a full People limit, the stoplist, a person already in, whom only Restart from top, add_workflow_people with restart, a Move to workflow step or a play runs again), people wait (the sending window, a wait or delay, a sender profile's daily limit, a paused workflow, an accept wait decided after the account's LinkedIn sync, a mailbox that is paused or still syncing, a LinkedIn account in its first sync, an email that holds an unsubscribe link with no verified tracking domain, a suspended workspace), a step was skipped (already_connected, already_invited, required_fields_missing, no_endorsable_skills, no_recent_post when the person has no post of their own from the last 90 days, recipient_suppressed), failed (not_connected, email_missing, nothing_to_withdraw, an account that needs attention or that no plan covers, with up to 3 attempts for a passing failure, at least 15 and then 30 minutes apart) or may have arrived already (send_unconfirmed), or a reply paused the person (paused_on_reply). Retry, Send now, Skip and Restart from top, with their API operations."
 ---
 
 A GetSales workflow that sends nothing is almost always waiting for something it can name. The person's state in
@@ -63,6 +63,27 @@ Each step a person reaches becomes a task, and the task's status says where that
 | **Expired** | `expired` | It went out but was never confirmed |
 | **Cancelled** | `cancelled` | Skipped by a person, or the journey ended before it ran |
 | **Skipped on reply**, **Stoplisted** | `skipped_reply`, `skipped_stoplisted` | Older tasks only. A reply or a stoplist hit now leaves the step **Scheduled** and pauses or blocks the person instead |
+
+## Why aren't my imported contacts entering my workflow?
+
+Contacts imported into a table enter a workflow, the automation that sends to them, only through one of the
+workflow's sources and only from the table the workflow belongs to. A **From a view** or **By filter** source
+with **Auto-add** on takes in everyone who matches once the workflow runs, then checks again every 10 minutes.
+Imported contacts stay out when:
+
+1. **They are not rows of this table.** An import marks a person another table of the workspace already holds
+   **Duplicate** and leaves them in that table, unless its **Move here if already saved** was on. Click the
+   import's duplicates count and use **Move here**, or **Move all N into this table**, and they become rows of
+   this table. A move ends their unfinished journeys in the other table's workflows.
+2. **No source takes them in.** The workflow reads **Draft** or **Paused**, it has no source, the source's
+   **Auto-add** is off, or its view or filter does not match the imported rows.
+3. **They wait or are blocked at entry.** The source's **People limit** holds the rest as **Waiting at limit**,
+   and a contact on your stoplist comes in **Stoplisted** and is blocked at entry.
+4. **They were in it already.** A person enters a workflow once.
+
+To start people at once, select their rows on the table's **People** tab, open **Actions** and choose **Add to
+workflow** (the workflow must be published). Every check with its fix:
+[Why does nobody enter a workflow?](#why-does-nobody-enter-a-workflow)
 
 ## Why does nobody enter a workflow?
 

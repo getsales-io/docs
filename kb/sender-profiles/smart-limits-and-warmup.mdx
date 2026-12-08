@@ -1,6 +1,6 @@
 ---
 title: "Smart limits and warmup"
-description: "Each LinkedIn action of a sender profile has a daily limit and a delay (defaults: 25 connection requests a day 30 s apart, 50 messages 10 s apart, 30 InMails 22 s apart, 50 profile visits 10 s apart). Smart limits, on by default, bound them by a warmup score (0 to 100, checked about every 22 hours inside the account's sync hours), can raise one to one and a half times its default at full health, and can cut one after LinkedIn refuses it. A refused action is blocked for 1, 3 or 24 hours whether Smart limits are on or off, and the daily limits are split between workflows by priority (high 3, medium 2, low 1). A mailbox has its own daily limit (1 to 2,000, 100 by default), interval (10 to 3,600 seconds, 60 by default) and a sending ramp (8 a day, plus 4 a day by default)."
+description: "Each LinkedIn action of a sender profile has a daily limit and a delay (defaults: 25 connection requests a day 30 s apart, 50 messages 10 s apart, 30 InMails 22 s apart, 50 profile visits 10 s apart). Smart limits, on by default, bound them by a warmup score (0 to 100, checked about every 22 hours inside the account's sync hours), can raise one to one and a half times its default at full health, and can cut one after LinkedIn refuses it. A refused action is blocked for 1, 3 or 24 hours whether Smart limits are on or off, and the daily limits are split between workflows by priority (high 3, medium 2, low 1). A mailbox has its own daily limit (1 to 2,000, 100 by default), interval (10 to 3,600 seconds, 60 by default) and a sending ramp (8 a day, plus 4 a day by default). A sender profile's sent counts include connection requests sent by hand on LinkedIn, which the daily limit never holds and Done today does not count, so a day can read above the limit."
 ---
 
 Every LinkedIn action a sender profile takes has a daily limit and a shortest delay between two of them, and every mailbox has its own daily limit and interval. Smart limits manage the LinkedIn numbers for you: an account starts where its history allows, gets more room as it proves itself, and backs off when LinkedIn pushes back.
@@ -88,6 +88,13 @@ The fastest way to warm an account up is to use it, every working day, within it
 ## Can the daily limit of a LinkedIn action go above its default?
 
 Yes, up to one and a half times the default (38 connection requests a day), while Smart limits are on and the account is at full health. An action whose daily limit sits at its ceiling (a warmup score of 100, no lower **Target**) and is used up on 3 days gets a ceiling 10% higher, then again at most every 7 days after 3 more such days. A LinkedIn refusal cuts the ceiling back. Either flip of the Smart limits switch sets every **Target** to the action's default daily limit, which holds the daily limit there until the **Target** is raised or cleared.
+
+## Why does a sender profile show more connection requests sent than its daily limit?
+
+A sender profile's sent counts take in every connection request its LinkedIn account sent, while the daily limit holds back only the requests GetSales sends. GetSales never sends one past the limit, so a day reads above it for one of two reasons:
+
+- **Requests were sent by hand on LinkedIn**, on LinkedIn's site or app or in the account's cloud browser. Once the account's sync reads them, each one to a person in your tables counts as a send of the sender profile, on its **Overview** tab and in **Daily activity vs limits** on its **LinkedIn** tab. The daily limit never held them and **Done today** does not count them, but LinkedIn counts them with the rest. On a day you send by hand, lower the **Target** of **Send connection request** (with Smart limits off, its **Daily limit**) to leave room for them.
+- **The daily limit dropped during the day.** Smart limits lower it at once when LinkedIn refuses an action or the warmup score falls, and a lower **Target** does the same. The requests sent before the drop stay counted, so **Done today** can read above the new **Daily limit**, and the action waits for the next day.
 
 ## What happens when LinkedIn refuses an action?
 
