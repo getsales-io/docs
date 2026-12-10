@@ -2577,7 +2577,7 @@ paths:
       operationId: search_conversations
       summary: Search conversations
       description: |-
-        The inbox query over the replied threads. Views: inbox state {nin: [later, done]}; sent last_inbound_at {is_null: true}; unlinked primary_person_sid {is_null}; tasks has_open_tasks; snoozed state {eq: later}; unread unread_count {gt: 0}; campaign workflow_sid. Who clicked or accepted and never replied: signals [{key: clicked_not_replied}] or accepted_not_replied, not the activity feed. page_size 0 is the sidebar. q reaches names, emails and 30 bodies; no message-level full text exists yet.
+        The inbox query. Views: inbox state {nin: [later, done]}; sent last_inbound_at {is_null: true}; unlinked primary_person_sid {is_null}; tasks has_open_tasks; snoozed state {eq: later}; unread unread_count {gt: 0}; campaign workflow_sid; warm-up mail is_warmup {eq: true}, left out elsewhere. Who clicked or accepted and never replied: signals [{key: clicked_not_replied}] or accepted_not_replied, not the activity feed. page_size 0 is the sidebar. q reaches names, emails and 30 bodies, no full text.
 
         Contract:
         - MCP tool `search_conversations`, registry package `mcp.unibox/conversations`, mount `inbox`.
@@ -2685,7 +2685,7 @@ paths:
       operationId: update_conversation
       summary: Update conversation
       description: |-
-        The user-owned surface of a thread: close or reopen it (state), snooze it (snoozed_until), turn the AI SDR on or off for the lead or hand the thread back (agent_mode_override), mark it read or unread (unread_count 0 | 1, replied threads only). Everything else on the row is pipeline-owned: the scenario, the automation ref, the active plan and the agent counter are rejected, and a pipeline state such as agent or waiting is 422 invalid_transition. No changeable field is 422 nothing_to_update.
+        The user-owned surface of a thread: close or reopen it (state), snooze it (snoozed_until), turn the AI SDR on or off for the lead or hand the thread back (agent_mode_override), mark it read or unread (unread_count 0 | 1, replied threads only), mark it warm-up mail or not (is_warmup). The rest is pipeline-owned: the scenario, the automation ref, the active plan and the agent counter are rejected, a pipeline state such as agent: 422 invalid_transition. No changeable field: 422 nothing_to_update.
 
         Contract:
         - MCP tool `update_conversation`, registry package `mcp.unibox/conversations`, mount `inbox`.
@@ -20429,6 +20429,9 @@ components:
               type: string
               nullable: true
               description: The group's name as LinkedIn shows it (max 255), refreshed by every sync; null on a 1:1 thread and on a group nobody named. The list names an unnamed group by its members.
+            is_warmup:
+              type: boolean
+              description: "Warm-up mail (2026-12-05): a warm-up network wrote this thread, told by the tag in its mail. No lead is in it: a search leaves it out unless filter.is_warmup asks, it is never unread and the AI SDR does not work it."
             origin:
               type: string
               enum:
@@ -20802,6 +20805,7 @@ components:
             - channels
             - is_group
             - title
+            - is_warmup
             - origin
             - state
             - created_by
@@ -20939,6 +20943,9 @@ components:
               type: string
               nullable: true
               description: The group's name as LinkedIn shows it (max 255), refreshed by every sync; null on a 1:1 thread and on a group nobody named. The list names an unnamed group by its members.
+            is_warmup:
+              type: boolean
+              description: "Warm-up mail (2026-12-05): a warm-up network wrote this thread, told by the tag in its mail. No lead is in it: a search leaves it out unless filter.is_warmup asks, it is never unread and the AI SDR does not work it."
             origin:
               type: string
               enum:
@@ -21312,6 +21319,7 @@ components:
             - channels
             - is_group
             - title
+            - is_warmup
             - origin
             - state
             - created_by
@@ -22550,6 +22558,9 @@ components:
               type: string
               nullable: true
               description: The group's name as LinkedIn shows it (max 255), refreshed by every sync; null on a 1:1 thread and on a group nobody named. The list names an unnamed group by its members.
+            is_warmup:
+              type: boolean
+              description: "Warm-up mail (2026-12-05): a warm-up network wrote this thread, told by the tag in its mail. No lead is in it: a search leaves it out unless filter.is_warmup asks, it is never unread and the AI SDR does not work it."
             origin:
               type: string
               enum:
@@ -22923,6 +22934,7 @@ components:
             - channels
             - is_group
             - title
+            - is_warmup
             - origin
             - state
             - created_by
@@ -23003,6 +23015,9 @@ components:
                   type: string
                   nullable: true
                   description: The group's name as LinkedIn shows it (max 255), refreshed by every sync; null on a 1:1 thread and on a group nobody named. The list names an unnamed group by its members.
+                is_warmup:
+                  type: boolean
+                  description: "Warm-up mail (2026-12-05): a warm-up network wrote this thread, told by the tag in its mail. No lead is in it: a search leaves it out unless filter.is_warmup asks, it is never unread and the AI SDR does not work it."
                 origin:
                   type: string
                   enum:
@@ -23376,6 +23391,7 @@ components:
                 - channels
                 - is_group
                 - title
+                - is_warmup
                 - origin
                 - state
                 - created_by
@@ -23708,6 +23724,9 @@ components:
               type: string
               nullable: true
               description: The group's name as LinkedIn shows it (max 255), refreshed by every sync; null on a 1:1 thread and on a group nobody named. The list names an unnamed group by its members.
+            is_warmup:
+              type: boolean
+              description: "Warm-up mail (2026-12-05): a warm-up network wrote this thread, told by the tag in its mail. No lead is in it: a search leaves it out unless filter.is_warmup asks, it is never unread and the AI SDR does not work it."
             origin:
               type: string
               enum:
@@ -24081,6 +24100,7 @@ components:
             - channels
             - is_group
             - title
+            - is_warmup
             - origin
             - state
             - created_by
@@ -25552,6 +25572,9 @@ components:
               type: string
               nullable: true
               description: The group's name as LinkedIn shows it (max 255), refreshed by every sync; null on a 1:1 thread and on a group nobody named. The list names an unnamed group by its members.
+            is_warmup:
+              type: boolean
+              description: "Warm-up mail (2026-12-05): a warm-up network wrote this thread, told by the tag in its mail. No lead is in it: a search leaves it out unless filter.is_warmup asks, it is never unread and the AI SDR does not work it."
             origin:
               type: string
               enum:
@@ -25925,6 +25948,7 @@ components:
             - channels
             - is_group
             - title
+            - is_warmup
             - origin
             - state
             - created_by
@@ -31038,6 +31062,9 @@ components:
               type: string
               nullable: true
               description: The group's name as LinkedIn shows it (max 255), refreshed by every sync; null on a 1:1 thread and on a group nobody named. The list names an unnamed group by its members.
+            is_warmup:
+              type: boolean
+              description: "Warm-up mail (2026-12-05): a warm-up network wrote this thread, told by the tag in its mail. No lead is in it: a search leaves it out unless filter.is_warmup asks, it is never unread and the AI SDR does not work it."
             origin:
               type: string
               enum:
@@ -31411,6 +31438,7 @@ components:
             - channels
             - is_group
             - title
+            - is_warmup
             - origin
             - state
             - created_by
@@ -32265,6 +32293,9 @@ components:
               type: string
               nullable: true
               description: The group's name as LinkedIn shows it (max 255), refreshed by every sync; null on a 1:1 thread and on a group nobody named. The list names an unnamed group by its members.
+            is_warmup:
+              type: boolean
+              description: "Warm-up mail (2026-12-05): a warm-up network wrote this thread, told by the tag in its mail. No lead is in it: a search leaves it out unless filter.is_warmup asks, it is never unread and the AI SDR does not work it."
             origin:
               type: string
               enum:
@@ -32638,6 +32669,7 @@ components:
             - channels
             - is_group
             - title
+            - is_warmup
             - origin
             - state
             - created_by
@@ -40248,6 +40280,17 @@ components:
                   type: boolean
               additionalProperties: false
               description: true = LinkedIn group chats only, false = one-to-one threads only (2026-09-24).
+            is_warmup:
+              type: object
+              properties:
+                eq:
+                  type: boolean
+                in:
+                  type: array
+                  items:
+                    type: boolean
+              additionalProperties: false
+              description: "Warm-up mail, left out by default: unnamed, this filter reads false. {eq: true} lists the warm-up threads alone, {in: [true, false]} every thread."
             unread_count:
               type: object
               properties:
@@ -40554,6 +40597,9 @@ components:
                     type: string
                     nullable: true
                     description: The group's name as LinkedIn shows it (max 255), refreshed by every sync; null on a 1:1 thread and on a group nobody named. The list names an unnamed group by its members.
+                  is_warmup:
+                    type: boolean
+                    description: "Warm-up mail (2026-12-05): a warm-up network wrote this thread, told by the tag in its mail. No lead is in it: a search leaves it out unless filter.is_warmup asks, it is never unread and the AI SDR does not work it."
                   origin:
                     type: string
                     enum:
@@ -40927,6 +40973,7 @@ components:
                   - channels
                   - is_group
                   - title
+                  - is_warmup
                   - origin
                   - state
                   - created_by
@@ -45781,6 +45828,9 @@ components:
               type: string
               nullable: true
               description: The group's name as LinkedIn shows it (max 255), refreshed by every sync; null on a 1:1 thread and on a group nobody named. The list names an unnamed group by its members.
+            is_warmup:
+              type: boolean
+              description: "Warm-up mail (2026-12-05): a warm-up network wrote this thread, told by the tag in its mail. No lead is in it: a search leaves it out unless filter.is_warmup asks, it is never unread and the AI SDR does not work it."
             origin:
               type: string
               enum:
@@ -46154,6 +46204,7 @@ components:
             - channels
             - is_group
             - title
+            - is_warmup
             - origin
             - state
             - created_by
@@ -52206,6 +52257,9 @@ components:
               enum:
                 - 1
           description: 0 marks the thread read, 1 marks it unread (2026-09-25, the legacy toggle). Any other number is a 422, and so is 1 on a thread the lead never answered (last_inbound_at null); the counter is otherwise maintained by ingest.
+        is_warmup:
+          type: boolean
+          description: "A person's word on warm-up mail. false: a conversation; a tag its own mail carries is dismissed with every thread it told. true: an email thread GetSales sent nothing in is warm-up mail (422 not_a_mail_only_thread otherwise) and teaches its tag."
     UpdateConversationResponse:
       type: object
       properties:
@@ -52268,6 +52322,9 @@ components:
               type: string
               nullable: true
               description: The group's name as LinkedIn shows it (max 255), refreshed by every sync; null on a 1:1 thread and on a group nobody named. The list names an unnamed group by its members.
+            is_warmup:
+              type: boolean
+              description: "Warm-up mail (2026-12-05): a warm-up network wrote this thread, told by the tag in its mail. No lead is in it: a search leaves it out unless filter.is_warmup asks, it is never unread and the AI SDR does not work it."
             origin:
               type: string
               enum:
@@ -52641,6 +52698,7 @@ components:
             - channels
             - is_group
             - title
+            - is_warmup
             - origin
             - state
             - created_by

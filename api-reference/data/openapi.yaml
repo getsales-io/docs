@@ -49,7 +49,7 @@ paths:
       operationId: search_data_companies
       summary: Search companies in GetSales data
       description: |-
-        Find companies in GetSales data, beyond the workspace's own rows, by industry, size, place, founding year or name: "software companies in Berlin founded since 2018", or how many there are. page_size 0 answers the count alone and spends no search (a day allows 20 counts per search of the plan, then 429 data_counts_spent); counts.total_count is exact up to 10,000 and capped there (total_capped). A first page spends one of the plan's searches of the day, shared with the people search, unless the same search already ran that day; further pages are free up to counts.results_limit. When the day's searches are spent it answers 429 data_searches_spent with context.retry_after, and a count still works; get_data_usage reads what is left. Rows carry no domain, website or profile link: those come with the record when the company is added. Companies the workspace already holds are left out unless holding says otherwise (counts.held_count says how many) and are never added again. Industry and place filters take values of suggest_data_search_values. The people of the companies found: search_data_people with company_sid for a page of them, or add the companies to a playtable and filter people by company_in_playtable_sid. To add companies to a playtable: create_data_source on /mcp/playtables/sources, type data_search, object_type company, with this filter. Companies already in the workspace: search_companies.
+        Find companies in GetSales data, beyond the workspace's own rows, by industry, size, place, founding year or name: "software companies in Berlin founded since 2018", or how many there are. page_size 0 answers the count alone and spends no search; counts.total_count is exact up to 10,000 and capped there (total_capped). A first page while the filters change counts nothing; a search counts as one of the plan's searches, shared with the people search, once a UTC day, when it is used: its first further page, a save or an add (create_data_source), its pages then free up to counts.results_limit. On a day with none left, a page of a search not counted today is refused 429 data_searches_spent with context.retry_after; a count still works, and get_data_usage reads what is left. Rows carry no domain, website or profile link: those come with the record when the company is added. Companies the workspace already holds are left out unless holding says otherwise (counts.held_count says how many) and are never added again. Industry and place filters take values of suggest_data_search_values. The people of the companies found: search_data_people with company_sid for a page of them, or add the companies to a playtable and filter people by company_in_playtable_sid. To add companies to a playtable: create_data_source on /mcp/playtables/sources, type data_search, object_type company, with this filter. Companies already in the workspace: search_companies.
 
         Contract:
         - MCP tool `search_data_companies`, registry package `mcp.data/data_companies`, mount `data`.
@@ -91,7 +91,7 @@ paths:
       operationId: search_data_people
       summary: Search people in GetSales data
       description: |-
-        Find people in GetSales data, beyond the workspace's own rows, by who they are, where they work and where they live: "heads of sales at German software companies of 51 to 200", or how many such people there are. page_size 0 answers the count alone and spends no search (a day allows 20 counts per search of the plan, then 429 data_counts_spent); counts.total_count is exact up to 10,000 and capped there (total_capped). A first page spends one of the plan's searches of the day unless the same search already ran that day; further pages are free up to counts.results_limit. When the day's searches are spent it answers 429 data_searches_spent with context.retry_after, and a count still works; get_data_usage reads what is left. Rows carry no email, phone, profile link or company domain: flags say what the record holds. People the workspace already holds are left out unless holding says otherwise (counts.held_count says how many) and are never added again. Write the filter from the schema; company, place, industry, school and skill filters take values of suggest_data_search_values. data_search_sid runs a saved or recent search instead of a filter. To get the people with their records: create_data_source on /mcp/playtables/sources, type data_search, with this filter, per_company_limit and a limit, one enrichment a person. People already in the workspace: search_people. One known person's fresh LinkedIn profile: read_linkedin_person.
+        Find people in GetSales data, beyond the workspace's own rows, by who they are, where they work and where they live: "heads of sales at German software companies of 51 to 200", or how many such people there are. page_size 0 answers the count alone and spends no search; counts.total_count is exact up to 10,000 and capped there (total_capped). A first page while the filters change counts nothing; a search counts as one of the plan's searches once a UTC day, when it is used: its first further page, a save or an add (create_data_source), its pages then free up to counts.results_limit. On a day with none left, a page of a search not counted today is refused 429 data_searches_spent with context.retry_after; a count still works, and get_data_usage reads what is left. Rows carry no email, phone, profile link or company domain: flags say what the record holds. People the workspace already holds are left out unless holding says otherwise (counts.held_count says how many) and are never added again. Write the filter from the schema; company, place, industry, school and skill filters take values of suggest_data_search_values. data_search_sid runs a saved or recent search instead of a filter. To get the people with their records: create_data_source on /mcp/playtables/sources, type data_search, with this filter, per_company_limit and a limit, one enrichment a person. People already in the workspace: search_people. One known person's fresh LinkedIn profile: read_linkedin_person.
 
         Contract:
         - MCP tool `search_data_people`, registry package `mcp.data/data_people`, mount `data`.
@@ -133,7 +133,7 @@ paths:
       operationId: create_data_search
       summary: Save data search
       description: |-
-        Save a search of GetSales data under a name: kind with filter (and sort, per_company_limit) as the search took them, or source_sid of a search the caller can see. Shared with the workspace unless shared is false; saving spends nothing; the same search under the same name again answers already_exists. A saved search is what a daily add follows: create_data_source on /mcp/playtables/sources with type data_search, payload.data_search_sid and repeat daily.
+        Save a search of GetSales data under a name: kind with filter (and sort, per_company_limit) as the search took them, or source_sid of a search the caller can see. Saving uses the search: it counts as one of the day's searches when it was not counted today and the day has one left, and a save is never refused for it. A saved search is what a daily add follows: create_data_source on /mcp/playtables/sources with type data_search, payload.data_search_sid and repeat daily.
 
         Contract:
         - MCP tool `create_data_search`, registry package `mcp.data/data_searches`, mount `data`.
@@ -1898,7 +1898,7 @@ components:
           type: string
           minLength: 1
           maxLength: 120
-          description: The name the search is saved under, 1 to 120 characters.
+          description: The name the search is saved under, 1 to 120 characters; the same search under the same name again answers already_exists.
         source_sid:
           type: string
           minLength: 18
@@ -2638,7 +2638,7 @@ components:
             searches_left:
               type: integer
               minimum: 0
-              description: Searches left today; a count and a search that already ran today spend none.
+              description: Searches left today. A search spends one once it is used (its first further page, a save, an add); a count, a first page while the filters change and a search already counted today spend none.
             searches_limit:
               type: integer
               minimum: 0
@@ -3146,7 +3146,7 @@ components:
           type: integer
           minimum: 0
           maximum: 100
-          description: 0..100, default 25; 0 = the count alone, which spends no search.
+          description: 0..100, default 25; 0 = the count alone, which spends no search (a day allows 20 counts per search of the plan, then 429 data_counts_spent).
         cursor:
           type: string
           nullable: true
@@ -3977,7 +3977,7 @@ components:
           type: integer
           minimum: 0
           maximum: 100
-          description: 0..100, default 25; 0 = the count alone, which spends no search.
+          description: 0..100, default 25; 0 = the count alone, which spends no search (a day allows 20 counts per search of the plan, then 429 data_counts_spent).
         cursor:
           type: string
           nullable: true

@@ -7,7 +7,7 @@ GetSales data is people and companies you do not hold yet. The Data service sear
 
 Two things follow from that split, and the rest of this page is their detail:
 
-- **Looking is cheap.** A count is free, a search counts against the plan's searches of the day, and scrolling it is free.
+- **Looking is cheap.** A count is free, a first page while you change the filters is free, and a search counts against the plan's searches of the day once it is used: its first further page, a save, an add.
 - **Taking is the add.** Adding a person or a company to a table spends one enrichment of the plan's day, and it is a data source of the table, not a call of this service.
 
 <Tip>
@@ -115,9 +115,9 @@ curl -X POST "https://api2.getsales.io/data/v1/api/data-searches/count-market" \
 
 The same request with a page (`page_size` 1 to 100, default 25) is a search.
 
-- A first page spends **one search** of the plan's day, unless the same search already ran that day on your subscription. The same search means the same filter, sort and per-company limit, whoever sent it.
-- A further page (send `pagination.next_cursor` back as `cursor`) spends nothing, up to `counts.results_limit` rows.
-- A search that fails or finds nobody spends no search. A first page that finds nobody draws on the day's counts, as a count does.
+- A search spends **one search** of the plan's day once it is used: its first further page, a save (`create_data_search`), or an add from it (`create_data_source`). A first page spends nothing, so changing the filters costs nothing while you read first pages. The same search used again that day on your subscription is free. The same search means the same filter, sort and per-company limit, whoever sent it.
+- A further page (send `pagination.next_cursor` back as `cursor`): the first one of a search not counted today counts it, and answers `429` with the reason `data_searches_spent` when the day has no search left (the cursor still works once it has); the pages after it spend nothing, up to `counts.results_limit` rows.
+- A page that fails spends no search, and neither does a walk that ends with nobody past its first page. On a day with no search left, a first page of a search not counted today is refused with `data_searches_spent`; a search counted today still runs, and a count still answers.
 - People and companies draw on the same searches of the day.
 
 `per_company_limit` (1 to 25, people only) keeps at most that many people of one employer, the most senior first. `counts.total_count` is counted before it.
@@ -179,7 +179,60 @@ A company, a place, an industry, a school or a skill is filtered by a value you 
 }
 ```
 
-`field` is one of `title`, `company`, `industry`, `place`, `skill`, `school`, `degree`, `field_of_study`, `time_zone` and `profile_language`. A company answers `dt_co_...` sids, a place `gd_pl_...` sids, the others the strings a filter takes. `industry`, `time_zone` and `profile_language` are closed lists, answered whole with no `q`. `values` instead of `q` puts names on values already in a filter, which is how you read what the sids of a saved search stand for. No answer carries a domain.
+`field` is one of `title`, `title_similar`, `company`, `industry`, `place`, `skill`, `school`, `degree`, `field_of_study`, `time_zone` and `profile_language`. A company answers `dt_co_...` sids, a place `gd_pl_...` sids, the others the strings a filter takes. `industry`, `time_zone` and `profile_language` are closed lists, answered whole with no `q`. `values` instead of `q` puts names on values already in a filter, which is how you read what the sids of a saved search stand for. No answer carries a domain.
+
+#### Similar titles
+
+People write one job in many ways and in many languages. `title_similar` takes the titles you already chose, one to ten of them in `values` and no `q`, and answers the titles close to them in meaning, each with `count`, the people who hold it (never said past 10,000):
+
+```json POST /data/v1/api/data-searches/suggest-values
+{ "field": "title_similar", "values": ["Head of Sales"], "limit": 20 }
+```
+
+```json
+{
+  "result": {
+    "field": "title_similar",
+    "filter_keys": ["title", "past_title", "any_title"],
+    "values": [
+      { "value": "Sales Director", "label": "Sales Director", "hint": null, "count": 5400 },
+      { "value": "Directeur commercial", "label": "Directeur commercial", "hint": null, "count": 3100 }
+    ],
+    "has_more": false
+  }
+}
+```
+
+Add the ones that fit to your `title` filter: they are plain titles, and the search takes no other key for them. A title of another function or far in level is left out ("Head of Marketing" and "Sales Representative" are not answered for "Head of Sales"), and so is a longer title that holds a chosen one, since the filter of the chosen title finds those people already. While the titles are still being prepared the answer is 503 `meaning_not_ready`; when a title cannot be read just then, 503 `meaning_unavailable`. Neither spends anything.
+
+### Order a search by meaning
+
+A filter says who is admitted. Three more fields say who comes first, or narrow by example:
+
+| You want | People filter | Companies filter |
+|---|---|---|
+| The closest to a description first | `like_text` | `like_text` |
+| The closest to records you name first | `like_person_sid` (up to 3 people) | `like_company_sid` (up to 5 companies) |
+| The people of companies like the ones you name | `like_company_sid` (up to 5 companies) | |
+
+```json POST /data/v1/api/data-people/search
+{
+  "filter": {
+    "like_text": { "eq": "heads of sales who built a marketplace" },
+    "country": { "in": ["DE"] },
+    "company_headcount": { "in": ["51_200", "201_500"] }
+  },
+  "page_size": 25
+}
+```
+
+- `like_text` (3 to 500 characters, any language) and the examples order the rows the other fields admit: the closest in meaning first. They admit nobody by themselves, so `counts.total_count` is the other fields' own count, and a count (`page_size: 0`) is unchanged by them.
+- Such a search has one order, the closeness: send no `sort`, or `relevance` descending. It serves its 1,000 closest rows on every plan (`counts.results_limit`); narrow the filter to bring others in.
+- The examples themselves are never rows of their own search. A search takes a description or examples, not both.
+- On a people search `like_company_sid` orders nobody: it keeps the people of the companies you name and of the companies closest to them, and goes with any sort and with either order.
+- It is one search of the plan's day like any other, and the same description again that day is free.
+
+An example the data no longer holds, one with too little on record to compare, or one added minutes ago is refused by name (`example_gone`, `example_too_bare`, `example_not_ready`), never left out silently. A `503` with the reason `meaning_not_ready` or `meaning_unavailable` means the order could not be made and nothing was spent: send the same filter without the three fields.
 
 ### What you already hold
 
@@ -299,11 +352,14 @@ Every refusal is the shared error envelope ([Envelopes and errors](/concepts/env
 | 429 | `rate_limited` | `data_rows_spent` | More rows read by `sid` than the day allows |
 | 402 | `payment_required` | `data_subscription_required` | The workspace has no data subscription |
 | 503 | `service_unavailable` | `allowance_unknown`, `holdings_not_ready`, `partial_result` | Try again shortly. Nothing was spent |
+| 503 | `service_unavailable` | `meaning_not_ready`, `meaning_unavailable` | A search ordered by meaning could not be ordered: the data is not ready for it, or the description could not be read just now. Nothing was spent; the same filter without `like_text` and the examples is served |
 | 403 | `forbidden` | `holding_out_of_reach` | The filter reads what the workspace holds, or the call is a market count (which counts the whole data), and the caller may not see the workspace's people |
 | 422 | `validation_failed` | rule `cursor_expired` | The cursor expired. Run the search again: it is free the same day |
 | 422 | `validation_failed` | rule `contact` | A people search looks for words. An email, a phone or a link is refused |
 | 422 | `validation_failed` | rules `sid_alone`, `required_with`, `kind_mismatch`, `unknown_field` | `sid` beside another filter key, half of a distance, a search of the other kind run by sid, a key the request does not have |
 | 422 | `validation_failed` | rules `unknown_filter_field`, `filter_operator_not_allowed`, `operator_object` | A filter key this kind of search does not have, an operator the key does not take, a bare value where an operator object such as `{"in": [...]}` is expected |
+| 422 | `validation_failed` | rules `example_gone`, `example_too_bare`, `example_not_ready` | An example of `like_person_sid` or `like_company_sid` cannot order a search: the sentence names it. Take it out or pick another |
+| 422 | `validation_failed` | rules `prohibited_with`, `prohibited` on `sort.field` | A description sent together with examples of the same kind, or another sort beside either |
 | 422 | `validation_failed` | rule `held_list_too_long` | A filter inside what the workspace holds is too long to search: narrow it to one table with `held_in_playtable_sid` |
 | 422 | `validation_failed` | rule `not_a_search` | A read of rows by `sid` is not a search and cannot be saved |
 | 422 | `validation_failed` | rule `not_an_audience_key` | A market count takes the fields that describe an audience. The field named is one a search counts: use `page_size: 0` there. Over MCP the tool's own schema refuses such a field by name before the call is made |
