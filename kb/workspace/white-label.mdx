@@ -1,0 +1,100 @@
+---
+title: "Set up white label"
+description: "White label puts your name, your address and your logo on the app your clients sign up and sign in to. It comes with the Agency plan, one brand for each payer account, and it is set up in the payer account section, White label, Brand. Setting it up takes a name and an address of yours, such as app.youragency.com, and one CNAME record at your DNS provider, with proxying off: we check for it for 24 hours, then issue and renew the certificate ourselves. Our team puts the address live with you: write to support once the brand is set up. A domain with CAA records needs the CAA record the page shows. Your clients' emails leave from your own address once its domain is proven with three DNS records, which we check for up to 48 hours. Clients sign up through https://{your address}/signup, and their teams are on your plan from the first minute. Only the payer account's owner deletes the brand."
+---
+
+White label puts your brand on the app your clients use: your name, your logo, your colours and your own address,
+with sign-in codes, invitations and notices sent in your name. This page covers who can set it up, the address and
+its one DNS record, your clients' mail and its three DNS records, the look and the links, the sign-up link, and how to
+turn the brand off or delete it.
+
+## Who can set up white label?
+
+White label comes with the **Agency** plan: "White label comes with the Agency tier". Each payer account has one
+brand at most, and its people (the owner and the admins) set it up in the payer account section, **White label**,
+**Brand** ([The payer account](/kb/workspace/the-payer-account)).
+
+**Set up white label** asks for two things: the brand's name, and the address your clients sign in at, a whole
+address such as `app.youragency.com`. An address another brand uses is refused ("Another brand uses this address
+already."), and so is one a deleted brand still holds ("A deleted brand still holds this address. Use another
+address."). Then: "The brand is set up. Set up its domain on the Address card for the record to create."
+
+<Note>
+Putting an address live takes our team's part as well as yours. Set the brand up with its name, its look, its links
+and its mail, then write to support with the address, and we tell you when to create its record. Until our part is
+done, a check of the address ends with "The certificate could not be issued because of a problem on our side, not with
+your domain.", and nothing in your DNS needs changing.
+</Note>
+
+## How do I point my address at the app?
+
+One DNS record, a CNAME, and we issue the certificate.
+
+1. In **Address**, press **Set up domain**: "Setting up the domain gives you the DNS record to create at your DNS
+   provider." The page shows the record: its name is your address, its value the target to point it at.
+2. Create the CNAME at your DNS provider, **DNS only**: "Create this record at your DNS provider with proxying off: a
+   proxied record cannot work."
+3. We check for it for 24 hours. A new record can take a few hours to spread. Once it is found, we issue the
+   certificate, the address goes live ("Live, the certificate valid"), and an email says so. We renew the
+   certificate ourselves: the page says when (`The certificate renews on {date}`).
+4. If the record is not found within 24 hours, the setup stops and an email says so. **Check again** starts it again.
+
+What the page can say while it waits, and what to do:
+
+| The page says | What to do |
+|---|---|
+| "The record is not found yet" | Create the CNAME, or check the one you made: its name, its value, and proxying off |
+| A CAA record on your domain does not allow our certificate authority to issue the certificate | Add the **CAA record** the page shows, or remove the domain's CAA records, then **Check again** |
+| "This host is still attached to another provider's content delivery network." | Remove it there, or use another subdomain, then **Check again** |
+| "The certificate could not be issued because of a problem on our side, not with your domain." | Nothing to change in your DNS: our part is not done yet. Write to support with the address |
+
+## How do my clients' emails come from my address?
+
+In **Mail**, set the **From name**, the **From address** (on a domain you own) and the **Reply-to**. Until the
+domain is proven, "they leave from the platform address with your from name."
+
+To send from your own address:
+
+1. Save the from address, then press **Get DNS records** under **Sending domain**. The page shows three records.
+2. Publish them at your DNS provider exactly as shown, then press **Check now**.
+3. We keep checking for up to 48 hours, and a check that finds only some of the records says so. Once all three are
+   found: "Domain verified. Your clients' emails now leave from your address."
+4. If they are not found within 48 hours: "The records were not found within 48 hours. Publish them exactly as shown,
+   then check again."
+
+A domain another brand already sends from is refused ("Another brand already sends from this domain."), and so is a
+reserved one.
+
+## What else does the brand carry?
+
+- **Look**: the name, the logo ("The mark in the sidebar and on the sign-in page"), the square mark ("The browser tab
+  icon"), the sign-in image ("The right-hand panel of the sign-in page"), each a PNG, JPEG, WebP or GIF of up to 2 MB,
+  and three colours (Primary, Accent, Sign-in background). An empty colour keeps the platform default.
+- **Links**: your terms, your privacy policy (each a full `https://` address) and your Tag Manager container. Its
+  built-in tags and image pixels run on your address. Custom HTML, custom JavaScript and custom templates do not.
+
+## How do my clients sign up?
+
+Share the **Sign-up link**, `https://{your address}/signup`. Everyone who signs up there shows in **Sign-ups**, with
+their team: "Their teams are on your plan from the first minute." Give a team what it needs from **Teams**, **Edit**.
+**Sign-ups** also shows a client who joined another client's team, with their role and who invited them.
+
+## How do I turn the brand off, or delete it?
+
+- **Turn off**: "The address stops answering, and your clients' mail loses the brand. Nothing is deleted." **Turn
+  on** brings it back as it was, while the payer account holds the **Agency** plan.
+- **Delete the brand**, the payer account's owner alone (an admin is refused: "Only the owner of this payer account
+  can do this. Ask the owner to do it."): "Takes the brand away for good. A new one can be set up afterwards." Its
+  address goes offline within minutes and its certificate is deleted. Your clients and their teams stay, no longer on
+  the brand: **Sign-ups** empties, their teams show in **Teams** as **Delegated**, and their sign-in pages and mail
+  carry GetSales again. The deleted brand still holds its address, so a new brand on that address needs our support
+  to release it first.
+
+## Over the API and MCP
+
+From a workspace the payer account pays for, its owner and admins, and an AI assistant acting for one of them, work
+the brand with the workspace's tools (the `workspace.whitelabel` group): `search_whitelabels`, `get_whitelabel`,
+`create_whitelabel` (set up, on the Agency plan, one brand for each payer account), `update_whitelabel`,
+`activate_whitelabel` (refused below Agency), `verify_whitelabel_email_domain` and `search_whitelabel_clients` (who
+signed up). Anybody else, an API key included, finds no brand there. Turning the brand off or on, deleting it and
+uploading artwork files are done in the payer account section.

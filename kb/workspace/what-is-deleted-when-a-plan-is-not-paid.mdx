@@ -1,0 +1,117 @@
+---
+title: "What is deleted when a plan is not paid"
+description: "When no plan covers something any more, GetSales deletes it 60 days later, never sooner, and sends a reminder a week before. Four things can be deleted this way: a workspace with no plan and no share, the LinkedIn accounts a workspace left in another payer account that has no plan left, a LinkedIn account beyond the workspace's share of the plan, and what a payer account holds when no workspace uses it and it has no plan left. The 60 days count from the day the plan ended or stopped covering the thing, never from a paused plan or a payment that is still being retried. The app shows the day as Deleted on, at midnight UTC, with the date of the reminder. Paying again, or the way out the app offers (a share, a bigger share, freeing a place, handing the accounts over, taking them back, deleting them now), stops it, no mail follows, and nothing is deleted before its day."
+---
+
+When a plan ends or stops covering something, GetSales does not delete it at once. It keeps it for 60 days, shows
+the day it will be deleted, and sends a reminder a week before. Paying again stops it at any point before that day.
+This page covers what can be deleted this way, how the days are counted, who is told, how to stop it and what is
+deleted on the day. For plans and shares themselves, read [Plans, credits and billing](/kb/workspace/plans-credits-and-billing)
+and [Payer accounts and shared workspaces](/kb/workspace/payer-accounts-and-shared-workspaces).
+
+<Tip>
+**Give this to your AI assistant** (with the [GetSales connector](/kb/ai/connect-your-ai-assistant)):
+
+"Using the GetSales connector: list what in this workspace is going to be deleted because no plan pays for it, with
+the day, why, and what I can do to stop it. Change nothing."
+</Tip>
+
+## What can be deleted when a plan is not paid?
+
+Four things, each 60 days after no plan covers it any more:
+
+| What | When its 60 days start | Who sees the day | What stops it |
+|---|---|---|---|
+| **A workspace with no plan** | Its trial or plan ended with no new subscription, its share of a plan was taken back, or it was made with no plan | Everyone in the workspace, on the frozen workspace's banner | A plan bought for the workspace, or a share of a plan of its payer account |
+| **LinkedIn accounts a workspace left in another payer account** | The payer account that holds them has no plan left while they wait to be handed over | That payer account's people from the first day, the workspace from the reminder on | That payer account buys a plan, hands them over, takes them into a workspace of its own, or deletes them now |
+| **A LinkedIn account beyond the workspace's share** | The workspace holds more LinkedIn accounts than its share of the plan gives | Everyone in the workspace, on the sender profile | A bigger share, more LinkedIn accounts on the plan, or detaching another LinkedIn account |
+| **What a payer account holds when no workspace uses it** | No workspace uses its LinkedIn accounts and mailboxes any more, and it has no plan left | The payer account's people | A plan bought for the payer account, or a workspace that uses them again |
+
+## How are the 60 days counted?
+
+- **From the day the plan stopped covering the thing**: the day its plan ended, its share was taken back, or the
+  share or the plan stopped reaching it.
+- **Never from a pause.** A paused plan, and a payment the payment provider is still retrying, start nothing. The
+  workspace is frozen meanwhile and nothing counts down. A workspace frozen for a balance debt counts nothing down
+  either.
+- **The day is 60 days later, at midnight UTC.** The app shows it as `Deleted on {date}.`, read in UTC.
+- **A reminder goes a week before.** Until it goes, the app says `We send a reminder a week before, on {date}.`, and
+  once it went, `We sent the reminder on {date}.`
+- **Nothing is deleted before the day, and never without a week's notice.** A reminder that goes late moves the day
+  later, so a full week always stands between the reminder and the day. If the day passes and nothing was deleted,
+  it is not done late: a new reminder goes, with a new day a week after it.
+- **On the day** the app says "Being deleted now." until it is done.
+
+## Who gets the reminder?
+
+- **A workspace with no plan:** its owner and the people of its payer account, in one reminder a person for every
+  workspace due that day.
+- **LinkedIn accounts a workspace left in another payer account:** both sides. The people of the payer account that
+  holds them get it with why and what they can do. The workspace's owner and the people of the payer account it lies
+  in now get the day alone, and never why. Both sides get a mail once the accounts are deleted.
+- **A LinkedIn account beyond the workspace's share:** the workspace's owner and its payer account's people, in one
+  reminder for every account of the workspace due that day.
+- **What a payer account holds when no workspace uses it:** the payer account's people. The reminder says what is
+  held, by count, and that all of it goes on that day.
+
+## How do I stop it?
+
+Pay again, or take the way out the app offers next to the day. Each one is a button where the thing lives in the
+app:
+
+| Button | What it does | Where it applies |
+|---|---|---|
+| **Buy a plan** | "Buying a plan stops the deletion." | A workspace with no plan, what a workspace left in a payer account, a LinkedIn account beyond the share, what a payer account holds |
+| **Give a share** | "A share of your payer account's plan for this workspace stops the deletion." | A workspace with no plan, for the payer account's people |
+| **Change share** | "A bigger share for this workspace stops the deletion." | A LinkedIn account beyond the share, for the payer account's people |
+| **Free a place** | "Detaching another LinkedIn account in this workspace frees a place." | A LinkedIn account beyond the share |
+| **Hand over** | "Handing it over stops the deletion." | What a workspace left, for the people of the payer account that holds it |
+| **Take back** | "Taking it into a workspace of your own stops the deletion." | What a workspace left, for the same people |
+| **Delete now** | "You can also delete it now." | What a workspace left, for the same people |
+| **Add a workspace** | "A workspace of your payer account that uses it again stops the deletion." | What a payer account holds |
+
+When it stops, the day disappears from the app and no mail follows. Asking for the accounts a workspace left does
+not stop their day: only the payer account that holds them can. If the thing stops being covered again later, a new
+60 days start from then.
+
+## What is deleted on the day?
+
+- **A workspace with no plan** is deleted with its data. Its people lose it and are signed out of it, and its API
+  keys and connected apps stop working.
+- **LinkedIn accounts a workspace left in another payer account:** each one that no workspace uses is deleted, with
+  its session, which frees it to be connected again by signing in anew. One a workspace uses again is left alone. The
+  workspace's sender profiles stay, with their conversations and history, and lose the channel. The request ends
+  once nothing is left in it.
+- **A LinkedIn account beyond the workspace's share** is deleted with its session. The sender profile stays, with its
+  conversations and history and no LinkedIn account. The account can be connected again later by signing in anew.
+- **What a payer account holds when no workspace uses it** goes whole: its LinkedIn accounts with their sessions, its
+  mailboxes and its email servers.
+
+## What is not deleted this way?
+
+- **An email server and its mailboxes** follow a rule of their own, which is shorter and also applies to a paused
+  plan: [What happens to an email server nobody pays for?](/kb/workspace/plans-credits-and-billing#what-happens-to-an-email-server-nobody-pays-for)
+  A mailbox a workspace left in another payer account stays while that account pays.
+- **The four things above while a plan is paused or a payment is still being retried.** They are turned off and
+  wait, and no day is counted.
+- **What a workspace left with a payer account that still pays.** It is kept until that payer account's people hand
+  it over, take it back or delete it ([When a workspace changes payer account](/kb/workspace/when-a-workspace-changes-payer-account)).
+
+## Over the API and MCP
+
+`search_deletions` (the `workspace.team` group) and `POST https://api2.getsales.io/id/v1/api/deletions/search` list
+what of the workspace you act in is going to be deleted, one row a thing, to every member:
+
+| Field | What it says |
+|---|---|
+| `kind` | `workspace`, `left_behind` (what a workspace left in another payer account) or `linkedin_account` |
+| `subject_sid` | The thing: the workspace (`ts_tm_`), the request (`bl_rt_`) or the LinkedIn account (`ln_ac_`) |
+| `deletes_at` | The day, at midnight UTC. While the reminder has not gone it reads a week from today, so it only moves later |
+| `letter_at`, `letter_sent_at` | When the reminder is due, and when it went |
+| `reason` | Why, or null when you are not told |
+| `stops_it` | Your ways out, in the order the app offers them: `buy_plan`, `put_on_a_plan`, `raise_share`, `free_a_place`, `hand_over`, `take_back`, `delete_now`, `put_a_workspace_on` |
+| `status` | `scheduled`, `warned` (the reminder went), `deleting`, then `deleted` or `cleared` (it stopped) |
+
+`filter` `kind` with `subject_sid` finds one thing's row. The request for what a workspace left reads its day with
+`include` `deletion` on `search_resource_transfers` and `get_resource_transfer`, and the day of what its payer
+account holds with `include` `deletable` (its `deletion`).

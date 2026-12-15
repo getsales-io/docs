@@ -259,7 +259,7 @@ paths:
       operationId: suggest_data_search_values
       summary: Suggest data search filter values
       description: |-
-        The values a filter of search_data_people or search_data_companies takes, by what was typed: a company's sid by its name, a place's sid by a city or region name, the industries, schools, skills, degrees and titles the data knows; or, with values, the names behind sids already in a filter. result.filter_keys names the filter keys that take them. Spends nothing; no answer carries a domain. Call it before filtering by a company, a place, an industry or a school: those values cannot be guessed.
+        The values a filter of search_data_people or search_data_companies takes, by what was typed: a company or a place sid by its name, the industries, schools, skills, degrees and titles the data knows; with values, the names behind sids in a filter, or (field title_similar) the titles close in meaning to chosen ones. result.filter_keys names the keys that take them. Spends nothing; no answer carries a domain. Call it before filtering by a company, a place, an industry or a school.
 
         Contract:
         - MCP tool `suggest_data_search_values`, registry package `mcp.data/data_searches`, mount `data`.
@@ -3120,6 +3120,28 @@ components:
                     description: "A playtable of the workspace (pt_tb_..., external: playtables)."
               additionalProperties: false
               description: "With holding held or any: only, or all but, the companies held in these playtables."
+            like_text:
+              type: object
+              properties:
+                eq:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+              additionalProperties: false
+              description: "Orders the search by a description (\"route planning software for fleets\"): the companies the other keys admit, the closest in meaning first; it admits nobody itself. Sort is then relevance desc only, 1,000 rows at most, total_count the other keys' count."
+            like_company_sid:
+              type: object
+              properties:
+                in:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 18
+                    maxLength: 18
+                    pattern: ^dt_co_
+                    description: "A company of GetSales data (dt_co_...): a row's sid, or a value of suggest_data_search_values with field company."
+              additionalProperties: false
+              description: "Up to 5 example companies (row sids): the companies the other keys admit, the closest to the examples first, the examples left out. Sort, depth and count as with like_text; never sent with it. A bad example is refused by name (422 example_*)."
           description: "Field filters, ANDed: {field: {eq | ne | in | nin | gte | lte | gt | lt | is_null}}; q inside it is free text. Omit for every row."
         sort:
           type: object
@@ -3952,6 +3974,41 @@ components:
                     description: "A playtable of the workspace (pt_tb_..., external: playtables)."
               additionalProperties: false
               description: "With holding held or any: only, or all but, the people held in these playtables."
+            like_text:
+              type: object
+              properties:
+                eq:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+              additionalProperties: false
+              description: "Orders the search by a description (\"heads of sales who built marketplaces\"): the people the other keys admit, the closest in meaning first; it admits nobody itself. Sort is then relevance desc only, 1,000 rows at most, total_count the other keys' count."
+            like_person_sid:
+              type: object
+              properties:
+                in:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 18
+                    maxLength: 18
+                    pattern: ^dt_pe_
+                    description: "A person of GetSales data (dt_pe_...): a row's sid."
+              additionalProperties: false
+              description: "Up to 3 example people (row sids): the people the other keys admit, the closest to the examples first, the examples left out. Sort, depth and count as with like_text; never sent with it. A bad example is refused by name (422 example_*)."
+            like_company_sid:
+              type: object
+              properties:
+                in:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 18
+                    maxLength: 18
+                    pattern: ^dt_co_
+                    description: "A company of GetSales data (dt_co_...): a row's sid, or a value of suggest_data_search_values with field company."
+              additionalProperties: false
+              description: "Up to 5 example companies: only the people of these companies and of the 100 companies closest to them. It narrows and orders nobody, so it goes with any sort, with like_text and with like_person_sid."
           description: "Field filters, ANDed: {field: {eq | ne | in | nin | gte | lte | gt | lt | is_null}}; q inside it is free text. Omit for every row."
         sort:
           type: object
@@ -5026,6 +5083,7 @@ components:
           type: string
           enum:
             - title
+            - title_similar
             - company
             - industry
             - place
@@ -5035,7 +5093,7 @@ components:
             - field_of_study
             - time_zone
             - profile_language
-          description: What to look up. company answers dt_co_ sids, place gd_pl_ sids, the others the strings a filter takes. industry, time_zone and profile_language are answered whole with no q.
+          description: "What to look up. company answers dt_co_ sids, place gd_pl_ sids, the others strings a filter takes. industry, time_zone, profile_language: whole, no q. title_similar: titles close in meaning to the titles in values."
         q:
           type: string
           minLength: 2
@@ -5047,7 +5105,7 @@ components:
             type: string
             maxLength: 255
           maxItems: 100
-          description: "Values already in a filter to put names on, at most 100: the sids of a saved search's company or place filter. Never with q."
+          description: "Values already in a filter to put names on, at most 100: the sids of a saved search's company or place filter. For title_similar: the 1 to 10 chosen titles. Never with q."
         country:
           type: string
           minLength: 2
@@ -5082,6 +5140,7 @@ components:
               type: string
               enum:
                 - title
+                - title_similar
                 - company
                 - industry
                 - place
@@ -5112,6 +5171,9 @@ components:
                     type: string
                     nullable: true
                     description: "What tells two of a name apart: a company's industry and country, a place's kind; null when none. Never a domain."
+                  count:
+                    type: integer
+                    description: "On a similar title alone: how many people hold the title, never said past 10000."
                 required:
                   - value
                   - label

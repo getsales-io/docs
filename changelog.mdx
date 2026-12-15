@@ -3,6 +3,208 @@ title: "Changelog"
 description: "What's new in the GetSales platform and this documentation."
 ---
 
+<Update label="2026-12-15" description="The payer account has a section of its own, one plan pays for several workspaces, and a right over a plan comes from a role">
+  **The payer account has a section of its own.** The account that pays for workspaces opens from the avatar menu and
+  shows what it pays for: its teams and what each gets, its LinkedIn accounts, email servers and Premium data & AI
+  credits, its plans, card and invoices, who else has access, and its white label brand. It opens for a payer account
+  on the **Sales team** or **Agency** plan, for every admin of one, and for a payer account made with **New payer
+  account**: [The payer account](/kb/workspace/the-payer-account).
+
+  **One plan pays for as many workspaces as its tier serves.** **Startup** serves one, **Sales team** ten and
+  **Agency** any number. Each workspace runs on a share of the plan: its LinkedIn sender profiles, its inboxes and its
+  Premium data & AI credits a month. Until this date only partner accounts could split a plan:
+  [Payer accounts and shared workspaces](/kb/workspace/payer-accounts-and-shared-workspaces).
+
+  **A right over a plan comes from a role, never from having bought it.** The owner and the admins of the payer
+  account a plan lies in read it, change it, cancel it and hand out its shares. Everyone holding Billing Manage in the
+  one workspace a plan feeds whole reads, changes and cancels it too, when that workspace's owner owns the payer
+  account. Until this date the person who bought a plan could do all of it, whatever role they held. A buyer with no
+  role now reads nothing of the plan and changes nothing. The card stays theirs.
+
+  **The payer account can give its teams Premium data & AI credits.** **Top up** with **Once**, in **Resources**, puts
+  dollars at the payer account at face value, and **Add now** in a team's **Edit** moves them to that team's balance.
+  What a team has not spent of them comes back when it leaves the plan:
+  [Give your teams Premium data & AI credits](/kb/workspace/give-teams-premium-data-and-ai-credits).
+
+  **A workspace that moves to another payer account is asked about what stays behind.** The LinkedIn accounts and
+  mailboxes its sender profiles used stay in the payer account they were connected in, and send nothing until they are
+  handed over. The question comes before the share or the purchase lands. LinkedIn accounts cross as soon as both sides
+  agree, and the crossing of mailboxes is not open yet:
+  [When a workspace changes payer account](/kb/workspace/when-a-workspace-changes-payer-account).
+
+  **White label belongs to the payer account.** One brand for each payer account on the **Agency** plan, set up in
+  **Brand**, and its address is put live together with our team: [Set up white label](/kb/workspace/white-label).
+</Update>
+
+<Update label="2026-12-15" description="Every workspace without a plan is kept 60 days, and a plan that is past due can be canceled">
+  **One rule for every workspace without a plan.** Its data can be read and exported for 60 days from the day its
+  trial, its plan or its share ended, or from the day it was made with none. Then it is deleted, with a letter a week
+  before to its owner and the people of its payer account. A plan, or a share of one, stops it at any time before the
+  day. A workspace that stood frozen with no day set has one since this date, with the same 60 days ahead of it:
+  [What is deleted when a plan is not paid](/kb/workspace/what-is-deleted-when-a-plan-is-not-paid).
+
+  **A plan that is past due can be canceled.** **Cancel plan**, in **Settings**, **Subscription** and in the payer
+  account's **Billing**, ends such a plan with its period: the card is retried for this period until then, and nothing
+  more is charged. Until this date that cancel answered an error.
+
+  **A cancel asks for one reason.** The window lists ten, and a comment is optional.
+</Update>
+
+<Update label="2026-12-15" description="The infrastructure tools take a permission of their own, can_use_gtm_api">
+  **Infrastructure tools is a permission of its own, `can_use_gtm_api`.** It covers gtm-api.com's own tools, which a
+  member, an API key or a connected app calls through the workspace's direct integration with gtm-api.com: the
+  `gtm-api` group over MCP. The GetSales tools do not need it.
+
+  - Members, API keys and connected apps that could use those tools before this date keep them.
+  - From now on the permission is given by name, in the permission picker or in `permissions` over the API. The owner
+    and the preset Superadmin hold it, and no other preset does.
+  - Without it those tools answer `403` `scope_missing` and name the permission:
+    [what it reaches](/kb/workspace/payer-accounts-and-shared-workspaces#what-is-the-infrastructure-tools-permission).
+</Update>
+
+<Update label="2026-12-15" description="A source moves people from another table on your conditions, and a post engagement collects replies">
+  **You say who moves.** A source with **Move here if already saved** on has two rules. **Who moves** is a filter on
+  the person, whichever table they sit in, with presets: **Nobody works with them**, **Quiet for 30 days**, **Never
+  contacted**, **Not a customer or partner** and **Everyone**. **AI check** then reads the whole lead, its fields,
+  messages, engagement and company, and decides by your words whether to move or keep. Each check is one paid AI call.
+  A person moved between tables in the last 7 days stays where they are, whatever the rules say. A source set up before
+  this date carries no rule and moves people as it did, those 7 days aside.
+
+  **Import results say why.** A duplicate reads **Already in this table** or names the table it is in, and shows what
+  decided that it moved or stayed. A stoplisted record names the entry that blocked it, such as "Blocked by the
+  stoplist: domain acme.example".
+
+  **A post engagement has two more switches.** **Replies to comments** brings the people who replied under the
+  comments. **Leave out the post's author**, on unless you turn it off, keeps the author off your list. A post that
+  could not be read shows **Not read**.
+
+  **A lost LinkedIn account is said at once.** A source whose sender profile lost its LinkedIn account fails right
+  away, and a column that names a LinkedIn account this workspace does not hold ends its cell with an error.
+
+  **Over the API.** `POST` and `PATCH` on `https://api2.getsales.io/playtables/v1/api/data-sources` take
+  `move_condition` (the filter) and `move_check` (`criterion`, your words), and the `payload` of a post engagement
+  takes `collect.replies` and `exclude_author`. A source's item answers `move_verdict`, what decided and why, and its
+  `duplicate_action` can be `checking`. Two operations are new:
+  [check duplicates again](/api-reference/playtables/data_source_items/check-data-source-duplicates-again), and
+  [everything the workspace knows about one person](/api-reference/playtables/people/get-person-context), written for a
+  model to read, with contact data masked, free. Filters on a date take `within_days` and `not_within_days` in views,
+  workflow sources and columns too.
+</Update>
+
+<Update label="2026-12-15" description="The Data page fills its filters from a description">
+  **Describe who you want.** On the Data page, write the people or companies you are after, such as "Heads of sales at
+  software companies in Germany", and AI fills the filters. The words no filter covers are listed under **Left out**.
+
+  **Search by meaning is being prepared.** Similar titles, people like an example and companies like an example are on
+  the page and in the API: `like_text` and `like_company_sid` in the filter of both searches, `like_person_sid` in the
+  people search, and `title_similar` in `suggest-values`. Until the data is ready for them they say so and spend
+  nothing, over the API with `503` `meaning_not_ready`.
+</Update>
+
+<Update label="2026-12-15" description="The AI SDR's setup counts your tests">
+  **The Test step counts the replies you tested.** On an AI SDR's setup card it read 0 of 5 however many test replies
+  you made, so the step could only be skipped.
+</Update>
+
+<Update label="2026-12-15" description="New in the API and the MCP tools: payer accounts, refunds, deletions, what a workspace left behind, and the refusals that changed">
+  **Ten more operations.** The reference lists 372: Playtables 128, Unibox 109, ID and Teams 75, Integrations 32,
+  Signals 17 and Data 11. The MCP server holds 343 tools, and the public address serves 293 of them.
+
+  **What was paid back.** [`search_billing_transactions`](/api-reference/id/billing_transactions/search-billing-transactions)
+  and the read of one payment take the include `refund`: `state` (`refunded` or `partially_refunded`), `refunded_minor`
+  and `currency`, or null when nothing was paid back.
+
+  **Why a balance owes.** The include `balance_debt` of a workspace has a `cause`: `refund`, `call_after_leaving` (a
+  paid call that ended after the workspace left its payer account) or `refund_and_call_after_leaving`.
+
+  **The address a workspace is served on.** Every answer of the ID service that acts in a workspace carries the header
+  `X-Workspace-Url`, errors included, and `GET https://api2.getsales.io/id/v1/api/users/current` with the include
+  `workspace_urls` names the address of each of your workspaces. It is the brand's own address while a workspace wears
+  its payer account's brand, and `https://app.getsales.io` otherwise.
+
+  **What is deleted, and when.** [`search_deletions`](/api-reference/id/deletions/search-deletions) lists what of the
+  workspace is going to be deleted because no plan covers it, with the day, the reason and the ways to stop it.
+
+  **What a workspace left in another payer account.** Seven operations read and answer these requests, from
+  [`search_resource_transfers`](/api-reference/id/resource_transfers/search-resource-transfers) to handing over,
+  keeping, giving up and deleting. The public MCP address serves the two reads. A share or an order that would leave
+  something behind answers `409` `left_behind_unanswered` until `request_left_behind` and `left_behind_seen` say what
+  to do, and the quote of an order lists it in `left_behind`.
+
+  **The payer account.** `get_billing_account` and `search_billing_accounts` say your role in `access` (`role`,
+  `since`, `given_by`, `section_open`), with the includes `plan`, `summary` and `whitelabel`. A plan takes the include
+  `billing_row`, a member `billing_account_role`, a white label client `joined`, a white label `deletion`, and an
+  invitation the preset `billing_only`. A share names its email server in `email_package_sid`, with the include
+  `email_server`.
+
+  **Refusals that are new:**
+
+  - `409` `card_page_unavailable` on
+    [the link to a plan's card page](/api-reference/id/billing_payment_methods/get-add-card-link): our billing record of
+    the plan is incomplete. Write to support and name the plan, and the page opens again once we complete it.
+  - `409` `held_by_another_billing_account` on a LinkedIn account or a mailbox that stayed in another payer account. A
+    LinkedIn account beyond the workspace's share reads `not_covered_by_plan` in `linkedin_status_reason`.
+  - `409` `trial_not_shared` on a share of a trial, and `409` `inboxes_below_held` on a share with fewer inboxes than
+    the workspace has mailboxes.
+  - `409` `whitelabel_already_set_up` on a second brand for one payer account.
+
+  **Refusals that changed:**
+
+  - `403` `partner_only` is gone: the people of a plan's payer account hand its shares out, and anybody else, the
+    plan's buyer with no role there included, gets `403` `not_subscription_owner`.
+  - `409` `email_package_not_split` is gone: a share takes any number of the plan's inboxes.
+  - `403` `whitelabel_not_enabled` is now `403` `whitelabel_not_entitled`: white label comes with the Agency plan.
+  - `search_billing_subscriptions` and `search_billing_transactions` no longer answer a plan you bought and hold no role
+    on.
+</Update>
+
+<Update label="2026-12-14" description="A post engagement reads all of a post's comments, and goes on past a post it cannot read">
+  **A post engagement reads past the first 50 comments.** Until this date such a source stopped at the second page of a
+  post's comments, and one page it could not read failed the whole source.
+
+  **A post that cannot be read no longer stops the rest.** The source marks it, reads the other posts and keeps its
+  schedule. One that runs once pauses instead: "Some posts could not be read to the end. Resume to read only those;
+  everything collected so far stays."
+
+  **Fewer rows that are not leads.** The post's author is no longer collected, and a plain repost counts once, as the
+  post it repeats.
+</Update>
+
+<Update label="2026-12-12" description="The app names the access you lack in words">
+  **"GetSales data: View", never a token.** A page you cannot open, a greyed button, the CRM log and a sender profile's
+  browser buttons name the permission they need by its row and verb in **Settings**, **Teammates**, where they showed a
+  token such as `can_view_data`.
+</Update>
+
+<Update label="2026-12-10" description="A search of GetSales data counts once you use it">
+  **Looking costs nothing.** Changing the filters and reading the first page no longer count. A search counts against
+  the plan's searches of the day once you scroll past its first page, open a card from it, save it or add from it, and
+  it counts once a day however often you come back to it. It is the same over the API:
+  [what the daily limits count](/kb/tables/getsales-data#what-do-the-daily-limits-count).
+</Update>
+
+<Update label="2026-12-08" description="Connected apps in plain words, an import that waits its turn says so, and the knowledge base tools check the key">
+  **Connected apps say what an app can reach.** An app reads **Full access** only when it may do everything in GetSales,
+  **Edit access** shows what it can get from you at most, and the consent card files tables, workflows, messages and
+  the rest under areas of their own.
+
+  **An import that has not started says Waiting to start**, with the minutes it has waited. It read **Running** with no
+  rows until this date.
+
+  **The knowledge base tools check an API key.** `search_knowledge` and `get_kb_article` answer `unauthorized` to a key
+  that was revoked or never existed.
+</Update>
+
+<Update label="2026-12-06" description="Warm-up mail has a folder of its own, and large changes show without a reload">
+  **Warm-up mail leaves the inbox.** A thread a warm-up network wrote is told by the tag its mail carries and goes to
+  the folder **Warm-up mail**. It is never unread, takes no label, and the AI SDR does not answer it. **Not warm-up
+  mail** brings a thread back, **Mark as warm-up mail** sends one there, and your word stays. Over the API a
+  conversation answers `is_warmup`, which the filter and the update take too.
+
+  **A table and the inbox refresh after a large change.** A change of hundreds of rows or threads at once reaches an
+  open table and the inbox by itself again, with no reload.
+</Update>
+
 <Update label="2026-12-05" description="Every amount in the API, the MCP tools and the webhooks is in US dollars, under a name ending in _usd">
   **Every amount is in US dollars, under a name that ends in `_usd`.** Until this date the API, the MCP tools and the
   webhooks gave money as credits, and one credit was $0.05. From this date every amount is US dollars with up to six

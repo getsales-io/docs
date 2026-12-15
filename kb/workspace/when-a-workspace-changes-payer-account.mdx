@@ -1,0 +1,179 @@
+---
+title: "When a workspace changes payer account"
+description: "A workspace follows whoever pays for it. When a share of another payer account's plan, or a plan bought for the workspace, moves it to another payer account, the LinkedIn accounts and mailboxes its sender profiles used stay in the payer account they were connected in, and stop working in the workspace until they are handed over: the sender profiles keep their conversations and history, nothing is sent from those accounts, and steps that would use them wait. Before the share or the purchase lands, the person making it is asked whether to ask for them (Ask for what stays behind?). Handing them over takes two yeses: the side that pays for the workspace asks (or accepts an offer), and the people of the payer account that holds them hand them over, offer them first, keep them or delete them. Nothing moves before both, and a hand over is permanent: every LinkedIn account crosses, and what lands beyond the workspace's share stands unpaid for 60 days and is then removed, and each mailbox crosses once an email package of the new payer account has room for it. The workspace's side can also remove what stayed from its sender profiles, which deletes nothing. The holding payer account's people can delete what stayed with them at any time, which frees each LinkedIn account to be connected again by signing in anew. Where the holding payer account pays for no plan, each LinkedIn account that stayed is deleted 60 days later, with a letter a week before, unless it is handed over first. Everything is followed in Settings, Subscription, Accounts in another payer account."
+---
+
+A workspace follows whoever pays for it. When another payer account starts paying for a workspace, the workspace
+moves to that account, and the LinkedIn accounts and mailboxes its sender profiles used stay behind, in the payer
+account they were connected in. This page covers what stops, the question asked before the move, how the accounts
+are handed over or given up, what the people of the payer account that holds them can do, and what happens where
+nothing is paid for. For payer accounts and shares themselves, read
+[Payer accounts and shared workspaces](/kb/workspace/payer-accounts-and-shared-workspaces).
+
+<Tip>
+**Give this to your AI assistant** (with the [GetSales connector](/kb/ai/connect-your-ai-assistant)):
+
+"Using the GetSales connector: list what this workspace left in another payer account and what other workspaces left
+in mine, each with its status, who has to answer and what would happen if it were handed over now. Change nothing."
+</Tip>
+
+## Why did my LinkedIn accounts and mailboxes stop after another payer account started paying?
+
+Because they stayed in the payer account they were connected in. A workspace moves to the payer account that pays for
+it, and the LinkedIn accounts and mailboxes of its sender profiles stay where they are until they are handed over.
+
+- **What it looks like:** the sender profile's LinkedIn account says "Stayed in another payer account. Nothing can be
+  sent until it is handed over: Settings, Subscription shows who can hand it over", and a mailbox "Stayed in another
+  payer account. Nothing is sent from it until it is handed over". The sender profile keeps its conversations and
+  history.
+- **What stops:** nothing is sent from those accounts, and nothing new is read through them. A workflow step that
+  would send through one waits and goes out by itself once the account is handed over, and a source that collects
+  through one holds the same way. Every action that would use such an account, in the app or over the API, answers
+  `409` `held_by_another_billing_account`: "This account stayed in another payer account. Until it is handed over
+  nothing can be done with it here." Detaching it from its sender profile still works, and deletes nothing.
+- **What moves it:** a share of another payer account's plan handed to the workspace, or a plan bought for the
+  workspace that lies in another payer account than the workspace did. A share that is only taken back, or let go,
+  moves nothing.
+
+Settings, Subscription shows them under **Accounts in another payer account**: on the workspace's side as
+`Stayed in {account}'s payer account`, and for the people of the payer account that holds them as `Left by {workspace}`.
+
+## What does "Ask for what stays behind?" mean?
+
+It is the question asked before a share or a purchase moves a workspace to another payer account, when the workspace
+would leave LinkedIn accounts or mailboxes behind:
+`{workspace} uses 3 LinkedIn accounts and 2 mailboxes from {name}'s payer account. What stays there stops working in this workspace once this plan is on it.`
+
+- **Ask to hand over** lands the share or the plan and asks the payer account that holds them to hand them over at
+  the same time. What lands is paid from the new plan.
+- **Leave there** lands the share or the plan and asks for nothing. The accounts stay where they are, and the
+  workspace can still ask for them later.
+
+The purchase window shows the same counts while you edit the order, so you see how many LinkedIn accounts and
+mailboxes the plan would have to cover before you choose. When what the workspace uses there changes while you read,
+the question is asked again with the numbers of now. Nothing is asked when nothing would stay behind.
+
+Over the API or MCP: the share and the checkout answer `409` `left_behind_unanswered` with `context.left_behind` (one
+entry per payer account, with its LinkedIn accounts and mailboxes), and the call is sent again with
+`request_left_behind` (`true` asks, `false` leaves them there) and `left_behind_seen`, the totals that were shown.
+`quote_billing_subscription_order` answers `left_behind` while the order is priced.
+
+## How do I get the accounts back into my workspace?
+
+Ask the payer account that holds them to hand them over. In Settings, Subscription, **Accounts in another payer
+account**, press **Ask to hand over**. A hand over takes two yeses, in either order:
+
+1. **The side that pays for the workspace asks**: the people who manage the plan the workspace runs on, or the people
+   of its payer account while no plan feeds it. Others read "Only the people who manage this workspace's plan can ask
+   for these accounts."
+2. **The people of the payer account that holds them answer**: **Hand over**, or **Keep**. They may also offer them
+   before anybody asked (**Offer to hand over**), and then the workspace's side accepts with **Accept the offer**.
+
+Nothing moves before both have said yes, and silence approves nothing: the side whose yes is missing is reminded 3
+days after the first yes, 7 days after it, then every 14 days. A request cannot be taken back once it is made.
+
+The card's statuses: **Not asked for**, **Asked for**, **Offered**, **Waiting for you** (your yes is the missing
+one), **Approved**, **Moving**, **Handed over**, **Kept** and **Ended**.
+
+## What happens when the accounts are handed over?
+
+The hand over is permanent, and it starts as soon as the second yes is given.
+
+- **LinkedIn accounts cross at once,** each into the payer account that pays for the workspace now, whatever room its
+  plan has. One beyond the workspace's share stands unpaid: "Not covered by the plan: raise the plan or this
+  workspace's share to bring it back", with the day it is deleted. It is deleted 60 days later, with a reminder a week
+  before, unless the share or the plan grows to cover it.
+- **Mailboxes cross once there is room** for them on an email package of the new payer account. Until then the card
+  says "Nowhere to move 2 mailboxes" with why and the way out: **Buy an email package** ("No email package pays for
+  this workspace yet. Buy one, and what waits crosses by itself."), a bigger package ("The email package is full."),
+  or a bigger share ("This workspace's share of inboxes is full."). What waits crosses by itself once there is room.
+  The crossing of mailboxes is not open yet: until it is, a mailbox that was handed over stays where it is, with room
+  for it or not, and crosses by itself once it opens. LinkedIn accounts do not wait for it.
+- **Before you ask or accept,** the card says what a hand over would do now (**If handed over now**): how many
+  LinkedIn accounts would cross, how many of them would be beyond the workspace's share, and how many mailboxes would
+  wait for room.
+- **The progress** shows by channel: moved, on the way, waiting, stayed or removed.
+
+## Accounts a workspace left with my payer account: what can I do?
+
+When a workspace your payer account paid for moves to another payer account, what its sender profiles used stays in
+yours, and counts against your plan until it is handed over or deleted. The card `Left by {workspace}` gives its
+people four ways:
+
+- **Offer to hand over**, or **Hand over** when the workspace's side asked.
+  `Handing over is permanent: what stayed leaves your payer account for the one that pays for {workspace} now.`
+- **Keep**: what stayed is removed from the workspace's sender profiles and remains in your payer account. "This
+  cannot be undone: the request is closed for good. A LinkedIn account kept this way cannot be connected anywhere
+  else while it exists. Delete it to free it."
+- **Take one into a workspace of your own**: attach it to a sender profile there, which takes it out of the request.
+- **Delete**: "Deleting is permanent. A deleted LinkedIn account loses its session and can then be connected again,
+  in any workspace, by signing in anew. A deleted mailbox is removed from its email server." The workspace's sender
+  profiles stay, with their conversations and history. Delete works on a request of any status, an ended one too,
+  for what still sits in your payer account and that no workspace uses. It takes a few minutes ("Being deleted: 2 of
+  3 done"), and what was left alone is named with why, such as an account on its way over or one a workspace uses
+  again.
+
+Only the people of the payer account that holds them can do these: "Only the people of the payer account that holds
+these accounts can do this."
+
+## Can my workspace give up the accounts instead?
+
+Yes. **Remove from workspace** takes what has not moved off the workspace's sender profiles, which keep their
+conversations and history. It cannot be undone, and nothing brings the request back.
+
+It deletes nothing: the accounts stay in the payer account that holds them, and a LinkedIn account kept there cannot
+be connected anywhere else, this workspace included, while it exists there. Only that payer account's people can
+delete it. To give up one account and keep asking for the rest, detach that account on its sender profile instead.
+
+A member who manages the workspace (the Workspace Manage permission) can remove them, from the workspace the request
+is about.
+
+## What if the payer account that holds them pays for nothing?
+
+Then what stayed does not wait forever.
+
+- **LinkedIn accounts of a request that waits are deleted 60 days after that payer account's last plan ended.** The
+  card shows the day (`Deleted on {date}.`) to that payer account's people from the first day, and to the
+  workspace's side from the reminder on, a week before. They are deleted unless they are handed over before that
+  day, taken into a workspace of that payer account, or the payer account that holds them buys a plan. A paused plan
+  starts nothing. Mailboxes are not deleted by this clock.
+- **A payer account that pays for nothing and that no workspace uses any more** has everything it holds deleted 60
+  days later (`Deleted on {date}.`), with a reminder a week before, unless it buys a plan or a workspace uses what it
+  holds again.
+
+[What is deleted when a plan is not paid](/kb/workspace/what-is-deleted-when-a-plan-is-not-paid) has the rule for
+everything deleted this way.
+
+## What happens if the workspace moves again?
+
+A request is about the payer account the workspace left and the one it lies in. When the workspace moves on to a
+third payer account, the request is closed ("This workspace is paid from another payer account now, so this request
+is being closed."), and a new one is formed with the payer account that pays for the workspace now: what stayed is
+still in the payer account that holds it. When the workspace comes back to that payer account, the accounts work
+again in it.
+
+## Over the API and MCP
+
+The request for what a workspace left in another payer account (`bl_rt_`) is read and answered with seven tools of
+the billing group, and the same routes under https://api2.getsales.io/id/v1/api/resource-transfers:
+
+| Tool | What it does |
+|---|---|
+| `search_resource_transfers` | Lists the requests of your workspace and of the payer accounts you are one of the people of. `include` `access` says which verbs are yours, `deletable` what you may delete |
+| `get_resource_transfer` | One request, with `include` `items` (each LinkedIn account and mailbox, its status and why) and `forecast` (what a hand over would do now) |
+| `request_resource_transfer` | The paying side's yes: asks, or accepts an offer |
+| `approve_resource_transfer` | The holding payer account's yes: hands over, or offers before anybody asked |
+| `refuse_resource_transfer` | The holding payer account keeps what stayed |
+| `cancel_resource_transfer` | The workspace's side removes what has not moved |
+| `delete_resource_transfer_accounts` | The holding payer account deletes what stayed, all of it or the accounts named |
+
+The five actions answer a preview first and act on the confirm, since each is permanent. The public MCP address
+serves the two reads alone: hand over, keep, remove and delete from **Settings**, **Subscription**. A request whose workspace
+has moved on answers `409` `workspace_moved`, and an answer to an ended request `422` `invalid_transition`.
+
+## Related
+
+- [Payer accounts and shared workspaces](/kb/workspace/payer-accounts-and-shared-workspaces)
+- [Plans, prices and billing](/kb/workspace/plans-credits-and-billing)
+- [Connect LinkedIn](/kb/sender-profiles/connect-linkedin)
+- [Connect a mailbox](/kb/sender-profiles/connect-a-mailbox)

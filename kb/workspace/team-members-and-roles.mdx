@@ -1,6 +1,6 @@
 ---
 title: "Team members and roles"
-description: "Invite teammates under Settings, Teammates (https://app.getsales.io/settings/team): an invitation is an email whose link works 7 days, for the invited address only. A member's access is a list of permissions by area (46 in all), not a stored role: the presets Superadmin (all of them), Operator (the default, 25 of 46) and View only (15 of 46). The owner is the only stored role and always holds every permission. A permission covers its whole area, every sender profile and table in it: to keep a teammate away from some, use a separate workspace. Members cost nothing and no plan caps them. Taking a permission away signs the member out of the workspace within minutes. Removing a member leaves their sender profiles, threads and data in place."
+description: "Invite teammates under Settings, Teammates (https://app.getsales.io/settings/team): an invitation is an email whose link works 7 days, for the invited address only. A member's access is a list of permissions by area (50 in all), not a stored role: the presets Superadmin (all of them), Operator (the default, 27 of 50) and View only (16 of 50). The owner is the only stored role and always holds every permission. A permission covers its whole area, every sender profile and table in it: to keep a teammate away from some, use a separate workspace. Members cost nothing and no plan caps them. Taking a permission away signs the member out of the workspace within minutes. Removing a member leaves their sender profiles, threads and data in place."
 ---
 
 Invite your teammates to a GetSales workspace, choose what each one may do, and remove them when they leave.
@@ -22,14 +22,14 @@ in it under their own access. Access has two parts:
    the owner can transfer the workspace or delete it. This is the only role GetSales stores.
 2. **Permissions.** Every other member holds a list of permissions, grouped by what they act on (Playtables,
    Workflows, Messages, Billing and the rest), each with verbs such as View, Act and Manage. A preset
-   (**Superadmin**, **Operator**, **View only**) is a starting point that ticks a set of them, not a role: you can
-   tick and untick any permission after picking one.
+   (**Superadmin**, **Operator**, **View only**, **Billing only**) is a starting point that ticks a set of them, not a
+   role: you can tick and untick any permission after picking one.
 
 A permission covers its whole area: a member with Messages View sees every thread of the workspace, and one with
 Playtables View opens every table ([keeping a teammate away from some](#can-i-keep-a-teammate-away-from-some-sender-profiles-or-tables)).
 
 In **Members and invites**, each name carries **Owner** or **Member** and how much of the list the access covers:
-**Full access**, or a count such as **25 of 46**. There is no Admin label.
+**Full access**, or a count such as **27 of 50**. There is no Admin label.
 
 <Frame caption="Settings, Teammates: each row of Members and invites carries Owner or Member and Full access or a count such as 25 of 46, and a pending invite shows its address with an orange dot. The picked member reads Active, with Edit access beside the name, and under Access shows Role Member and Permissions 25 of 46.">
   <img src="/images/kb/workspace/teammates-panel.png" alt="The Teammates panel. Left, Members and invites, 4: Maya Chen, Owner · Full access. Daniel Okafor, Member · Full access. Sofia Marquez, Member · 25 of 46, picked. Each of the three has a green dot. Then liam@acme.example, Member · 25 of 46, a pending invite with an envelope and an orange dot. Right, Sofia Marquez, Active, sofia@acme.example, the Edit access button and the More actions button, then Access: Role (The only structural role, everything else is a permission list) reads Member, and Permissions reads 25 of 46." />
@@ -73,28 +73,30 @@ An invitation can be refused:
 - "You can only grant permissions you hold yourself. Pick a narrower grant, or ask the workspace owner."
 
 Over the API or MCP: [`create_team_member`](/api-reference/id/team_members/invite-team-member) takes `preset`
-(`operator` or `view_only`) or a `permissions` list (`["*"]` is Superadmin) and sends the email at once.
+(`operator`, `view_only` or `billing_only`) or a `permissions` list (`["*"]` is Superadmin) and sends the email at once.
 [`search_team_members`](/api-reference/id/team_members/search-team-members) lists members and pending invites.
 
 ## What does each preset allow?
 
-A preset ticks a fixed set of the 46 permissions:
+A preset ticks a fixed set of the 50 permissions:
 
 | Preset | What it holds | In practice |
 |---|---|---|
 | **Superadmin** | Every permission, including ones added later | Everything a member can do. It is not the owner: it cannot transfer or delete the workspace. Only the owner or another Superadmin can grant it |
-| **Operator** (the default) | 25 of 46 permissions | Works tables, people, workflows, the inbox and the AI SDR's drafts and plans, connects integrations and webhooks, opens a sender profile's cloud browser and changes its proxy. Cannot create, rename or delete tables or their columns, build or publish workflows, delete people, edit pipeline stages or plays, add or remove stoplist entries in Settings or with a table's Actions, Add to Stoplist (a person still goes on the stoplist with Add to stoplist on their thread or on Signals), create, edit or connect sender profiles (a LinkedIn account or a mailbox), stop or start a sender profile's browser, configure the AI SDR, change website tracking, see API keys or billing, invite or remove members, or rename the workspace |
-| **View only** | 15 of 46 permissions | Sees tables, people, workflows, the inbox, sender profiles, the AI SDR, signals, the stoplist, integrations, webhooks, notifications and the member list, and changes nothing but its own sign-ins, connected apps, profile, email preferences and Signals feed settings, though its Creator chats and dictation spend from the workspace's balance. Sees no API keys or billing |
+| **Operator** (the default) | 27 of 50 permissions | Works tables, people, workflows, the inbox and the AI SDR's drafts and plans, searches GetSales data and saves its own searches, connects integrations and webhooks, opens a sender profile's cloud browser and changes its proxy. Cannot create, rename or delete tables or their columns, build or publish workflows, delete people, edit pipeline stages or plays, add or remove stoplist entries in Settings or with a table's Actions, Add to Stoplist (a person still goes on the stoplist with Add to stoplist on their thread or on Signals), create, edit or connect sender profiles (a LinkedIn account or a mailbox), stop or start a sender profile's browser, configure the AI SDR, change website tracking, see API keys or billing, invite or remove members, or rename the workspace |
+| **View only** | 16 of 50 permissions | Sees tables, people, workflows, the inbox, sender profiles, the AI SDR, signals, GetSales data, the stoplist, integrations, webhooks, notifications and the member list, and changes nothing but its own sign-ins, connected apps, profile, email preferences and Signals feed settings, though its Creator chats and dictation spend from the workspace's balance. Sees no API keys or billing |
+| **Billing only** | 5 of 50 permissions | The workspace's billing and nothing else of it: Billing View and Billing Manage beside the three every member holds. It is what a workspace's owner gives the person of a payer account that will pay for the workspace, so they can put it on their plan and let it go ([The payer account](/kb/workspace/the-payer-account)) |
 
 Every member always holds three permissions, drawn ticked and locked: Workspace View, Sessions View and Sessions
 Manage. **Custom** lights up when the ticked set matches no preset.
 
 ## Which permissions can a member hold?
 
-The permission picker lists 46 permissions in 23 rows, one row for each thing a member can act on, with its verbs.
+The permission picker lists 50 permissions in 25 rows, one row for each thing a member can act on, with its verbs.
 Each permission also has a token, `can_{verb}_{noun}`, whose noun is not always the row's name: Messages Act is
-`can_act_conversations`. The app shows the token under "No access to this area." and on the hover of a greyed button
-such as **New playtable**, and the API and MCP take tokens in `permissions`. In the picker, each row's noun shows
+`can_act_conversations`. The app names a permission you lack by its row and verb, such as "GetSales data: View", under
+"No access to this area." and on the hover of a greyed button such as **New playtable**. The API and MCP take tokens in
+`permissions`. In the picker, each row's noun shows
 under its name, a box you can tick shows its token on hover, and **Search permissions** finds a token you type.
 
 | Row | Verbs | Tokens | What they cover |
@@ -104,10 +106,10 @@ under its name, a box you can tick shows its token on hover, and **Search permis
 | API keys | View, Manage | `can_view_api_keys`, `can_manage_api_keys` | View: the API keys panel. Manage: create, rotate and revoke keys. A member adds to a key only permissions they hold, and takes a rotated secret only for a key that carries nothing they lack ("This key carries permissions you don't hold, so its new secret isn't yours to take.") |
 | OAuth apps | View, Manage | `can_view_oauth_clients`, `can_manage_oauth_clients` | The OAuth apps a developer registers |
 | Sessions | View, Manage | `can_view_sessions`, `can_manage_sessions` | Your own sign-ins and connected apps |
-| Billing | View, Manage | `can_view_billing`, `can_manage_billing` | View: Subscription and Invoices. Manage: buy a plan or Premium data & AI credits, add or update the card, and change, pause or cancel the plan this workspace runs on, as its buyer does. A subscription a partner splits across workspaces is changed by its buyer alone |
+| Billing | View, Manage | `can_view_billing`, `can_manage_billing` | View: Subscription and Invoices. Manage: buy a plan or Premium data & AI credits, add or update the card, and change, pause or cancel the plan this workspace runs on when it feeds this workspace alone and lies in its owner's payer account. A plan shared across workspaces, or paid by another payer account, is changed by its payer account's people, and Manage lets this workspace's share of it go (**Leave their plan**) |
 | SSL certificates | View, Manage | `can_view_ssl_certificates`, `can_manage_ssl_certificates` | The certificates of a white label brand's domains |
 | Notifications | View, Manage | `can_view_notifications`, `can_manage_notifications` | The notification feed and email log |
-| White label | View, Manage | `can_view_whitelabels`, `can_manage_whitelabels` | The white label brands of a partner account |
+| White label | View, Manage | `can_view_whitelabels`, `can_manage_whitelabels` | The workspace's white label brands (white label comes with Agency) |
 | Integrations | View, Manage | `can_view_integrations`, `can_manage_integrations` | CRM connections, your own API connections and custom tools |
 | Webhooks | View, Manage | `can_view_webhooks`, `can_manage_webhooks` | Webhook subscriptions and deliveries |
 | Playtables | View, Act, Manage | `can_view_playtables`, `can_act_playtables`, `can_manage_playtables` | View: open tables. Act: run or stop columns, edit cells, import, work sources. Manage: create, rename, duplicate, archive or delete tables, columns and views |
@@ -117,7 +119,9 @@ under its name, a box you can tick shows its token on hover, and **Search permis
 | Messages | View, Act | `can_view_conversations`, `can_act_conversations` | The inbox. Act: reply, send, approve or edit the AI SDR's drafts, hand over, close tasks, and Add to stoplist on a thread or on Signals, which puts the lead on the stoplist without Stoplist Manage |
 | Sender profiles | View, Manage | `can_view_sender_profiles`, `can_manage_sender_profiles` | Manage: create, edit or delete a sender profile, connect or detach its LinkedIn account and mailboxes, change its limits and sync hours |
 | Agents | View, Act, Manage | `can_view_agents`, `can_act_agents`, `can_manage_agents` | Act: approve or edit the steps of the AI SDR's plans, steer a plan, test a reply. Manage: build and configure the AI SDR |
+| Infrastructure tools | Use | `can_use_gtm_api` | Call the LinkedIn and email infrastructure's own tools directly, beyond the GetSales tools, as a member or through an AI assistant acting for one. In no preset: the owner and Superadmin hold it, anyone else is given it by name, and members, API keys and connected apps that could use those tools before 2026-12-15 keep them ([what it reaches](/kb/workspace/payer-accounts-and-shared-workspaces#what-is-the-infrastructure-tools-permission)) |
 | Signals | View, Manage | `can_view_signals`, `can_manage_signals` | Manage: sites, key pages, tracked events and signal settings, and tying a website visitor to a person by hand |
+| GetSales data | View, Act, Manage | `can_view_data`, `can_act_data`, `can_manage_data` | View: search people and companies, read saved searches and what is left today. Act: save, change and delete your own searches. Manage: change or delete any saved search of the workspace ([GetSales data](/kb/tables/getsales-data)) |
 | Cloud browser | Open | `can_open_cloud_browser` | Open a sender profile's cloud browser |
 | Proxy | Change | `can_change_proxy` | Change the proxy of a sender profile's browser |
 | LinkedIn accounts | Update | `can_update_linkedin_accounts` | Stop and start a sender profile's browser |
@@ -198,8 +202,8 @@ and [`delete_team_member`](/api-reference/id/team_members/remove-team-member) on
 ## How do I remove a member, and what stays?
 
 1. In **Teammates**, pick the member, open **More actions** and click **Remove**.
-2. Confirm **Remove sofia@acme.example?**: "Their sessions and agent tokens in this workspace are cut. Accounts and
-   data stay." When the member made API keys and you hold API keys View, the dialog lists them and asks: **Revoke
+2. Confirm **Remove sofia@acme.example?**: "They lose access to this workspace at once. Their account and the
+   workspace's data stay." When the member made API keys and you hold API keys View, the dialog lists them and asks: **Revoke
    all 2 API keys** (the default, with their number) or **Keep them listed (inactive)**. Either way the keys stop
    working within 5 minutes of the removal.
 
@@ -254,8 +258,8 @@ members and billing, with you as its owner.
 ## What does a member see without a permission?
 
 - The sidebar hides a section without its View permission: Playtables, Messages, Signals and Sender Profiles.
-- A page reached by its link shows "No access to this area." and names the permission it needs by its token, such as
-  `can_view_conversations` on Messages ([each token's row](#which-permissions-can-a-member-hold)).
+- A page reached by its link shows "No access to this area." and names the permission it needs by its row and verb, such as
+  "Messages: View" ([each token's row](#which-permissions-can-a-member-hold)).
 - **New playtable**, **New workflow** and **New profile** are greyed, with the permission they need on hover.
 - Every Settings item stays listed, and a panel without its permission shows **Not available on your access**. With
   the Operator or View only preset, a member sees no API keys, Subscription or Invoices.

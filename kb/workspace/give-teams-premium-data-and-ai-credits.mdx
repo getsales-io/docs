@@ -1,0 +1,79 @@
+---
+title: "Give your teams Premium data & AI credits from the payer account"
+description: "A payer account can buy Premium data & AI credits once for itself and give them to the teams it pays for. In the payer account section, Resources, Top up with Once puts the dollars at the payer account, free to give, at face value ($1 costs $1, whole dollars from $50), while it holds a paid plan. Add now, in a team's Edit, moves an amount from what is free to the team's balance, which spends it like the rest of its balance and pays off a debt first. Every month stays the plan's line, given to each team through its share. What a team has not spent of what the payer account added comes back when the team leaves the plan. The payer account's free dollars have no end date: they are lost when its last paid plan ends or it is deleted. A refund of a top-up takes back what that top-up bought, wherever it is."
+---
+
+A payer account that pays for several teams can buy Premium data & AI credits for itself and give each team what it
+needs when it needs it. This page covers buying them for the payer account, giving them to a team, what comes back
+when a team leaves, and what ends them. The payer account section itself is described in
+[The payer account](/kb/workspace/the-payer-account), and what a balance pays for in
+[Plans, credits and billing](/kb/workspace/plans-credits-and-billing#how-does-the-balance-work-and-how-is-it-filled).
+
+<Tip>
+**Give this to your AI assistant** (with the [GetSales connector](/kb/ai/connect-your-ai-assistant)):
+
+"Using the GetSales connector: how much is left on this workspace's Premium data & AI credits, how much was spent in
+the last 30 days, and on what? Change nothing."
+</Tip>
+
+## How do I buy Premium data & AI credits for the payer account?
+
+In the payer account section, **Resources**, press **Top up** and pick **Once**: "Lands here, free to give." The amount
+is in US dollars at face value, as on any balance ($1 costs $1, EUR 1, GBP 0.90), in whole dollars from $50, and you
+pay it with your own card in the payment window, like every purchase.
+
+- It needs a paid plan of the payer account. A payer account with no plan buys its plan first.
+- It has no end date: it stays with the payer account for as long as the payer account holds a paid plan.
+- **Every month**, in the same window, is the plan's monthly line instead: billed from the next renewal and given to
+  each team through the **Every month** of its share. What the plan gives a month and no team was given is not free
+  to give.
+- A top-up bought inside a team, in its **Settings**, **Subscription**, still lands on that team's own balance.
+
+**Free to give**, in **Resources**, is the payer account's own dollars: what it bought once, less what it gave to
+teams, plus what came back. **With teams** beside it is what the teams' balances hold, whatever filled them.
+
+## How do I give a team some of it?
+
+Open the team in **Teams** with **Edit**. Under **Premium data & AI credits**, **Add now** offers **None**, **$25**,
+**$50**, **$100** and **$250**, with what is free below it (`From the account's {amount}`). Pick one and press
+**Save**: the amount leaves what is free and joins the team's balance at once.
+
+- The team spends it like the rest of its balance, on AI columns, the AI SDR's model calls and premium data. A dollar
+  given is a dollar on the team's balance, with no fee and no end date of its own.
+- An amount above what is free is greyed: `The payer account has {amount} free`.
+- It goes to a team on a paid plan.
+- A team frozen because a refund left it owing pays off that debt first from what you add, and runs again once nothing
+  is owed.
+- The team's owner is told in the app: `{payer account} added {amount} of Premium data & AI credits to {team}.`
+
+## What comes back when a team leaves the plan?
+
+When a team stops being paid for by the payer account's plan (**Stop paying**, its own billing manager's **Leave their
+plan**, or the team deleted), what it has not spent of what the payer account added goes back to the payer account,
+free to give again. The same happens when the plan the team was on ends while the payer account keeps another paid
+plan.
+
+What the plan gave the team every month, and what the team bought for itself while on the plan, end when it leaves
+the plan, as before.
+
+## What ends the payer account's Premium data & AI credits?
+
+- **The end of its last paid plan.** When the payer account no longer holds any paid plan, what is free at the payer
+  account is lost, and so is what its teams have not spent of it. A paused plan and a payment still being retried end
+  nothing.
+- **Deleting the payer account.** It can only be deleted once its plans have ended, and whatever is still free then is
+  lost.
+- **A refund or a chargeback of a top-up** takes back what that top-up bought, wherever it is now: first what is still
+  free at the payer account, then what teams have not spent of it, then, from their other balance, what the teams that
+  spent it used. A team whose balance cannot give its part owes it and is frozen until the debt is paid, by **Add now**
+  or by a top-up of its own. No other top-up of the payer account is touched.
+
+## Over the API and MCP
+
+No tool moves the payer account's dollars: buying for it and **Add now** are done in the payer account section, in a
+person's own sign-in (an AI assistant and an API key are refused there). Inside a team:
+
+- [`get_credit_lots_metrics`](/api-reference/id/credit_lots/premium-data-&-ai-credits-balance) reads the team's
+  balance, what the payer account added included.
+- [`get_credit_transactions_metrics`](/api-reference/id/credit_transactions/spend-by-day) reads what it was spent on,
+  by day and by product.

@@ -1,0 +1,162 @@
+---
+title: "Payer accounts and shared workspaces"
+description: "A payer account is the account that pays for workspaces: its plans, its card and its payments are in it, and it is made for one person, its owner, the first time they need one. Its people are the owner and the people the owner gave access to, and paying for a plan gives nobody access to it. One plan can feed several workspaces, as many as its tier serves (Startup one, Sales team ten, Agency any number), each through a share: the LinkedIn sender profiles, inboxes and Premium data & AI credits a month that workspace runs on. The plan's people are the people of its payer account, never its buyer by having paid: they hand shares out, change them and take them back, to a workspace they own, one where they manage billing or a client workspace of their brand. A trial is never shared, and a share never goes below the mailboxes its workspace has connected. Everyone who manages billing in a workspace can let that workspace's own share go with Leave their plan, and the workspace then needs a plan of its own. A member of a workspace another payer account pays for sees Paid by and what the share gives, and not the plan itself. The workspaces of one payer account share its LinkedIn accounts and mailboxes behind the scenes: an account connected in one of them cannot be connected in another, and the payer account's people see the free ones in the account list. A workspace follows whoever pays for it, and what it used in another payer account stays there until it is handed over."
+---
+
+A payer account is where the money of your workspaces lives: the plans, the card they bill and the payments. One
+plan can pay for several workspaces, and each of them runs on its share of it. This page covers who a payer account
+belongs to, how a plan is shared across workspaces, who can change a share, what a member of a workspace paid for by
+someone else sees, and how the LinkedIn accounts and mailboxes of shared workspaces behave. When a workspace starts
+being paid for by another payer account, read [When a workspace changes payer account](/kb/workspace/when-a-workspace-changes-payer-account).
+
+<Tip>
+**Give this to your AI assistant** (with the [GetSales connector](/kb/ai/connect-your-ai-assistant)):
+
+"Using the GetSales connector: tell me which payer account pays for this workspace and on which plan, whether I am
+one of its people, and how its subscriptions are split across workspaces, each workspace with its LinkedIn sender
+profiles, inboxes and Premium data & AI credits a month. Change nothing."
+</Tip>
+
+## What is a payer account?
+
+A payer account is the account that pays for workspaces. Its subscriptions, its card and its payments are in it, and
+every workspace it pays for names it. In the app it shows as **Payer account**, the group of the **Admin panel** for
+the people of an account on **Sales team** or **Agency**.
+
+- **It is made for one person.** GetSales makes a payer account for a person the first time they need one, such as
+  when they buy a plan. That person is its owner, for good: nobody becomes the owner of a payer account by paying
+  for something in it.
+- **Its people** are the owner and the people the owner gave access to. They hand out the shares of its plans,
+  change every plan in it and read its payments.
+- **A plan lies in the payer account of the workspace it was bought for.** When a member buys a plan for a workspace
+  they do not own, the plan lies in the workspace owner's payer account, and paying gives the buyer no right
+  over it: they manage it while they hold Billing Manage in that workspace, or a role on the payer account. The card
+  stays theirs.
+- **An API key is never one of its people.** It reads the payer account of its own workspace and nothing else.
+
+Over the API or MCP: `get_billing_account` names the payer account of the workspace you act in, with `include`
+`access` (are you one of its people, are you its owner) and `plan` (its tier and how many workspaces that tier
+serves). `search_billing_accounts` lists the payer accounts you own or were given access to.
+
+## How many workspaces can one plan pay for?
+
+As many as its tier serves: **Startup** one workspace, **Sales team** ten and **Agency** any number. A plan sold
+before the tiers feeds one workspace. Every workspace a plan pays for runs on a share of it.
+
+A share more than the tier serves is refused with `409` `workspaces_limit`, which names the smallest tier that serves
+them all (`upgrade_to`), so the plan can be moved to it first in Settings, Subscription or the Admin panel's
+**Subscriptions**. [Plans, prices and billing](/kb/workspace/plans-credits-and-billing) has what each tier costs and
+holds.
+
+## How do I give a workspace a share of my plan?
+
+A share is the part of a plan one workspace runs on: its LinkedIn sender profiles, its inboxes, its Premium data & AI
+credits a month and, on Agency, white label. Its numbers are the workspace's limits. The people of the plan hand
+shares out in the Admin panel's **Subscriptions** and **Workspaces**, and in Settings, Subscription of the workspace.
+
+- **Who can:** the plan's people, the owner and the admins of the payer account it lies in. Anybody else, the plan's
+  buyer with no role there included, is refused
+  with `403` `not_subscription_owner`: "The shares of this plan are handed out, changed and taken back by the people
+  of the payer account that pays for it. Where you manage billing in a workspace, you can let that workspace's own
+  share go."
+- **To which workspace:** one you own, one where you manage billing (the Billing Manage permission), or a client
+  workspace of your white label brand. Any other is refused with `403` `team_not_reachable`: "You can hand a share
+  to a workspace you own, to one where you manage billing, and to the workspaces of your brand's clients."
+- **How much:** any number of each, within the plan. The shares of a plan never add up to more than it holds (`409`
+  `pool_exceeded` names the plan's total, what the other workspaces hold and what was asked), and inboxes are any
+  number within the plan's email package.
+- **Not a trial.** A trial runs in the one workspace it was started for: its share is not handed out, changed or taken
+  back by hand (`409` `trial_not_shared`).
+- **A workspace runs on one share at a time.** One that already has a live share is refused (`409`
+  `team_already_allocated`).
+- **A share from another payer account moves the workspace.** When the plan lies in another payer account than the
+  workspace does, the workspace moves to that account, and what its sender profiles used stays behind. The share asks
+  about it first ([When a workspace changes payer account](/kb/workspace/when-a-workspace-changes-payer-account)).
+
+Over the API or MCP: `search_subscription_allocations` reads how a plan is split (`subscription_sid`) or what one
+workspace draws on (`team_sid`), and `create_subscription_allocation` hands a share out. It is the preview and
+confirm kind, and a share that moves a workspace answers `409` `left_behind_unanswered` until it is sent again with
+the person's answer.
+
+## Who can change or take back a share?
+
+The plan's people change any share of it, and take any share back. Everyone who manages billing in a workspace can
+also let that workspace's own share go, whoever's plan it is.
+
+- **Changing a share:** the plan's people alone. A share's inboxes never go below the mailboxes its workspace has
+  connected: "This workspace has 112 mailboxes connected, so its share cannot go down to 100 inboxes." (`409`
+  `inboxes_below_held`). Detach mailboxes in that workspace first. When the mailboxes cannot be counted for a moment,
+  nothing is lowered: "The mailboxes connected in this workspace could not be counted just now, so its inboxes were
+  not lowered. Try again in a minute."
+- **Letting a share go:** in Settings, Subscription, a member with Billing Manage presses **Leave their plan**. The
+  workspace stops drawing on that plan and is frozen at once: its data can be read and exported for 60 days, then
+  it is deleted unless the workspace gets a plan or a share again. What it connected stays where it is. The workspace
+  then needs a plan of its own, and buying one there is that member's call too.
+- **Taking a share back** works the same for the plan's people, on any workspace the plan feeds.
+
+## What does a member see in a workspace someone else pays for?
+
+Settings, Subscription shows **Paid by** with the payer account's name, the plan's tier and since when, and what the
+share gives the workspace: LinkedIn accounts, inboxes and Premium data & AI credits a month. It shows no plan to
+change, no card and none of that plan's invoices, which belong to the payer account. A member with Billing Manage
+also sees **Leave their plan**.
+
+A change of that plan asked from such a workspace is refused with `403` `not_subscription_owner`: "This plan is
+managed by the people of the payer account that pays for it: ask them for this change. A workspace it feeds can let
+its own share go and buy a plan of its own."
+
+Over the API or MCP: `search_billing_subscriptions` answers the plans you manage: every plan of the payer accounts
+you own or were given access to, and the plan your workspace runs on when it is the workspace's own. A plan you bought
+and hold no role on is not among them. A plan that feeds your workspace from another payer account is not among them: `search_subscription_allocations`
+reads the workspace's share of it.
+
+## How do the workspaces of one payer account share LinkedIn accounts and mailboxes?
+
+The workspaces one payer account pays for hold their LinkedIn accounts and mailboxes together, behind the scenes, and
+each workspace uses its own.
+
+- **One account, one workspace.** A LinkedIn account or a mailbox connected in one workspace of the payer account
+  cannot be connected in another: "This LinkedIn account is already connected in another workspace." and "This
+  mailbox is already connected in another workspace." Disconnect it there first, or connect another one. An account
+  that is being handed over or deleted is refused too ("This account is being handed over to another payer account
+  right now.", "This account is being deleted.").
+- **The free ones, for the payer account's people.** In the list of accounts to attach, the people of the payer
+  account also see the accounts no workspace uses (**On no workspace**) and the ones a workspace that moved to another
+  payer account left behind (**Left by a workspace**). Attaching one to a sender profile puts it to work in this
+  workspace.
+- **LinkedIn sender profiles are counted for the whole payer account.** A workspace with room in its share can still
+  meet a full plan: "This workspace has room in its share, but all 10 LinkedIn sender profiles of its payer account's
+  plan are taken: the rest are in use by the account's other workspaces or kept for a workspace that left. Ask
+  whoever manages the payer account to free one, or to add LinkedIn sender profiles." (`402` `account_total_full`).
+- **Mailboxes land on the plan's email server**, which holds the other workspaces' mailboxes too. So **Add mailbox**
+  says what this workspace takes of its own share: "This workspace's own mailboxes take 12 of the 20 inboxes of its
+  share."
+- **A LinkedIn account beyond the share** reads "Not covered by the plan: raise the plan or this workspace's share
+  to bring it back", with the day it is deleted (`Deleted on {date}.`). It sends nothing while it is not covered, and
+  on that day, 60 days after it went beyond the share, it is deleted, with a reminder a week before. The sender
+  profile stays ([What is deleted when a plan is not paid](/kb/workspace/what-is-deleted-when-a-plan-is-not-paid)).
+
+## What is the Infrastructure tools permission?
+
+**Infrastructure tools** (`can_use_gtm_api`) lets a member, and an AI assistant acting for them, call the LinkedIn
+and email infrastructure's own tools directly, beyond the GetSales tools. It is in no preset: the owner and
+Superadmin hold it, and anyone else is given it by name in the permission picker. Without it those direct tools
+answer `403` `scope_missing` naming it, and Creator, acting for a member without it, says once that they take this
+permission instead of calling them.
+
+Members, API keys and connected apps that could use those tools before 2026-12-15 keep them. From that date on the
+permission is given by name.
+
+In a workspace whose payer account pays for other workspaces too, those tools reach this workspace's own LinkedIn
+accounts and mailboxes and nothing of the others. What answers across every workspace of the payer account is not
+served there, and each refusal says what to use instead: the list of email servers, the email suppression list
+(the GetSales stoplist keeps the workspace's own), the account-wide counts of LinkedIn accounts and cloud browsers,
+connecting a mailbox outside a sender profile, and mass actions. A call may also ask you to try again in a minute
+while the workspace's accounts are being read.
+
+## Related
+
+- [When a workspace changes payer account](/kb/workspace/when-a-workspace-changes-payer-account)
+- [Plans, prices and billing](/kb/workspace/plans-credits-and-billing)
+- [Team members and roles](/kb/workspace/team-members-and-roles)
+- [Sender profiles](/kb/sender-profiles/sender-profiles)

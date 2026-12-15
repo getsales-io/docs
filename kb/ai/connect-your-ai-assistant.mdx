@@ -1,6 +1,6 @@
 ---
 title: "Connect your AI assistant"
-description: "Connect Claude, ChatGPT, Cursor, Claude Code or any MCP client to GetSales at https://mcp2.getsales.io/mcp/public (288 tools in 21 groups behind four meta-tools): you sign in on a GetSales consent page and pick the workspaces, and the assistant works tables, workflows, the inbox, the AI SDR, signals and settings with your permissions. A delete, a cancel, a publish or a plan change answers a preview first, whose token expires in 300 seconds. This address has no tool that sends a message, approves a draft or connects an account, but a workflow the assistant publishes still sends, and so does the AI SDR where a scenario's level lets it. 600 calls and 120 writes a minute per workspace. Disconnect it under Settings, Connected apps. A headless client uses an API key (gs_live_)."
+description: "Connect Claude, ChatGPT, Cursor, Claude Code or any MCP client to GetSales at https://mcp2.getsales.io/mcp/public (293 tools in 21 groups behind four meta-tools): you sign in on a GetSales consent page and pick the workspaces, and the assistant works tables, workflows, the inbox, the AI SDR, signals and settings with your permissions. A delete, a cancel, a publish or a plan change answers a preview first, whose token expires in 300 seconds. This address has no tool that sends a message, approves a draft or connects an account, but a workflow the assistant publishes still sends, and so does the AI SDR where a scenario's level lets it. 600 calls and 120 writes a minute per workspace. Disconnect it under Settings, Connected apps. A headless client uses an API key (gs_live_)."
 ---
 
 Connect an AI assistant to GetSales once, and it works in your workspace when you ask: it builds tables and
@@ -26,7 +26,7 @@ events:
    **Allow**.
 3. The assistant receives a token that lasts one hour and renews itself. Your sign-in never passes through the
    assistant.
-4. From then on the assistant finds the tool it needs among 288 tools in 21 groups, through four tools of its
+4. From then on the assistant finds the tool it needs among 293 tools in 21 groups, through four tools of its
    own: `search_tools`, `describe_tool`, `call_tool` and `list_toolsets`.
 
 The assistant never does more than you can: in each workspace it holds at most the permissions you hold there
@@ -48,7 +48,7 @@ ended with no new subscription, one you created later, or one whose share was ta
 balance owes after a refund ([what a refund takes back](/kb/workspace/plans-credits-and-billing#what-does-a-refund-or-a-chargeback-take-back)). Over a sign-in,
 a suspended workspace's billing, General and Teammates settings, API keys, connected apps, white label, integrations
 and webhooks still answer in full, and an API key is refused on every call. There is no free plan: a workspace with no
-subscription keeps its data two months
+subscription keeps its data 60 days
 ([a workspace with no subscription](/kb/workspace/plans-credits-and-billing#what-happens-to-a-workspace-with-no-subscription)).
 
 ## How do I add GetSales to Claude, ChatGPT, Cursor or another assistant?
@@ -116,7 +116,7 @@ reach. It has three steps.
 1. **Sign in**, if you are not signed in already: **Log in to your workspace** asks for your **Work email**.
    Click **Continue with email** and type the 6-digit code GetSales sends you, or click **Continue with Google**.
    There is no password.
-2. **Authorize access** reads "{app} wants to access your GetSales workspace", with the name your assistant
+2. **Authorize access** reads `{app} wants to access your GetSales workspace`, with the name your assistant
    registered. Under **Grant access to** ("Choose which workspaces this app can act in."), choose:
    - **Selected workspaces** (the default): tick each workspace the assistant may act in. Each row shows your role
      there, **Owner** or **Member**. Your default workspace is ticked for you. At least one must be ticked.
@@ -125,19 +125,19 @@ reach. It has three steps.
    nothing granted.
 
 **Requested permissions**, above the workspaces, lists what the assistant asked for in areas, each with how many
-permissions it holds: **Workspace and members**, **API keys, apps and sessions**, **Billing**, **LinkedIn**,
-**Email**, **Integrations and automation**, **White label and domains**, and **Other permissions**, which holds the
-permissions on the work itself: **Playtables** (tables), **People**, **Workflows**, **Conversations** (the inbox),
-**Agents** (the AI SDR), **Sender profiles**, **Signals** and **Stoplist**. Click an area to see one line per object
+permissions it holds: **Workspace and members**, **API keys, apps and sessions**, **Billing**, **Playtables and
+people**, **Workflows**, **Messages and AI SDR**, **Sender profiles**, **Signals**, **GetSales data**, **LinkedIn**,
+**Email**, **Integrations and automation**, **White label and domains**, and **Other permissions** for what fits none of
+them. Click an area to see one line per object
 with its verbs (**View**, **Manage** and the like). An assistant that registers itself asks for every permission of
-the catalog, 83 today: more than the 46 the permission picker under **Teammates** lists, since the consent card also
+the catalog, 84 today: more than the 50 the permission picker under **Teammates** lists, since the consent card also
 shows permissions that picker leaves out, most of them under **LinkedIn** and **Email**. A permission you do not hold
 in the workspace you are signed in to is dimmed, with a minus sign instead of a tick: in any workspace, the assistant
-never gets a permission you lack there. The consent page does not narrow them: **Scope** under Connected apps does,
-after Allow. The card ends with **Signed in as** and your email, the account that
+never gets a permission you lack there. The consent page does not narrow them: **Edit access** under Connected
+apps does, after Allow. The card ends with **Signed in as** and your email, the account that
 grants the access.
 
-<Frame caption="Authorize access for Claude: the requested permissions in eight areas, Grant access to set to Selected workspaces with Acme Analytics ticked, then Deny or Allow.">
+<Frame caption="Authorize access for Claude, a picture from before 2026-12-08, when the permissions on the work itself still sat under Other permissions: the requested permissions in eight areas, Grant access to set to Selected workspaces with Acme Analytics ticked, then Deny or Allow.">
   <img src="/images/kb/ai/oauth-consent.png" alt="The Authorize access card. The Claude initial C and the GetSales logo side by side, then Claude wants to access your GetSales workspace. Requested permissions, every area closed: Workspace and members (11), API keys, apps and sessions (6), Billing (2), LinkedIn (19), Email (12), Integrations and automation (6), White label and domains (4) and Other permissions (20). Grant access to, Choose which workspaces this app can act in: Selected workspaces chosen over All my workspaces, and the Acme Analytics workspace ticked, tagged Member. The Deny and Allow buttons, and Signed in as maya@acme.example below them." />
 </Frame>
 
@@ -201,7 +201,7 @@ and if it looks in the wrong place, name the group: "look in playtables.crm".
 | `workspace.website-tracking` | Register a site (its level and your consent duty confirmed first), get the script, check the install, key pages and events | "Why does acme.example show no visits since Tuesday?" |
 | `workspace.integrations` | The price list of paid operations, your own API connections and tools, CRM connections with their fields, lists and sync settings, the call log, and the Slack channels that hear alerts | "What does email verification cost?" |
 | `workspace.webhooks` | Subscribe an endpoint to events, send a signed test, read deliveries, send failed deliveries again | "Which webhook deliveries failed this week, and why?" |
-| `workspace.whitelabel` | Brands on your own domain, their certificate and email domain, who registered (white label accounts only) | "Why is the partnerco.example certificate not live yet?" |
+| `workspace.whitelabel` | Brands on your own domain, their certificate and email domain, who signed up (for the owner and the admins of a payer account on **Agency**) | "Why is the partnerco.example certificate not live yet?" |
 | `knowledge-base` | Search these docs and read a page whole: how the product works, the guides and the API reference. It holds no workspace data | "How do sync hours work?" |
 
 A plan change ([`change_billing_subscription`](/api-reference/id/billing_subscriptions/change-the-plan:-data-subscription-linkedin-inboxes-ai-sdr-credits-a-month))
@@ -417,13 +417,13 @@ before a key expires.
 ## How do I disconnect an assistant or revoke a key?
 
 Disconnect an assistant under **Settings**, then **Connected apps** (https://app.getsales.io/settings/oauth). The
-page lists the apps you connected, each with the workspaces it covers. Pick one to see its **Teams** (the
-workspaces: **All my teams**, or how many), **Permissions**, **Tokens** and **Last used**.
+page lists the apps you connected, each with the workspaces it covers. Pick one to see its **Workspaces**
+(**All my workspaces**, or how many), **Permissions** and **Last used**.
 
 1. Pick the app, open its more-actions menu and click **Disconnect**.
-2. Confirm **Disconnect {app}?**: "Every token this app holds is cut. It has to ask for consent again."
+2. Confirm `Disconnect {app}?`: "The app loses access at once. To use it again, reconnect it from the app."
 
-Every token of that app stops at once, in every workspace. **Scope** on the same page changes which permissions the
+Every token of that app stops at once, in every workspace. **Edit access** on the same page changes which permissions the
 app holds, never past what it registered for or what you hold, without disconnecting it. The workspaces stay as
 consent set them. The assistant itself can disconnect an app through
 [`revoke_oauth_authorization`](/api-reference/id/oauth_authorizations/disconnect-app-revoke-grant), after a

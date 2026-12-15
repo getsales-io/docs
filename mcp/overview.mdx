@@ -36,14 +36,14 @@ The tools are grouped by the entity they belong to, never by a menu. A prefix ex
 | `data` | Search GetSales data, people and companies beyond your own tables: find and count them by who they are and where they work, size a market's three audiences in one call, look up the values a filter takes, keep saved searches, read what is left of the plan's day. Rows carry no contact. Adding what a search found is a data source of `playtables.sources`. See [Search GetSales data](/guides/data-search). |
 | `workspace.team` | The General, Profile and Teammates panels: who you are and in which workspace, the onboarding cards and the website read for them, members and invites, account emails. |
 | `workspace.access` | The API keys and OAuth panels: which keys stand and what is connected, revoke a leaked key, disconnect an app. Keys are minted over REST, never through a model. |
-| `workspace.billing` | The Subscription, Usage and Invoices panels: what was bought, the balance left in dollars and what it went on, a price or capacity change, reseller allocations. |
+| `workspace.billing` | The Subscription, Usage and Invoices panels: what was bought, the balance left in dollars and what it went on, a price or capacity change, who pays for the workspace, the shares of a plan across workspaces, and what a workspace left in another payer account. |
 | `workspace.website-tracking` | The Website panel: register a site, hand out the loader, check the installation, key pages and tracked events, reissue the key, the team switches for signals. |
 | `workspace.integrations` | The Integrations panel: your own API and your CRMs, connections by key and OAuth, CRM fields and lists, the CRM sync settings, custom tools for columns, catalog prices, the call log, and the Slack channels that hear alerts. |
 | `workspace.webhooks` | The Webhooks panel: subscribe an endpoint to events, test it, read deliveries and bring back what was missed. |
-| `workspace.whitelabel` | Reseller Admin: brand, domain, certificate, email domain, clients. |
+| `workspace.whitelabel` | White label: the payer account's brand, its domain, certificate and email domain, and who signed up on it. |
 | `knowledge-base` | How the product works, as published on https://docs.getsales.io: search the knowledge base, the guides and the API reference, and read a page whole. It holds no workspace data. |
 
-The server holds 333 tools in these 23 groups, and the public address serves 288 of them in 21. It serves every group but the tools that act on a channel or set up an account for one: a message is sent, approved or sent again in the GetSales app, a sender profile's accounts are connected there too, and a LinkedIn profile is read in the app. The full facade at `https://mcp2.getsales.io/mcp` and the groups' own URLs serve those tools to a signed-in client.
+The server holds 343 tools in these 23 groups, and the public address serves 293 of them in 21. It serves every group but the tools that act on a channel or set up an account for one: a message is sent, approved or sent again in the GetSales app, a sender profile's accounts are connected there too, what a workspace left in another payer account is handed over there, and a LinkedIn profile is read in the app. The full facade at `https://mcp2.getsales.io/mcp` and the groups' own URLs serve those tools to a signed-in client.
 
 ## What to ask
 

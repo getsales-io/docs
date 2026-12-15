@@ -116,7 +116,13 @@
             "group": "Workspace and billing",
             "pages": [
               "kb/workspace/team-members-and-roles",
-              "kb/workspace/plans-credits-and-billing"
+              "kb/workspace/plans-credits-and-billing",
+              "kb/workspace/payer-accounts-and-shared-workspaces",
+              "kb/workspace/when-a-workspace-changes-payer-account",
+              "kb/workspace/what-is-deleted-when-a-plan-is-not-paid",
+              "kb/workspace/the-payer-account",
+              "kb/workspace/give-teams-premium-data-and-ai-credits",
+              "kb/workspace/white-label"
             ]
           }
         ]
