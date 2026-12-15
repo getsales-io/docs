@@ -289,15 +289,16 @@ Over the API or MCP: [`search_provider_calls`](/api-reference/integrations/provi
 
 ## How do I disconnect a CRM, and what stays?
 
-Hover the connection's row on the CRM's card and click **Delete** (the trash icon), then confirm. Over the API or
-MCP, [`delete_provider_connection`](/api-reference/integrations/provider_connections/delete-provider-connection) does
-the same.
+Click **Disconnect** on the connection's row on the CRM's card, then confirm. Over the API or MCP,
+[`delete_provider_connection`](/api-reference/integrations/provider_connections/delete-provider-connection) does the
+same.
 
 - Every sync of that account stops: no more rows sent, no more timeline records, no more segment reads.
-- GetSales deletes its copy of the access. Only a Salesforce connection is also revoked at Salesforce, and only its
-  own authorization. On HubSpot, Pipedrive and GoHighLevel the app stays installed, because one install serves
-  every workspace connected to that account: uninstall it in the CRM to remove it there. An Attio or folk key is
-  removed from GetSales and stays valid in Attio or folk: revoke it there.
+- GetSales deletes its copy of the access. A Salesforce or Close connection is also revoked there, and only its own
+  authorization. On Pipedrive the app is uninstalled too, for the Pipedrive user who connected it: another workspace
+  that user connected stops as well, until someone connects it again. On HubSpot and GoHighLevel the app stays
+  installed, because one install serves every workspace connected to that account: uninstall it in the CRM to remove
+  it there. An Attio or folk key is removed from GetSales and stays valid in Attio or folk: revoke it there.
 - Everything already written stays: records, notes and timeline entries in the CRM, and people, rows and the CRM ids
   they hold in GetSales.
 - Send to CRM columns and list sources that used the connection stop working. Connecting the account again makes

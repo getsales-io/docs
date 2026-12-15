@@ -10,15 +10,26 @@ The Pipedrive integration keeps a Pipedrive company and your GetSales workspace 
 - **Outreach lands on the person.** LinkedIn messages and connection requests, emails and AI SDR hand-offs are logged as notes on the person as they happen, with their words and the sender profile that sent them, at the time they happened.
 - **A status moves with the conversation.** A person field of yours, such as a status field or the person's labels, moves forward as a request is sent, accepted, a message goes out or the lead replies, and the AI SDR's class of a reply can land on a field too.
 
-Everything is set up from GetSales. Nothing is installed in Pipedrive by hand.
+Start from GetSales or from the app's page in the Pipedrive Marketplace: both install the same app, GetSales Sync.
 
 ## Before you start
 
-- A GetSales workspace, and a role that can manage integrations in it.
+- A GetSales workspace, and a role that can manage integrations in it. With no account yet, start from the Marketplace: you create one on the way.
 - A Pipedrive company where your user may install apps from the Marketplace.
 - To find leads by their LinkedIn profile: a person field that holds the LinkedIn link, such as a custom text field named LinkedIn. Pipedrive persons have no LinkedIn field of their own.
 
 ## Connect a Pipedrive company
+
+### From the Pipedrive Marketplace
+
+1. On the GetSales Sync page of the Marketplace, click the install button. Pipedrive shows the access GetSales asks for (listed below). Under **This app will be added to the following company and user**, check that the company is the one you want, and click **Allow and Install**.
+2. GetSales opens. If you are not signed in, enter your work email and the 6-digit code it receives, or continue with Google. A new email gets a new account and its first workspace.
+3. You come back to **Finish connecting Pipedrive**. Check the workspace, or pick one when you have several, and click **Connect Pipedrive**.
+4. A new account chooses what GetSales logs in Pipedrive right there and clicks **Continue**. Everyone else lands on the Pipedrive card in Settings, where the company reads **On**.
+
+Pipedrive's approval lasts five minutes. If creating the account took longer, Pipedrive asks for it once more when you click Connect Pipedrive.
+
+### From GetSales
 
 1. Open [https://app.getsales.io/settings/integrations](https://app.getsales.io/settings/integrations) and pick **Pipedrive**.
 2. Click **Connect Pipedrive** (or **Connect another company** when one is already connected).
@@ -95,16 +106,17 @@ Every app and API token of a Pipedrive company shares one daily budget of API to
 
 ## Disconnect
 
-On the Pipedrive card in [https://app.getsales.io/settings/integrations](https://app.getsales.io/settings/integrations), open the company's actions and click **Delete**:
+On the Pipedrive card in [https://app.getsales.io/settings/integrations](https://app.getsales.io/settings/integrations), click **Disconnect** on the company's row and confirm:
 
 - Every sync of that company stops: no more rows sent, activity logged or filters read.
-- GetSales deletes its copy of the access. To remove the app from Pipedrive too, uninstall it as described below.
+- GetSales deletes its copy of the access, and GetSales Sync is uninstalled in Pipedrive for the user who connected it. Another workspace connected by the same Pipedrive user stops too, until someone connects it again.
+- If Pipedrive does not confirm the uninstall, GetSales tells you so. Remove the app in Pipedrive as described below.
 - What is already written stays: persons, organizations and notes in Pipedrive, and people, rows and column values in GetSales.
-- Connecting the same account again after a Delete makes a new connection with no settings: turn its switches on and set Status and dates again, pick it in each Send to CRM column, and create its sources again. A source of the deleted connection stops as Failed and keeps its people.
+- Connecting the same company again after a Disconnect makes a new connection with no settings: turn its switches on and set Status and dates again, pick it in each Send to CRM column, and create its sources again. A source of the deleted connection stops as Failed and keeps its people.
 
 ## Uninstall from Pipedrive
 
-In Pipedrive, open your profile menu, then **Tools and apps**, then **Installed apps**. Pick **GetSales Sync** and click **Uninstall**.
+You can also remove the app on Pipedrive's side. In Pipedrive, open your profile menu, then **Tools and apps**, then **Installed apps**. Pick **GetSales Sync** and click **Uninstall**.
 
 After an uninstall GetSales can no longer read or write that company. The connection shows as needing attention in Settings, and filter sources of that company stop syncing. Records already written in Pipedrive and data already in GetSales stay.
 

@@ -92,12 +92,12 @@ What the sync costs: a lead's first match takes one to six searches, a note one 
 
 ## Disconnect
 
-On the Recruit CRM card in [https://app.getsales.io/settings/integrations](https://app.getsales.io/settings/integrations), open the account's actions and click **Delete**:
+On the Recruit CRM card in [https://app.getsales.io/settings/integrations](https://app.getsales.io/settings/integrations), click **Disconnect** on the account's row and confirm:
 
 - Every sync of that account stops: no more rows sent, activity logged or hotlists read.
 - GetSales deletes its copy of the token. The token itself stays valid in Recruit CRM until an admin regenerates it under **Admin Settings**, **API & Integrations**.
 - What is already written stays: candidates, contacts, companies and notes in Recruit CRM, and people, rows and column values in GetSales.
-- Connecting the same account again after a Delete makes a new connection with no settings: turn its switches on and set Status and dates again, pick it in each Send to CRM column, and create its sources again. A source of the deleted connection stops as Failed and keeps its people.
+- Connecting the same account again after a Disconnect makes a new connection with no settings: turn its switches on and set Status and dates again, pick it in each Send to CRM column, and create its sources again. A source of the deleted connection stops as Failed and keeps its people.
 
 When an admin regenerates the token in Recruit CRM instead, GetSales learns it at its next call: the connection shows as needing attention in Settings, and its hotlist sources stop syncing. Paste the new token with **Connect Recruit CRM** to carry on in the same connection.
 
