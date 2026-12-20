@@ -7,7 +7,7 @@ openapi: 3.0.3
 info:
   title: "GetSales public contract: gs.service.signals"
   description: |-
-    The signals service, its website lane: the team's registered sites with their key pages and tracked events, the team switch for the codes in links, and what the tracking plane saw: every visit as a session with its pages, forms and network, the browsers behind them and the people they were bound to; and, since P0 of its LinkedIn leg, who looked at a sender profile's LinkedIn profile (the sightings of the premium list, read once a day).
+    The signals service, its website lane: the team's registered sites with their key pages and tracked events, the team switch for the codes in links, and what the tracking plane saw: every visit as a session with its pages, forms and network, the browsers behind them and the people they were bound to; and who looked at a sender profile's LinkedIn profile (the sightings of the premium list, read once a day).
 
     GENERATED. This document is projected from the Zod MCP tool registry in `product/mcp/gs.mcp` (one tool per public endpoint, 1:1). Do not edit it by hand; edit the tool definition and regenerate with `pnpm openapi:public`.
 
@@ -2140,12 +2140,12 @@ components:
           type: string
           nullable: true
           maxLength: 200
-          description: Taken as the script's identify takes it; not stored until the inbound lead slice.
+          description: Accepted as the script's identify takes it, and not stored.
         company:
           type: string
           nullable: true
           maxLength: 200
-          description: Taken as the script's identify takes it; not stored until the inbound lead slice.
+          description: Accepted as the script's identify takes it, and not stored.
         form:
           type: string
           nullable: true
@@ -4594,7 +4594,7 @@ components:
                         type: string
                     required:
                       - sid
-                    description: The browser behind the visit, the WebsiteVisitorDomain verbatim (bound person, identified email, sessions_count, the latest attributes; // see ./website_visitors.md).
+                    description: The browser behind the visit, the WebsiteVisitorDomain verbatim (bound person, identified email, sessions_count, the latest attributes; see search_website_visitors).
                   person:
                     type: object
                     properties:
@@ -5451,7 +5451,7 @@ components:
                         type: string
                     required:
                       - sid
-                    description: The browser behind the visit, the WebsiteVisitorDomain verbatim (bound person, identified email, sessions_count, the latest attributes; // see ./website_visitors.md).
+                    description: The browser behind the visit, the WebsiteVisitorDomain verbatim (bound person, identified email, sessions_count, the latest attributes; see search_website_visitors).
                   person:
                     type: object
                     properties:
@@ -6670,7 +6670,7 @@ components:
                         type: string
                     required:
                       - sid
-                    description: The visitor's newest session, the WebsiteSessionDomain verbatim (pages, key pages, events, the source, the network; // see ./website_sessions.md). Absent for a visitor with no session.
+                    description: The visitor's newest session, the WebsiteSessionDomain verbatim (pages, key pages, events, the source, the network; see search_website_sessions). Absent for a visitor with no session.
             required:
               - item
               - included

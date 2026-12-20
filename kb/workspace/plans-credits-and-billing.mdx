@@ -147,6 +147,8 @@ read and export its data, and nothing in it runs.
 - **It holds** no LinkedIn sender profiles, no inboxes, no AI SDR and no balance.
 - **Nothing runs**: no cell, run or send. A request that would change something answers `402`
   `subscription_required`, an API key is refused on every call, and the LinkedIn accounts and mailboxes are parked.
+- **The LinkedIn accounts and mailboxes connected with us are kept 14 days**, counted from the failed payment or the
+  plan's end, for every plan that stops being paid from December 29, 2026 on.
 - **Its data is kept 60 days** from the day it was frozen, then deleted. One rule holds for every workspace with no
   plan, one that was made with none too. A mail a week before tells the owner and the people of its payer account
   ([What is deleted when a plan is not paid](/kb/workspace/what-is-deleted-when-a-plan-is-not-paid)).
@@ -339,6 +341,11 @@ carries a discount answers `409` `vendor_credits_under_discount`, and it never t
 `vendor_credits_by_checkout`: a top-up is a checkout in the app).
 
 ## What happens to an email server nobody pays for?
+
+From December 29, 2026 an email server of a plan that stops being paid is deleted 14 days after the failed payment or
+the plan's end, with the mailboxes on it
+([What goes after 14 days?](/kb/workspace/what-is-deleted-when-a-plan-is-not-paid#what-goes-after-14-days)). Until then,
+and on a paused plan, the rule is this one.
 
 An email server whose package is no longer paid for (the payment failed past its 3 days of grace, the plan is
 paused, or the package left the plan) is paused: its mailboxes do not sync and nothing is sent from them. A mail

@@ -647,7 +647,7 @@ paths:
       operationId: delete_provider_connection
       summary: Delete provider connection
       description: |-
-        Soft-delete a connection: the secret is scrubbed at once and calls refuse it (connection_not_found). Only a salesforce or close grant is revoked at the provider: a hubspot, slack, gohighlevel or pipedrive grant serves every workspace on its account, so the app stays installed until its admin uninstalls it. A slack grant takes its channel rules with it. Blocked while a custom tool uses it (409 delete_blocked, connection_in_use). The call history stays. No restore: re-creating mints a new sid.
+        Soft-delete a connection: the secret is scrubbed at once and calls refuse it (connection_not_found). A pipedrive delete uninstalls the app there and stops every workspace the same Pipedrive user connected. A salesforce or close grant is revoked. A hubspot, slack or gohighlevel app stays installed until its admin uninstalls it. A slack grant takes its channel rules with it. Blocked while a custom tool uses it (409 delete_blocked, connection_in_use). The history stays; re-creating mints a new sid.
 
         Contract:
         - MCP tool `delete_provider_connection`, registry package `mcp.integrations/provider_connections`, mount `workspace.integrations`.
@@ -2339,7 +2339,7 @@ components:
                       description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce, folk and Close, email messages too.
                     invites:
                       type: boolean
-                      description: Connection requests, with their note, and their accepts onto the CRM contact's timeline (2026-11-17).
+                      description: Connection requests, with their note, and their accepts onto the CRM contact's timeline.
                     emails:
                       type: boolean
                       description: "HubSpot, Pipedrive, Salesforce, folk, Close: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk and Close sync mailboxes: one connected there too logs each email twice."
@@ -2528,7 +2528,7 @@ components:
                     - property
                     - map
                   additionalProperties: false
-                  description: "The AI SDR's class of a lead's reply onto a property of the customer's (2026-11-17): a newer class replaces a mapped value, never one a rep set outside the map."
+                  description: "The AI SDR's class of a lead's reply onto a property of the customer's: a newer class replaces a mapped value, never one a rep set outside the map."
               additionalProperties: false
               description: "The CRM sync policy: the timeline switches, the status and date properties, the LinkedIn property, the reply class property; null = off (the default)."
             consecutive_failed_attempts:
@@ -3425,6 +3425,15 @@ components:
             - span_id
             - timestamp
             - duration_ms
+        result:
+          type: object
+          properties:
+            provider_grant:
+              type: string
+              nullable: true
+              description: "revoked: the provider took the grant back (pipedrive: the app is uninstalled). unconfirmed: it did not say so, the app may still be installed there, for the person to remove. kept: left for the other workspaces on it. null: no grant was held."
+          required:
+            - provider_grant
       required:
         - success
         - operation
@@ -3433,6 +3442,7 @@ components:
         - soft_deleted
         - retained
         - meta
+        - result
     DeleteSlackChannelResponse:
       type: object
       properties:
@@ -3727,7 +3737,7 @@ components:
               enum:
                 - standard
                 - caller
-              description: "Who moves the wallet, never the price: standard = held and settled on the team wallet by the platform (the billing bus, 2026-10-22); caller = the caller moves the wallet itself under the same key, by the price the row carries (the email finder and verifier of a waterfall, the free tools); null on rows before the column."
+              description: "Who moves the wallet, never the price: standard = held and settled on the team wallet by the platform (the billing bus); caller = the caller moves the wallet itself under the same key, by the price the row carries (the email finder and verifier of a waterfall, the free tools); null on rows before the column."
             idempotency_key:
               type: string
               description: The caller's end-to-end dedup key; a replay returns the stored outcome.
@@ -5532,7 +5542,7 @@ components:
                       description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce, folk and Close, email messages too.
                     invites:
                       type: boolean
-                      description: Connection requests, with their note, and their accepts onto the CRM contact's timeline (2026-11-17).
+                      description: Connection requests, with their note, and their accepts onto the CRM contact's timeline.
                     emails:
                       type: boolean
                       description: "HubSpot, Pipedrive, Salesforce, folk, Close: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk and Close sync mailboxes: one connected there too logs each email twice."
@@ -5721,7 +5731,7 @@ components:
                     - property
                     - map
                   additionalProperties: false
-                  description: "The AI SDR's class of a lead's reply onto a property of the customer's (2026-11-17): a newer class replaces a mapped value, never one a rep set outside the map."
+                  description: "The AI SDR's class of a lead's reply onto a property of the customer's: a newer class replaces a mapped value, never one a rep set outside the map."
               additionalProperties: false
               description: "The CRM sync policy: the timeline switches, the status and date properties, the LinkedIn property, the reply class property; null = off (the default)."
             consecutive_failed_attempts:
@@ -7183,7 +7193,7 @@ components:
                     enum:
                       - standard
                       - caller
-                    description: "Who moves the wallet, never the price: standard = held and settled on the team wallet by the platform (the billing bus, 2026-10-22); caller = the caller moves the wallet itself under the same key, by the price the row carries (the email finder and verifier of a waterfall, the free tools); null on rows before the column."
+                    description: "Who moves the wallet, never the price: standard = held and settled on the team wallet by the platform (the billing bus); caller = the caller moves the wallet itself under the same key, by the price the row carries (the email finder and verifier of a waterfall, the free tools); null on rows before the column."
                   idempotency_key:
                     type: string
                     description: The caller's end-to-end dedup key; a replay returns the stored outcome.
@@ -7580,7 +7590,7 @@ components:
                             description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce, folk and Close, email messages too.
                           invites:
                             type: boolean
-                            description: Connection requests, with their note, and their accepts onto the CRM contact's timeline (2026-11-17).
+                            description: Connection requests, with their note, and their accepts onto the CRM contact's timeline.
                           emails:
                             type: boolean
                             description: "HubSpot, Pipedrive, Salesforce, folk, Close: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk and Close sync mailboxes: one connected there too logs each email twice."
@@ -7769,7 +7779,7 @@ components:
                           - property
                           - map
                         additionalProperties: false
-                        description: "The AI SDR's class of a lead's reply onto a property of the customer's (2026-11-17): a newer class replaces a mapped value, never one a rep set outside the map."
+                        description: "The AI SDR's class of a lead's reply onto a property of the customer's: a newer class replaces a mapped value, never one a rep set outside the map."
                     additionalProperties: false
                     description: "The CRM sync policy: the timeline switches, the status and date properties, the LinkedIn property, the reply class property; null = off (the default)."
                   consecutive_failed_attempts:
@@ -9974,7 +9984,7 @@ components:
                       description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce, folk and Close, email messages too.
                     invites:
                       type: boolean
-                      description: Connection requests, with their note, and their accepts onto the CRM contact's timeline (2026-11-17).
+                      description: Connection requests, with their note, and their accepts onto the CRM contact's timeline.
                     emails:
                       type: boolean
                       description: "HubSpot, Pipedrive, Salesforce, folk, Close: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk and Close sync mailboxes: one connected there too logs each email twice."
@@ -10163,7 +10173,7 @@ components:
                     - property
                     - map
                   additionalProperties: false
-                  description: "The AI SDR's class of a lead's reply onto a property of the customer's (2026-11-17): a newer class replaces a mapped value, never one a rep set outside the map."
+                  description: "The AI SDR's class of a lead's reply onto a property of the customer's: a newer class replaces a mapped value, never one a rep set outside the map."
               additionalProperties: false
               description: "The CRM sync policy: the timeline switches, the status and date properties, the LinkedIn property, the reply class property; null = off (the default)."
             consecutive_failed_attempts:
@@ -11266,7 +11276,7 @@ components:
                   description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce, folk and Close, email messages too.
                 invites:
                   type: boolean
-                  description: Connection requests, with their note, and their accepts onto the CRM contact's timeline (2026-11-17).
+                  description: Connection requests, with their note, and their accepts onto the CRM contact's timeline.
                 emails:
                   type: boolean
                   description: "HubSpot, Pipedrive, Salesforce, folk, Close: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk and Close sync mailboxes: one connected there too logs each email twice."
@@ -11455,7 +11465,7 @@ components:
                 - property
                 - map
               additionalProperties: false
-              description: "The AI SDR's class of a lead's reply onto a property of the customer's (2026-11-17): a newer class replaces a mapped value, never one a rep set outside the map."
+              description: "The AI SDR's class of a lead's reply onto a property of the customer's: a newer class replaces a mapped value, never one a rep set outside the map."
           additionalProperties: false
           description: "The CRM sync policy, sent WHOLE: it replaces what the row holds, so read it first (search_provider_connections, sid.eq) and send it back with the change. null or {} turns it all off; an unknown key is 422 settings_key_unknown."
     UpdateProviderConnectionResponse:
@@ -11540,7 +11550,7 @@ components:
                       description: LinkedIn messages, InMails and replies onto the CRM contact's timeline with their words; on a CRM other than HubSpot, Pipedrive, Salesforce, folk and Close, email messages too.
                     invites:
                       type: boolean
-                      description: Connection requests, with their note, and their accepts onto the CRM contact's timeline (2026-11-17).
+                      description: Connection requests, with their note, and their accepts onto the CRM contact's timeline.
                     emails:
                       type: boolean
                       description: "HubSpot, Pipedrive, Salesforce, folk, Close: emails sent and replied onto the timeline, off by default. HubSpot refuses it (422 email_scope_missing) without sales-email-read. folk and Close sync mailboxes: one connected there too logs each email twice."
@@ -11729,7 +11739,7 @@ components:
                     - property
                     - map
                   additionalProperties: false
-                  description: "The AI SDR's class of a lead's reply onto a property of the customer's (2026-11-17): a newer class replaces a mapped value, never one a rep set outside the map."
+                  description: "The AI SDR's class of a lead's reply onto a property of the customer's: a newer class replaces a mapped value, never one a rep set outside the map."
               additionalProperties: false
               description: "The CRM sync policy: the timeline switches, the status and date properties, the LinkedIn property, the reply class property; null = off (the default)."
             consecutive_failed_attempts:

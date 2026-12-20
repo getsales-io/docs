@@ -3,6 +3,27 @@ title: "Changelog"
 description: "What's new in the GetSales platform and this documentation."
 ---
 
+<Update label="2026-12-20" description="What an unpaid plan keeps connected gets a day, a play reads a page without its slash, and a Use AI answer survives a broken format">
+  **LinkedIn accounts, mailboxes and email servers of an unpaid plan get a day.** From December 29, 2026 what a
+  workspace connected with us is deleted 14 days after a failed payment or the end of the plan. The day is named from
+  the start: in the mail about the payment, on the workspace's banner, in the payer account's **Teams** and
+  **Resources** and on the sender profile. Paid before it, everything comes back as it was. A workspace and its data
+  are kept 60 days, as before. Over the API, `search_deletions` answers two new kinds, `workspace_resources` and
+  `email_server`, the reason `renewal_failed` and the way out `retry_payment`:
+  [What is deleted when a plan is not paid](/kb/workspace/what-is-deleted-when-a-plan-is-not-paid).
+
+  **A play on a website visit reads its pages as paths of your site.** `pricing`, `/pricing` and the full address name
+  the same page now. Until this date a page written without its slash matched no visit. A page no visit could lie under
+  is refused with `422`, and a page taken out of a play is no longer watched.
+
+  **A Use AI answer inside a reply that is not quite valid JSON lands in its cell.** Until this date such a row failed
+  and was still charged.
+
+  **Usage says what a paid answer costs.** We add nothing on top of what AI and data providers charge, and every answer
+  a provider charges for is paid, even one that does not fit its column. **Settings**, **Usage** and the errors of a Use
+  AI cell say so in words.
+</Update>
+
 <Update label="2026-12-15" description="The payer account has a section of its own, one plan pays for several workspaces, and a right over a plan comes from a role">
   **The payer account has a section of its own.** The account that pays for workspaces opens from the avatar menu and
   shows what it pays for: its teams and what each gets, its LinkedIn accounts, email servers and Premium data & AI

@@ -1,10 +1,11 @@
 ---
 title: "What is deleted when a plan is not paid"
-description: "When no plan covers something any more, GetSales deletes it 60 days later, never sooner, and sends a reminder a week before. Four things can be deleted this way: a workspace with no plan and no share, the LinkedIn accounts a workspace left in another payer account that has no plan left, a LinkedIn account beyond the workspace's share of the plan, and what a payer account holds when no workspace uses it and it has no plan left. The 60 days count from the day the plan ended or stopped covering the thing, never from a paused plan or a payment that is still being retried. The app shows the day as Deleted on, at midnight UTC, with the date of the reminder. Paying again, or the way out the app offers (a share, a bigger share, freeing a place, handing the accounts over, taking them back, deleting them now), stops it, no mail follows, and nothing is deleted before its day."
+description: "When a plan stops being paid, GetSales keeps what it covered for a fixed number of days, shows the day it will be deleted, and writes before it. From December 29, 2026 the LinkedIn accounts and mailboxes a workspace connected with us, and the plan's email servers, are kept 14 days after a failed payment or the plan's end. Everything else is kept 60 days, with a reminder a week before: a workspace with no plan and no share, the LinkedIn accounts a workspace left in another payer account that has no plan left, a LinkedIn account beyond the workspace's share of the plan, and what a payer account holds when no workspace uses it and it has no plan left. The 60 days count from the day the plan ended or stopped covering the thing, never from a paused plan or a payment that is still being retried. The 14 days count from the failed payment itself. The app shows the day as Deleted on, at midnight UTC, with the date of the reminder. Paying again, or the way out the app offers (a share, a bigger share, freeing a place, handing the accounts over, taking them back, deleting them now), stops it, no mail follows, and nothing is deleted before its day."
 ---
 
-When a plan ends or stops covering something, GetSales does not delete it at once. It keeps it for 60 days, shows
-the day it will be deleted, and sends a reminder a week before. Paying again stops it at any point before that day.
+When a plan ends or stops covering something, GetSales does not delete it at once. It keeps it for a fixed number of
+days, shows the day it will be deleted, and writes before it: 14 days for the LinkedIn accounts, mailboxes and email
+servers connected with us, 60 days for everything else. Paying again stops it at any point before that day.
 This page covers what can be deleted this way, how the days are counted, who is told, how to stop it and what is
 deleted on the day. For plans and shares themselves, read [Plans, credits and billing](/kb/workspace/plans-credits-and-billing)
 and [Payer accounts and shared workspaces](/kb/workspace/payer-accounts-and-shared-workspaces).
@@ -16,7 +17,26 @@ and [Payer accounts and shared workspaces](/kb/workspace/payer-accounts-and-shar
 the day, why, and what I can do to stop it. Change nothing."
 </Tip>
 
-## What can be deleted when a plan is not paid?
+## What goes after 14 days?
+
+This rule starts on December 29, 2026 and holds for every plan that stops being paid from that day on: a renewal that
+fails, a plan or a trial that ends, a share of a plan that is taken back.
+
+| What | When its 14 days start | Who sees the day | What stops it |
+|---|---|---|---|
+| **The LinkedIn accounts and mailboxes a workspace connected with us** | The failed renewal, the end of the plan, or the day its share was taken back | The people of the payer account from the first day. Everyone in the workspace once it is frozen | Paying the open invoice, buying a plan, or a share of a plan of the payer account |
+| **An email server of the plan**, with the mailboxes on it | The failed renewal or the end of the plan | The people of the payer account, and the workspace that is alone on the server | The same |
+
+- **The day is 14 days later, at midnight UTC**, and it is named from the start: in the mail about the failed payment
+  or the plan's end, on the workspace's banner, in **Teams** and **Resources** of the payer account and on the sender
+  profile's **LinkedIn** tab.
+- **A failed renewal keeps everything running for 3 days.** Then the workspace is frozen. The 14 days count from the
+  failed renewal, so from the freeze 11 of them are left.
+- **Paid again before the day**, everything is back as it was and the day disappears from the app.
+- **What you connected through a gtm-api.com workspace of your own is never deleted this way.** It is yours.
+- The workspace itself and its data follow the 60 days below.
+
+## What goes after 60 days?
 
 Four things, each 60 days after no plan covers it any more:
 
@@ -61,6 +81,7 @@ app:
 
 | Button | What it does | Where it applies |
 |---|---|---|
+| **Retry payment** | "Paying the open invoice stops the deletion." | What a failed renewal put on 14 days, for whoever manages the plan |
 | **Buy a plan** | "Buying a plan stops the deletion." | A workspace with no plan, what a workspace left in a payer account, a LinkedIn account beyond the share, what a payer account holds |
 | **Give a share** | "A share of your payer account's plan for this workspace stops the deletion." | A workspace with no plan, for the payer account's people |
 | **Change share** | "A bigger share for this workspace stops the deletion." | A LinkedIn account beyond the share, for the payer account's people |
@@ -89,8 +110,7 @@ not stop their day: only the payer account that holds them can. If the thing sto
 
 ## What is not deleted this way?
 
-- **An email server and its mailboxes** follow a rule of their own, which is shorter and also applies to a paused
-  plan: [What happens to an email server nobody pays for?](/kb/workspace/plans-credits-and-billing#what-happens-to-an-email-server-nobody-pays-for)
+- **An email server and its mailboxes on a paused plan** follow a rule of their own: [What happens to an email server nobody pays for?](/kb/workspace/plans-credits-and-billing#what-happens-to-an-email-server-nobody-pays-for)
   A mailbox a workspace left in another payer account stays while that account pays.
 - **The four things above while a plan is paused or a payment is still being retried.** They are turned off and
   wait, and no day is counted.
@@ -104,12 +124,12 @@ what of the workspace you act in is going to be deleted, one row a thing, to eve
 
 | Field | What it says |
 |---|---|
-| `kind` | `workspace`, `left_behind` (what a workspace left in another payer account) or `linkedin_account` |
-| `subject_sid` | The thing: the workspace (`ts_tm_`), the request (`bl_rt_`) or the LinkedIn account (`ln_ac_`) |
+| `kind` | `workspace_resources` (the LinkedIn accounts and mailboxes a workspace connected with us), `email_server`, `workspace`, `left_behind` (what a workspace left in another payer account) or `linkedin_account` |
+| `subject_sid` | The thing: the workspace (`ts_tm_`, for `workspace_resources` too), the request (`bl_rt_`) or the LinkedIn account (`ln_ac_`) |
 | `deletes_at` | The day, at midnight UTC. While the reminder has not gone it reads a week from today, so it only moves later |
 | `letter_at`, `letter_sent_at` | When the reminder is due, and when it went |
 | `reason` | Why, or null when you are not told |
-| `stops_it` | Your ways out, in the order the app offers them: `buy_plan`, `put_on_a_plan`, `raise_share`, `free_a_place`, `hand_over`, `take_back`, `delete_now`, `put_a_workspace_on` |
+| `stops_it` | Your ways out, in the order the app offers them: `retry_payment` (pay the open invoice), `buy_plan`, `put_on_a_plan`, `raise_share`, `free_a_place`, `hand_over`, `take_back`, `delete_now`, `put_a_workspace_on` |
 | `status` | `scheduled`, `warned` (the reminder went), `deleting`, then `deleted` or `cleared` (it stopped) |
 
 `filter` `kind` with `subject_sid` finds one thing's row. The request for what a workspace left reads its day with
