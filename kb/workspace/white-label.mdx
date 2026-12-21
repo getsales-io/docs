@@ -1,6 +1,6 @@
 ---
 title: "Set up white label"
-description: "White label puts your name, your address and your logo on the app your clients sign up and sign in to. It comes with the Agency plan, one brand for each payer account, and it is set up in the payer account section, White label, Brand. Setting it up takes a name and an address of yours, such as app.youragency.com, and one CNAME record at your DNS provider, with proxying off: we check for it for 24 hours, then issue and renew the certificate ourselves. Our team puts the address live with you: write to support once the brand is set up. A domain with CAA records needs the CAA record the page shows. Your clients' emails leave from your own address once its domain is proven with three DNS records, which we check for up to 48 hours. Clients sign up through https://{your address}/signup, and their teams are on your plan from the first minute. Only the payer account's owner deletes the brand."
+description: "White label puts your name, your address and your logo on the app your clients sign up and sign in to. It comes with the Agency plan, one brand for each payer account, and it is set up in the payer account section, White label, Brand. Setting it up takes a name and an address of yours, such as app.youragency.com, and one CNAME record at your DNS provider, with proxying off: we check for it for 24 hours, then issue and renew the certificate ourselves. A domain with CAA records needs the CAA record the page shows. Your clients' emails leave from your own address once its domain is proven with three DNS records, which we check for up to 48 hours. Clients sign up through https://{your address}/signup, and their teams are on your plan from the first minute. Only the payer account's owner deletes the brand."
 ---
 
 White label puts your brand on the app your clients use: your name, your logo, your colours and your own address,
@@ -18,13 +18,6 @@ brand at most, and its people (the owner and the admins) set it up in the payer 
 address such as `app.youragency.com`. An address another brand uses is refused ("Another brand uses this address
 already."), and so is one a deleted brand still holds ("A deleted brand still holds this address. Use another
 address."). Then: "The brand is set up. Set up its domain on the Address card for the record to create."
-
-<Note>
-Putting an address live takes our team's part as well as yours. Set the brand up with its name, its look, its links
-and its mail, then write to support with the address, and we tell you when to create its record. Until our part is
-done, a check of the address ends with "The certificate could not be issued because of a problem on our side, not with
-your domain.", and nothing in your DNS needs changing.
-</Note>
 
 ## How do I point my address at the app?
 
@@ -46,7 +39,7 @@ What the page can say while it waits, and what to do:
 | "The record is not found yet" | Create the CNAME, or check the one you made: its name, its value, and proxying off |
 | A CAA record on your domain does not allow our certificate authority to issue the certificate | Add the **CAA record** the page shows, or remove the domain's CAA records, then **Check again** |
 | "This host is still attached to another provider's content delivery network." | Remove it there, or use another subdomain, then **Check again** |
-| "The certificate could not be issued because of a problem on our side, not with your domain." | Nothing to change in your DNS: our part is not done yet. Write to support with the address |
+| "The certificate could not be issued because of a problem on our side, not with your domain." | Leave your DNS records unchanged. Send the address to support. |
 
 ## How do my clients' emails come from my address?
 
