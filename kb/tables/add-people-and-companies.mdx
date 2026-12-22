@@ -70,7 +70,9 @@ which open the table's grid, then its errors, duplicates, stoplisted and disqual
 opening them in **Import results**), the
 **Sender profile** that runs it (for an AI search and Find people, and for a post engagement once our managed
 infrastructure has read posts for it, a mark that it runs on the workspace's balance) and the day it was
-**Created**.
+**Created**. While a LinkedIn or Sales Navigator import still has people to bring, its count says out of
+how many ("1,475 of 2,500 people"), and its status says what it waits for: see
+[what a LinkedIn import shows while it runs](#what-does-a-linkedin-import-show-while-it-runs).
 
 <Frame caption="The Data sources tab: a button for each of the six kinds, and three completed sources with what each imported, a Find people source and an AI search that run on the workspace's balance, and a CSV import with no sender profile.">
   <img src="/images/kb/tables/add-data-sources-tab.png" alt="Data sources tab with the buttons AI search, Sender search, Post engagement, CSV, Webhook and HubSpot segment and the box Search sources, over the columns Data source, Status, Imported, Sender profile and Created. Find people, from the column Find people: Completed, 11 people, 10 duplicates, run on the balance, 13 Nov 2026. Webinar sign-ups October.csv, a CSV import of People, create: Completed, 8 people, 1 error, 2 duplicates, 1 stoplisted, no sender profile, 12 Nov 2026. The AI search Finance leaders at EU and US SaaS companies, 50 to 500 people: Completed, 11 people, 2 duplicates, run on the balance, 9 Nov 2026." />
@@ -163,11 +165,14 @@ account, and costs nothing.
 
 ## How long does a sender search take, and what does it need?
 
-A sender search reads its pages within a daily search allowance of the sender profile's LinkedIn account,
-which is not one of the rows under **Auto tasks and daily limits**, so a long search takes days: when the
-day's allowance is spent it waits and goes on from the page it stopped at. Each run reads up to 100 pages
-of a search, and a Recruiter search up to 40 pages of 25 people: split a bigger search into narrower
-ones.
+A sender search brings its people into the table while it reads, page by page. The first ones usually show
+in a minute or two, and you can work with them before the search is over.
+
+It reads within a daily search allowance of the sender profile's LinkedIn account, which is not one of the
+rows under **Auto tasks and daily limits**, so a long search takes days: when the day's allowance is spent it
+waits and goes on by itself from the page it stopped at. Each run reads up to 100 pages of a search, which is
+the first 2,500 people of a Sales Navigator search, all that LinkedIn opens of one, and a Recruiter search up
+to 40 pages of 25 people: split a bigger search into narrower ones.
 
 A Sales Navigator link needs a sender profile with Sales Navigator (`sales_nav_required` otherwise),
 and a Recruiter link one with a Recruiter licence (`recruiter_required`) and a live Recruiter session
@@ -179,6 +184,38 @@ in it. A Recruiter search that loses the licence or the session while it runs pa
 API and MCP: `create_data_source` with `type: sender_search`, `sender_profile_sid` and `url`, or
 `payload.surface` set to `my_network`, `messenger` or `my_invitations`, and `payload.repeat` sets the
 interval.
+
+## What does a LinkedIn import show while it runs?
+
+A sender search of a LinkedIn or Sales Navigator search, saved search or list says what it is doing in its
+row on the **Data sources** tab and in **View details**:
+
+| Status | What is going on | What to do |
+|---|---|---|
+| **Importing** | The search is being read and its people come into the table | Nothing |
+| **On hold until** an hour, **Daily limit reached** | The LinkedIn account has read all it may in a day | Nothing: the import goes on by itself at that hour |
+| **On hold until** an hour, **LinkedIn asked to slow down** | LinkedIn asked the account to slow down | Nothing: the import goes on by itself at that hour |
+| **On hold until** an hour, **Tries again by itself** | The last try did not go through | Nothing: up to five more tries follow, spread over about ten hours |
+| **LinkedIn is signed out** | The sender profile's LinkedIn account is signed out | **Reconnect LinkedIn**. The import goes on by itself once the account is back |
+| **LinkedIn is switched off** | The sender profile's LinkedIn is switched off | **Open sender profile** and switch it on. The import goes on by itself |
+| **LinkedIn is not connected** | The sender profile has no working LinkedIn connection | **Connect LinkedIn** or **Open sender profile**. The import goes on by itself once the account is back |
+| **Scheduled** with an hour | A repeating import waits for its next run. **The last run did not go through** stands under it when that happened | Nothing |
+| **Paused** | Somebody paused the import, or it was paused for a reason that **View details** gives | **Resume import** |
+| **Stopped** | A search that runs **Once** could not be read to its end, and its tries are over | Check that the link opens on that account, then **Try again**: everything collected stays |
+| **Completed** | The search was read to its end | Nothing |
+
+The import also wears a mark: a circle that fills as people come in, a pause while it is on hold, an
+exclamation mark when it waits for you, a cross when it stopped. The mark stands beside the status and on the
+table's **Data sources** tab, with the hour while the import is on hold, so you see it from every tab of the
+table. Press it there for a card with the numbers, what happened and the button that helps.
+
+A Recruiter search, **My network**, **My conversations** and **My invitations** show the statuses every other
+source has: see [why a data source stops](#why-did-a-data-source-stop-and-how-do-i-resume-it).
+
+API and MCP: ask [`search_data_sources`](/api-reference/playtables/data_sources/search-data-sources) for
+`include: ["import_progress"]`, and every such source carries its `state` (`reading`, `on_hold`,
+`account_unavailable`, `scheduled`) with the `reason`, `read_count` out of `total_count`, `found_count` (how
+many LinkedIn counts in the search) and `continues_at`, the time the import goes on.
 
 ## How do I collect the people who engaged with posts?
 
@@ -297,10 +334,8 @@ a CSV run once, and a webhook listens all the time.
 **Interval**, on a sender search and a post engagement, offers **Once**, **Every hour**, **Every day**,
 **Every week** and **Every month** (`repeat`: `hourly`, `daily`, `weekly`, `monthly`, and none for
 **Once**), and **View details** changes it later. A CRM segment's **Sync** offers **Every hour** (the
-default), **Every day** and **Every week**. A repeating source's row shows its interval between two runs,
-and hovering it shows **Next run on** with the date (**View details** shows **Next run**). A repeating
-LinkedIn or Sales Navigator search, saved search or list keeps its own schedule: its row shows neither,
-and **View details** shows its **Interval** with no **Next run**.
+default), **Every day** and **Every week**. Between two runs a repeating source reads **Scheduled** with the
+hour of the next one, its row shows the interval, and **View details** shows **Next run**.
 
 A run never adds the same person twice: a repeating source stages only what its earlier runs did not
 bring (a Recruiter search reads everyone again), and every record goes through the workspace's duplicate
@@ -360,10 +395,14 @@ for the move after the fact.
 
 ## Why did a data source stop, and how do I resume it?
 
-A data source shows **Draft**, **Running**, **Listening** (a webhook waiting for calls), **Paused**,
-**Completed** or **Failed** (`status`: `draft`, `active`, `paused`, `completed`, `failed`). A paused or
-failed source says why in **View details**, under **Why it stopped**, in a sentence, and the API's
-`status_reason` holds the reason's token:
+A data source shows **Draft**, **Running**, **Listening** (a webhook waiting for calls), **Scheduled** (a
+repeating source between two runs), **Paused**, **Completed** or **Failed** (`status`: `draft`, `active`,
+`paused`, `completed`, `failed`; the first three after **Draft** are `active`). A LinkedIn or Sales Navigator
+import says more while it runs, and reads **Stopped** where another source reads **Failed**: see
+[what a LinkedIn import shows while it runs](#what-does-a-linkedin-import-show-while-it-runs).
+
+A paused or failed source says why in **View details**, in a sentence, and the API's `status_reason` holds the
+reason's token:
 
 | Reason | What happened | What to do |
 |---|---|---|
@@ -374,7 +413,7 @@ failed source says why in **View details**, under **Why it stopped**, in a sente
 | `plan_failed` | The words could not be turned into a filter | Edit the description and resume |
 | `sales_nav_required` | An AI search paused: the search is not available right now | Resume later |
 | `executor_account_missing` | The sender profile has no LinkedIn account connected | Connect one, then resume |
-| `read_failed` | A search or a list that runs **Once** could not be read to its end on the sender profile's LinkedIn account | Check that the account is connected and can open the link, then **Resume import**: the link is read again, and everything collected stays |
+| `read_failed` | A search or a list that runs **Once** could not be read to its end on the sender profile's LinkedIn account, after up to five more tries. **View details** says so when the account has no Sales Navigator | Check that the account is connected and can open the link, then **Try again** (or **Resume import** in the source's menu): the link is read again, and everything collected stays |
 | `recruiter_required`, `recruiter_reauth_required` | A Recruiter search paused: the sender profile's account has no Recruiter licence, or its Recruiter session ended. **View details** shows the token itself | Get the licence, or sign in to Recruiter again in the sender's browser, then resume |
 | A sentence about the sender's LinkedIn account | The account was not available, could not start or run the search, or the search failed several times in a row | Check the sender profile ([When a sender profile needs attention](/kb/sender-profiles/troubleshooting)), then **Resume import** |
 | `post_unavailable` | The post could not be read: deleted or private | Check the link, or create a source with another post |
@@ -403,10 +442,11 @@ another status, or because a sender search is waiting on its sender profile. Che
 2. **The records came in with another status.** Click the source's duplicates, stoplisted or
    disqualified count: **Import results** shows the duplicates, which stay in their own table, and the
    stoplisted and disqualified records with what matched.
-3. **A sender search is waiting.** It reads within the daily search allowance of its sender profile's
-   LinkedIn account, and waits while that account is not available. **My network**,
-   **My conversations** and **My invitations** also wait, still **Running**, until the account's first
-   sync of that list has finished. See [When a sender profile needs attention](/kb/sender-profiles/troubleshooting).
+3. **A sender search is waiting.** Its status says for what: **On hold until** an hour goes on by itself,
+   and **LinkedIn is signed out**, **LinkedIn is switched off** or **LinkedIn is not connected** waits for
+   you to bring the account back. **My network**, **My conversations** and **My invitations** also wait,
+   still **Running**, until the account's first sync of that list has finished. See
+   [When a sender profile needs attention](/kb/sender-profiles/troubleshooting).
 4. **The link belongs to another kind.** A LinkedIn search, a saved search, a list and a Recruiter
    search run as a sender search, and a post runs as post engagement.
 5. **The table is archived.** Its sources pause until it is back in use.
