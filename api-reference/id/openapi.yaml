@@ -5748,7 +5748,7 @@ components:
                 credit_expiry_days:
                   type: integer
                   nullable: true
-                  description: "Days a granted lot lives: null = the credits live with the plan and burn when the workspace leaves it (an order that buys a plan, or credits bought alone under one); 90 for credits bought alone with no paid plan."
+                  description: "Days a granted lot lives: null = the credits carry no date and stay until the workspace is deleted (an order that buys a plan, or credits bought alone under one); 90 for credits bought alone with no paid plan."
                 capacity:
                   type: object
                   additionalProperties:
@@ -6550,7 +6550,7 @@ components:
               description: Inboxes the workspace may connect.
             credits_usd_per_month:
               type: number
-              description: The workspace's Premium data & AI credits a month, in US dollars, granted every month of service (one lot per grant, kept while the plan runs and burnt when the workspace leaves it).
+              description: The workspace's Premium data & AI credits a month, in US dollars, granted every month of service (one lot per grant; what is not spent stays on the workspace, also after it leaves the plan, and is lost when the workspace is deleted).
             whitelabel:
               type: integer
               description: "1 or 0, within the pool as before; since 2026-12-12 it decides nothing: white label is set up for the payer account, on its Agency plan."
@@ -10261,7 +10261,7 @@ components:
                       description: The wallet axis the numbers are for.
                     available_usd:
                       type: number
-                      description: "What the workspace can spend now, in US dollars (up to six decimals): the active lots minus the holds of running work."
+                      description: "What the workspace can spend now, in US dollars (up to six decimals): the active lots minus the holds of running work. A workspace with no active plan keeps it and can spend none of it until it has one."
                     held_usd:
                       type: number
                       description: Reserved by work in flight (a run, a play), in US dollars; released or captured when it ends.
@@ -10274,7 +10274,7 @@ components:
                     next_expiry_at:
                       type: string
                       nullable: true
-                      description: "ISO 8601 UTC when the soonest DATED lot lapses (the trial's grant, credits bought with no plan); null = none. The plan's lots carry no date: they live with the plan and burn when the workspace leaves it."
+                      description: "ISO 8601 UTC when the soonest DATED lot lapses (the trial's grant, credits bought with no plan); null = none. A plan's lots carry no date: they stay on the workspace after the plan ends, cannot be spent without a plan, and are lost when the workspace is deleted."
                     next_expiry_amount_usd:
                       type: number
                       description: What lapses then, in US dollars; 0 when no lot is active.
@@ -10301,7 +10301,7 @@ components:
                   description: The wallet axis the numbers are for.
                 available_usd:
                   type: number
-                  description: "What the workspace can spend now, in US dollars (up to six decimals): the active lots minus the holds of running work."
+                  description: "What the workspace can spend now, in US dollars (up to six decimals): the active lots minus the holds of running work. A workspace with no active plan keeps it and can spend none of it until it has one."
                 held_usd:
                   type: number
                   description: Reserved by work in flight (a run, a play), in US dollars; released or captured when it ends.
@@ -10314,7 +10314,7 @@ components:
                 next_expiry_at:
                   type: string
                   nullable: true
-                  description: "ISO 8601 UTC when the soonest DATED lot lapses (the trial's grant, credits bought with no plan); null = none. The plan's lots carry no date: they live with the plan and burn when the workspace leaves it."
+                  description: "ISO 8601 UTC when the soonest DATED lot lapses (the trial's grant, credits bought with no plan); null = none. A plan's lots carry no date: they stay on the workspace after the plan ends, cannot be spent without a plan, and are lost when the workspace is deleted."
                 next_expiry_amount_usd:
                   type: number
                   description: What lapses then, in US dollars; 0 when no lot is active.
@@ -10631,7 +10631,7 @@ components:
                     expired_usd:
                       type: number
                       minimum: 0
-                      description: "What lapsed unspent in [from, to), in US dollars: a period's lot dies with the period."
+                      description: "What left the balance unspent in [from, to), in US dollars: credits past their date, given back to a payer account, taken back by a refund, or lost with a deleted workspace."
                     charged:
                       type: integer
                       minimum: 0
@@ -10782,7 +10782,7 @@ components:
                       expired_usd:
                         type: number
                         minimum: 0
-                        description: "What lapsed unspent in [from, to), in US dollars: a period's lot dies with the period."
+                        description: "What left the balance unspent in [from, to), in US dollars: credits past their date, given back to a payer account, taken back by a refund, or lost with a deleted workspace."
                       charged:
                         type: integer
                         minimum: 0
@@ -13116,7 +13116,7 @@ components:
               description: Inboxes the workspace may connect.
             credits_usd_per_month:
               type: number
-              description: The workspace's Premium data & AI credits a month, in US dollars, granted every month of service (one lot per grant, kept while the plan runs and burnt when the workspace leaves it).
+              description: The workspace's Premium data & AI credits a month, in US dollars, granted every month of service (one lot per grant; what is not spent stays on the workspace, also after it leaves the plan, and is lost when the workspace is deleted).
             whitelabel:
               type: integer
               description: "1 or 0, within the pool as before; since 2026-12-12 it decides nothing: white label is set up for the payer account, on its Agency plan."
@@ -15782,7 +15782,7 @@ components:
             credit_expiry_days:
               type: integer
               nullable: true
-              description: "Days a granted lot lives: null = the credits live with the plan and burn when the workspace leaves it (an order that buys a plan, or credits bought alone under one); 90 for credits bought alone with no paid plan."
+              description: "Days a granted lot lives: null = the credits carry no date and stay until the workspace is deleted (an order that buys a plan, or credits bought alone under one); 90 for credits bought alone with no paid plan."
             capacity:
               type: object
               additionalProperties:
@@ -23134,7 +23134,7 @@ components:
                     description: Inboxes the workspace may connect.
                   credits_usd_per_month:
                     type: number
-                    description: The workspace's Premium data & AI credits a month, in US dollars, granted every month of service (one lot per grant, kept while the plan runs and burnt when the workspace leaves it).
+                    description: The workspace's Premium data & AI credits a month, in US dollars, granted every month of service (one lot per grant; what is not spent stays on the workspace, also after it leaves the plan, and is lost when the workspace is deleted).
                   whitelabel:
                     type: integer
                     description: "1 or 0, within the pool as before; since 2026-12-12 it decides nothing: white label is set up for the payer account, on its Agency plan."
@@ -25727,7 +25727,7 @@ components:
               description: Inboxes the workspace may connect.
             credits_usd_per_month:
               type: number
-              description: The workspace's Premium data & AI credits a month, in US dollars, granted every month of service (one lot per grant, kept while the plan runs and burnt when the workspace leaves it).
+              description: The workspace's Premium data & AI credits a month, in US dollars, granted every month of service (one lot per grant; what is not spent stays on the workspace, also after it leaves the plan, and is lost when the workspace is deleted).
             whitelabel:
               type: integer
               description: "1 or 0, within the pool as before; since 2026-12-12 it decides nothing: white label is set up for the payer account, on its Agency plan."
