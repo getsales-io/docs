@@ -3,6 +3,24 @@ title: "Changelog"
 description: "What's new in the GetSales platform and this documentation."
 ---
 
+<Update label="2026-12-23" description="An import on a sender profile's account shows its people while it is read and says what it waits for, and a Sales Navigator list brings its people">
+  **An import shows its people while it is read.** People and companies of a LinkedIn or Sales Navigator search on a
+  sender profile's account come into the table page by page. Until this date they came when the whole search had been
+  read, so an import that had spent its account's daily limit showed nobody until the next day. An import that waits
+  says so on the table's **Data sources** tab, with the hour it goes on by itself, and one that needs you carries the
+  one button that helps. A read that failed for a passing reason is tried again by itself, up to five more times,
+  before the source ends failed with the reason `read_failed`:
+  [What does a LinkedIn import show while it runs?](/kb/tables/add-people-and-companies#what-does-a-linkedin-import-show-while-it-runs).
+
+  **A Sales Navigator list brings its people.** A lead list or an account list is read by the list's own filter. Until
+  this date a list import ended with nobody. A list that ended so can be imported again.
+
+  **Over the API a source says how far it is read.** `search_data_sources` and `get_data_source` take the include
+  `import_progress`: `state` (`reading`, `on_hold`, `account_unavailable`, `scheduled`), `reason`, `read_count`,
+  `total_count`, `found_count` and `continues_at`. A one-time source whose last read failed ends `failed` with
+  `status_reason` `read_failed`, where it ended `completed` before.
+</Update>
+
 <Update label="2026-12-20" description="What an unpaid plan keeps connected gets a day, a play reads a page without its slash, and a Use AI answer survives a broken format">
   **LinkedIn accounts, mailboxes and email servers of an unpaid plan get a day.** From December 29, 2026 what a
   workspace connected with us is deleted 14 days after a failed payment or the end of the plan. The day is named from
