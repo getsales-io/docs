@@ -1,0 +1,162 @@
+---
+title: "The pace of a workflow"
+description: "How far apart a GetSales workflow's sends leave. Spread over the window, the default of every workflow, divides the time left of the day's sending window by what is left of the sender profile's daily limit: 20 connection requests a day from 09:00 to 18:00 leave about 26 minutes apart, each gap up to 40% shorter or longer, and 20 left at 17:30 all leave by 18:00. A pause (Every 1 to 3, 4 to 9, 8 to 15 or 15 to 30 min, any pair from 1 to 120 minutes over the API) keeps its gap, and what does not fit the window goes the next day. Each kind of send has a pace of its own on each sender profile. A workflow with no sending window sends round the clock. Workflow settings draw the day before you save, Tasks, Planned shows the minute each send leaves, and Send now puts one person first in line."
+---
+
+A GetSales workflow does not send everything at once. Its **Pace** says how far apart its sends leave inside its
+sending window: spread over the window unless you pick a pause yourself. The sender profile's
+[daily limits](/kb/sender-profiles/smart-limits-and-warmup) say how many leave in a day, the pace says when.
+
+## How do you set the pace of a workflow?
+
+1. Open the workflow and click the gear (**Workflow settings**).
+2. Under **Sending window**, open **Pace** and pick one: **Spread over the window** (the default), **Every 1 to 3 min**,
+   **Every 4 to 9 min**, **Every 8 to 15 min** or **Every 15 to 30 min**.
+3. Look at the day drawn under it, then click **Save changes**. The new pace works within a minute, on a workflow that
+   runs too, and needs no publish.
+
+Over the API the pace is `pace` on [`create_workflow`](/api-reference/playtables/workflows/create-workflow) and
+[`update_workflow`](/api-reference/playtables/workflows/update-workflow): `{"mode": "spread"}`, or
+`{"mode": "interval", "min_minutes": 4, "max_minutes": 9}` with any two whole minutes from 1 to 120. `null` puts the
+default back. A workflow's reads give it when they are asked for `include` `pace`. A pause the app does not offer shows
+in the app as it is, such as **Every 6 to 12 min**, and saving other settings leaves it alone.
+
+<Frame caption="Pace in Workflow settings, under a sending window of Mon to Fri, 09:00 to 18:00 in Europe/Berlin. Spread over the window draws Invites today: 20 for Ana Petrova from 09:14 to 17:56, and 15 for Leo Brandt from 09:19 to 17:51.">
+  <img src="/images/kb/workflows/workflow-pace.png" alt="Workflow settings from Sending window down to the day under the pace. The window is on from 09:00 AM to 06:00 PM on Monday to Friday, Saturday and Sunday read Not sending, with the buttons Mon to Fri, 9 to 18 / Every day, 8 to 20 / Any time and Follow the person's timezone switched off. Pace reads Spread over the window, over the line Sends you make by hand or through an agent go at once. The card under it, Invites today, 09:00 to 18:00, holds a bar for each sender profile with a mark for each send, spread unevenly over the whole bar: Ana Petrova 20, 09:14 to 17:56, and Leo Brandt 15, 09:19 to 17:51." width="480" />
+</Frame>
+
+## Should a workflow spread its sends or keep a pause?
+
+Spread uses the day's whole limit and fills the window. A pause keeps its gap, whatever is left of the day:
+
+| | **Spread over the window** | **Every 4 to 9 min** |
+|---|---|---|
+| The gap | The time left of today's window, divided by what is left of today's limit, up to 40% shorter or longer | Drawn between 4 and 9 minutes each time |
+| 20 requests a day, 09:00 to 18:00 | One about every 26 minutes, until 18:00 | All 20 in about two hours |
+| 20 requests still left at 17:30 | They speed up and all leave by 18:00 | Four or five leave, the rest go the next day |
+| Ten minutes left of the window | Ten leave, one a minute, and the rest go the next day | One or two leave |
+| Pick it | For a working day with sends all through it | For sends done in a part of the day, or for a gap that never gets shorter |
+
+However little time is left, the pace never puts two sends less than a minute apart.
+
+## Which sends does a workflow's pace cover?
+
+The pace covers every send of the workflow: connection requests, LinkedIn messages, InMails, profile visits, likes,
+endorsements, comments, withdrawn requests and emails. Each kind keeps a clock of its own on each sender profile, so an
+invite does not wait for a message, and one sender profile does not wait for another. Whatever their kind, the LinkedIn
+actions that workflows and [plays](/kb/signals/signals) make from one sender profile, and the ones you run by hand on a
+person or a signal, leave at least a minute apart. Messages from Unibox are not among them.
+
+Several workflows on one sender profile [split its daily limit by priority](/kb/sender-profiles/smart-limits-and-warmup#how-are-a-sender-profile%E2%80%99s-limits-shared-between-workflows),
+and each paces its own part of it. Their sends add up: ten small workflows on one sender profile are done sooner than one
+workflow with the same people.
+
+The pace does not cover:
+
+- a message you or the AI SDR send from [Unibox](/kb/inbox/unibox), which goes at once
+- what a [play](/kb/signals/signals) does or you do by hand on a signal
+- steps that send nothing, such as **Wait**, **Condition** or **Use AI**
+
+## What does the day under the pace show?
+
+Under **Pace** the settings draw the day that the pace and the sending window in the form would make, before you save
+them: a bar of the window for each kind of send and sender profile, a mark for each send, their number, and the first
+and the last time, such as **20 · 09:14 to 17:56**. What went out already and what is planned are marked apart.
+
+| It says | What it is |
+|---|---|
+| **Invites today** | The people who wait for the step now, as they leave today |
+| **Invites on** a day, with **Nothing more leaves today. This is the next day with sends.** | The window is over or closed, the limit is used up, or everyone is due later |
+| **Invites, an example day** | Nobody waits for the step yet. It shows the most the pace and the daily limits let out, not a plan |
+| **The workflow is not running. This is the day it would have.** | A draft or a paused workflow, drawn as if it started now |
+| **None of the sender profiles can send now. See Who sends.** | Their accounts are signed out, restricted, switched off or missing |
+
+Over the API it is [`preview_workflow_pace`](/api-reference/playtables/workflows/preview-a-workflows-pace), which takes
+a `pace` and a `schedule` that need not be saved and writes nothing.
+
+## What happens when a workflow has no sending window?
+
+A workflow with **Any time** as its sending window sends round the clock, at night and at the weekend too. The whole day
+is its window: with 20 requests a day one leaves about every 70 minutes, day and night. To keep sends to working hours,
+pick a window such as **Mon to Fri, 9 to 18** under **Sending window**.
+
+A sender profile whose part of the daily limit is one send a day gets a new moment for it each day. With no window two
+such sends can stand up to about 44 hours apart: one early on a day, the next one late on the day after.
+
+## When will a person get their message from a workflow?
+
+**Tasks**, beside **Steps** in the workflow's head, lists under **Planned** every send with the minute it leaves, in the
+order they leave, on your own clock. The line above the list names the pace, such as **Pace: spread over the window,
+09:00 to 18:00**, and **Change** opens it.
+
+- Whoever leaves next has the scheduler's own time, and it stays the same until something moves: a send left, the limit
+  or the pace changed, or somebody was put ahead.
+- A follow-up goes before a first touch, and among equals whoever has waited longest goes first.
+- Right behind another LinkedIn action of the same sender profile (a message from Unibox aside), a send can leave up to a
+  minute and a half later than the list says.
+- **No time yet** stands where nothing will leave for now, with the reason beside it: the person's journey or the whole
+  workflow is paused, or the sender profile cannot act.
+
+Over the API, [`search_workflow_tasks`](/api-reference/playtables/workflow_tasks/search-workflow-tasks) with `include`
+`eta` gives each planned send `eta_at` (when it leaves), `position` (its place among the sender profile's sends of that
+kind, `null` once it is handed over and about to leave) and `days_ahead`. `scheduled_at` is only the time from which the
+step may run. The API tells a time for a send that nothing lets leave as well, as if its workflow and its journey ran and
+its sender profile could send, so read their statuses first (`include` `workflow`, `workflow_record`, `sender_profile`).
+
+## How soon does a test lead get the first message?
+
+One test lead gets the first message within a minute or two, when the window is open, the limit is not used up, and no
+send of that kind left the sender profile shortly before. A second lead added right after waits its gap, about 26 minutes
+at 20 a day. To see several go out quickly, use **Send now** on each, or set the test workflow to **Every 1 to 3 min**.
+
+When people wait already as the window opens, each sender profile starts at a moment of its own within the first gap,
+not at the window's first minute.
+
+## What does Send now do to the pace?
+
+**Send now**, on a planned send in **Tasks** or in a step's task list, puts that person first in line and outside the
+pace: they get it within a couple of minutes, and whoever was next keeps their time. It is one of the day's limit like any
+other send, so on a day that uses the whole limit the last person in line goes a day later. It still waits for the sending
+window, for room in the day's limit and for an account that can send. Pressed at night, it leaves first when the window
+opens, and in a paused workflow once the workflow runs again. A send that is handed over already leaves within the
+minute, so its time and its text cannot be changed any more.
+
+<Warning>
+**Send now is for one person.** Over the API, [`update_workflow_task`](/api-reference/playtables/workflow_tasks/update-workflow-task)
+with `scheduled_at` set to now on many people sends them one a minute, outside the pace, until the day's limit is gone.
+A later time does not bring them forward either. The line goes by that time, oldest first, so somebody who is due already
+moves behind everybody who was due before it: leave them where they stand. A time two minutes ahead helps only people
+whose step is planned for later: they join the line sooner and keep the pace.
+</Warning>
+
+## What day does a workflow's pace count in?
+
+The pace divides what is left of a day's limit, so it counts in the day of that limit. A LinkedIn account's day runs from
+midnight to midnight in the account's own time zone, the one of its
+[sync hours](/kb/sender-profiles/cloud-browser-and-proxies#what-are-a-linkedin-account%E2%80%99s-sync-hours), not in UTC. For emails the
+limit is what the sender profile's active mailboxes may send together that day. With **Follow the person's timezone** on,
+the time left is read in the window of the person whose turn it is.
+
+## What does a workflow's pace not do?
+
+- It does not raise a limit. A longer pause can send fewer people a day than the limit allows, never more.
+- It does not hold a reply: what you or the AI SDR write in Unibox goes at once.
+- It does not send at an exact time. It says when each send leaves, and a pause is a gap, not a clock.
+- It does not start over when you edit the workflow: a new name or text moves nobody's time. A new pace, window or
+  priority works out the rest of the day anew.
+- It does not put several workflows in one line: each paces its own part of the sender profile's limit.
+
+## How do teams use the pace?
+
+- **An ordinary campaign**: leave **Spread over the window** with **Mon to Fri, 9 to 18**. The day's requests go out from
+  morning to evening, and a late start still uses up the day's limit.
+- **Everything done by noon**: a window of 09:00 to 12:00. Spread fits the day's limit into the three hours.
+- **A long gap between two sends, whatever the limit**: **Every 15 to 30 min**, about 24 sends of a kind in a nine hour
+  day.
+- **A test before the launch**: **Every 1 to 3 min** on a copy of the workflow, with your own people in it.
+
+## Related
+
+- [Build an outreach workflow](/kb/workflows/build-a-workflow)
+- [When a workflow does not send](/kb/workflows/troubleshooting)
+- [Smart limits and warmup](/kb/sender-profiles/smart-limits-and-warmup)

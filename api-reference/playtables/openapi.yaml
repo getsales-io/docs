@@ -11,7 +11,7 @@ info:
 
     GENERATED. This document is projected from the Zod MCP tool registry in `product/mcp/gs.mcp` (one tool per public endpoint, 1:1). Do not edit it by hand; edit the tool definition and regenerate with `pnpm openapi:public`.
 
-    Surface: the public `/api` contract of `gs.service.playtables`, 128 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
+    Surface: the public `/api` contract of `gs.service.playtables`, 129 operations. This is the only OpenAPI document the platform publishes. Internal (`/internal`) and health endpoints are deliberately absent: they are not part of any contract, they can change without notice, and the service source is their only description.
 
     Conventions:
     - Auth is a bearer JWT, optionally narrowed by the `Team-SID` header.
@@ -4781,7 +4781,7 @@ paths:
       operationId: exit_workflow_record
       summary: Exit workflow record
       description: |-
-        Removes the person from the workflow: any non-terminal status → exited (terminal), finished_at stamped, open pending/scheduled tasks cancelled in the same transaction (result.cancelled_tasks_count). Already-dispatched send commands are NOT recalled - Messaging's final gate and expires_at bound them. The row survives as membership history; the (workflow, person) UNIQUE keeps re-enrollment blocked. Repeat on exited → already_exited:true; completed/failed* → 409 (already finished).
+        Removes the person from the workflow: any non-terminal status → exited (terminal), finished_at stamped, open tasks cancelled in the same transaction (result.cancelled_tasks_count), a send handed over that still waits for its moment (up to a minute) among them; one already going out is NOT recalled. The row survives as membership history; the (workflow, person) UNIQUE keeps re-enrollment blocked. Repeat on exited → already_exited:true; completed/failed* → 409 (already finished).
 
         Contract:
         - MCP tool `exit_workflow_record`, registry package `mcp.playtables/workflow_records`, mount `playtables.workflow-records`.
@@ -5176,7 +5176,7 @@ paths:
       operationId: search_workflow_tasks
       summary: Search workflow tasks
       description: |-
-        One row per step of one record's journey, the execution ledger, and a play's acts. Person timeline: filter people_sid (open statuses = the plan, terminal = history). Manual queue: type eq manual_task, status eq pending, assignee_user_sid. Needs me: initiator eq play, status eq pending; the acts under one event: trigger_activity_sid. counts.groups is the funnel; page_size 0 = counts only. Not for message bodies (search_messages).
+        One row per step of one record's journey, and a play's acts. Person timeline: filter people_sid. Manual queue: type eq manual_task, status eq pending, assignee_user_sid. Needs me: initiator eq play, status eq pending; the acts under one event: trigger_activity_sid. When a planned send leaves: include eta (eta_at), never scheduled_at; true only while its workflow and journey run and its sender profile can send (a time is told anyway). counts.groups: the funnel; page_size 0 = counts.
 
         Contract:
         - MCP tool `search_workflow_tasks`, registry package `mcp.playtables/workflow_tasks`, mount `playtables.workflow-records`.
@@ -5218,7 +5218,7 @@ paths:
       operationId: update_workflow_task
       summary: Update workflow task
       description: |-
-        Edit a planned task before it runs: the rendered text (variables_snapshot, partial: the type's template fields, each within its cap) and/or scheduled_at (a past time = send now). Only status scheduled; pending (edit the inbox task), dispatched or terminal is 409 invalid_transition. Find the task via search (people_sid, status eq scheduled) and read variables_snapshot first. Not for changing the step for everyone: update_workflow draft_steps, then publish.
+        Edit a planned task: its text (variables_snapshot) and/or scheduled_at. Now or a past time = send now: first in line, outside the pace, inside the window and the day's limit. For one person: many leave one a minute until the limit is gone. A later time puts a person behind everybody due before it: never re-time people already due; two minutes ahead only brings sooner those planned for later. Only status scheduled: pending (edit the inbox task), dispatched (about to leave) or terminal is 409.
 
         Contract:
         - MCP tool `update_workflow_task`, registry package `mcp.playtables/workflow_tasks`, mount `playtables.workflow-records`.
@@ -5324,7 +5324,7 @@ paths:
       operationId: cancel_workflow_task
       summary: Cancel workflow task
       description: |-
-        Skip this step and keep the sequence: an open (pending or scheduled) task becomes cancelled and the record advances along the step's compiled next. Linear types only: condition, wait_for_event and dispatched tasks are 409 invalid_transition. A repeat answers already_cancelled true. A whole journey stops with pause_workflow_record or exit. A play's draft or question is skipped here (a question leaves the journey paused), and a failed or expired act (cancelled, its error kept).
+        Skip this step and keep the sequence: an open (pending or scheduled) task becomes cancelled and the record advances along the step's compiled next. Linear types only: condition, wait_for_event and a send already going out are 409 invalid_transition. A repeat answers already_cancelled true. A whole journey stops with pause_workflow_record or exit. A play's draft or question is skipped here (a question leaves the journey paused), and a failed or expired act (cancelled, its error kept).
 
         Contract:
         - MCP tool `cancel_workflow_task`, registry package `mcp.playtables/workflow_tasks`, mount `playtables.workflow-records`.
@@ -5670,7 +5670,7 @@ paths:
       operationId: create_workflow
       summary: Create workflow
       description: |-
-        Create a draft campaign - nothing runs until publish + resume. Optionally seed draft_steps: OMIT step ids (the server assigns them from step_id_seq and returns the array with ids filled). Configure the sender pool (sender_profile_sids + rotation_strategy), the sending window (schedule; null = any time), on_reply and priority. Dedup on (team_sid, name) → already_exists:true. Audiences attach afterwards via workflow-sources, not here.
+        Create a draft campaign - nothing runs until publish + resume. Optionally seed draft_steps: OMIT step ids (the server assigns them from step_id_seq and returns the array with ids filled). Configure the sender pool (sender_profile_sids + rotation_strategy), the sending window (schedule; null = round the clock), the pace inside it (spread over the window by default), on_reply and priority. Dedup on (team_sid, name) → already_exists:true. Audiences attach afterwards via workflow-sources, not here.
 
         Contract:
         - MCP tool `create_workflow`, registry package `mcp.playtables/workflows`, mount `playtables.workflows`.
@@ -5712,7 +5712,7 @@ paths:
       operationId: search_workflows
       summary: Search workflows
       description: |-
-        List the team's outreach campaigns - multichannel LinkedIn + email sequence containers. Filter by status; q = LIKE over name + description; include records_counts for the per-campaign enrolled/active funnel, sources for audiences, published_version for the live step graph (heavy - full steps JSON). counts.groups.status rides every response; page_size:0 = status dashboard. Default UI scope excludes archived (client-side). Who is enrolled / stuck where → workflow-records search.
+        List the team's outreach campaigns - multichannel LinkedIn + email sequence containers. Filter by status; q = LIKE over name + description; include records_counts for the per-campaign enrolled/active funnel, sources for audiences, pace for how fast it sends, published_version for the live step graph (heavy). counts.groups.status rides every response; page_size:0 = status dashboard. Default UI scope excludes archived (client-side). Who is enrolled / stuck where → workflow-records search.
 
         Contract:
         - MCP tool `search_workflows`, registry package `mcp.playtables/workflows`, mount `playtables.workflows`.
@@ -5842,7 +5842,7 @@ paths:
       operationId: get_workflow
       summary: Get workflow
       description: |-
-        Fetch one workflow by sid - the editor-open call. draft_steps rides the item; include published_version to diff draft vs live, records_counts for the header funnel.
+        Fetch one workflow by sid - the editor-open call. draft_steps rides the item; include published_version to diff draft vs live, records_counts for the header funnel, pace for how fast it sends.
 
         Contract:
         - MCP tool `get_workflow`, registry package `mcp.playtables/workflows`, mount `playtables.workflows`.
@@ -5877,6 +5877,7 @@ paths:
                 - records_counts
                 - step_stats
                 - forecast
+                - pace
             description: Relations to attach to the row; omit for the bare row.
       responses:
         "200":
@@ -5905,7 +5906,7 @@ paths:
       operationId: update_workflow
       summary: Update workflow
       description: |-
-        Draft-editing verb (partial update). draft_steps is FULL-REPLACE: send the whole array, CARRY the id of every kept step verbatim, OMIT ids on new steps - the response echoes all ids filled. Config edits (sender pool, schedule, on_reply, rotation_strategy, priority) affect FUTURE decisions only; pinned records keep a live sender. status = archive family ONLY (archived / paused / draft); anything involving active → 422 - use pause/resume. Archived rows reject other edits.
+        Draft-editing verb (partial update). draft_steps is FULL-REPLACE: send the whole array, CARRY the id of every kept step verbatim, OMIT ids on new steps - the response echoes all ids filled. schedule, pace and priority re-time planned sends within a minute; sender pool, rotation_strategy, on_reply: FUTURE decisions; pinned records keep a live sender. status = archive family ONLY (archived / paused / draft); anything involving active → 422 - use pause/resume. Archived rows reject other edits.
 
         Contract:
         - MCP tool `update_workflow`, registry package `mcp.playtables/workflows`, mount `playtables.workflows`.
@@ -6070,7 +6071,7 @@ paths:
       operationId: duplicate_workflow
       summary: Duplicate workflow
       description: |-
-        Copy a workflow as a draft, into its own table or into another one (playtable_sid). The copy carries the steps, the sender profiles that still exist, rotation, priority, schedule, on_reply, the AI SDR pick and the canvas notes on the same steps; it has no audience (add a source or add_workflow_people after publishing), no version and no history, and every step is numbered again from 1. Every call makes a new copy.
+        Copy a workflow as a draft, into its own table or into another one (playtable_sid). The copy carries the steps, the sender profiles that still exist, rotation, priority, schedule, pace, on_reply, the AI SDR pick and the canvas notes on the same steps; it has no audience (add a source or add_workflow_people after publishing), no version and no history, and every step is numbered again from 1. Every call makes a new copy.
 
         In another table a run_column step takes that table's action column of the same slug, or comes over with field_sid null when there is none; slugs in texts, conditions and set_field steps are kept as written. result.missing_columns names every column the steps read that the copy's table lacks: fix those steps (update_workflow) or add the columns (create_playtable_field) before publish_workflow, since a text that reads a missing column fails each send by the step's empty-value rule. dry_run: true answers missing_columns alone and writes nothing: call it first to tell the user what would not carry over.
 
@@ -6169,6 +6170,63 @@ paths:
       x-gs-step-eligible: false
       x-gs-schedule-required: false
       x-gs-tool-class: typical
+  /api/workflows/{sid}/preview-pace:
+    post:
+      operationId: preview_workflow_pace
+      summary: Preview a workflow's pace
+      description: |-
+        One day of a workflow's sends, drawn under a pace and a sending window that need not be saved: per kind of send and sender profile how many leave, the first and the last time and the moment of every one. Writes nothing. Leave pace or schedule out to draw the saved one; pace null = spread, schedule null = any time.
+
+        The pace is how fast a workflow sends. spread (the default of every workflow): the sends left of today's limit, spread over what is left of today's window, each gap up to 40% shorter or longer, never under a minute, so 20 invites left half an hour before the window closes all leave by then. interval {min_minutes, max_minutes}: a pause drawn between the two; what does not fit the window goes the next day. Each kind keeps its own clock per sender profile, several workflows on one sender profile split its limit by priority, and a workflow with no window sends round the clock.
+
+        basis queue is drawn from the people who wait now, basis full_day is an example of a full day: nobody waits for that kind yet. is_today false = nobody else leaves today, and the day drawn is the next one with sends. A paused or draft workflow is drawn as if resumed now. Save a choice with update_workflow (pace); the real time of one planned send is search_workflow_tasks with include eta. 422 validation_failed names pace.mode, pace.min_minutes, pace.max_minutes or schedule.
+
+        Contract:
+        - MCP tool `preview_workflow_pace`, registry package `mcp.playtables/workflows`, mount `playtables.workflows`.
+        - Operation `action`, response envelope `action`.
+        - Flags: read only.
+      tags:
+        - workflows
+      parameters:
+        - name: sid
+          in: path
+          required: true
+          description: The workflow (wf_wf_…), in any status.
+          schema:
+            type: string
+            minLength: 18
+            maxLength: 18
+            pattern: ^wf_wf_
+            description: The workflow (wf_wf_…), in any status.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreviewWorkflowPaceRequest"
+      responses:
+        "200":
+          description: "`action` success envelope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreviewWorkflowPaceResponse"
+        4XX:
+          $ref: "#/components/responses/McpClientError"
+        5XX:
+          $ref: "#/components/responses/McpServerError"
+      x-gs-mcp-tool: preview_workflow_pace
+      x-gs-mcp-mount: playtables.workflows
+      x-gs-entity: workflows
+      x-gs-operation: action
+      x-gs-envelope: action
+      x-gs-availability: ga
+      x-gs-surface: both
+      x-gs-dangerous: false
+      x-gs-mass-action: false
+      x-gs-step-eligible: false
+      x-gs-schedule-required: false
+      x-gs-tool-class: complex
   /api/workflows/{sid}/publish:
     post:
       operationId: publish_workflow
@@ -6225,7 +6283,7 @@ paths:
       operationId: resume_workflow
       summary: Resume workflow
       description: |-
-        draft|paused → active. Requires a published version - 422 invalid_transition otherwise (publish first). Opens the gates: source pollers enroll on the next cycle; held tasks dispatch again respecting sending windows and per-sender limits - overdue tasks are NOT burst-flushed, normal scheduling order applies. Idempotent on an already-active workflow. result: tasks_released_count.
+        draft|paused → active. Requires a published version - 422 invalid_transition otherwise (publish first). Opens the gates: source pollers enroll on the next cycle; held sends leave again by the workflow's pace, inside its window and the daily limits: one after another, the first at once when the last one is a gap old, never in a burst. Idempotent on an already-active workflow. result: tasks_released_count.
 
         Contract:
         - MCP tool `resume_workflow`, registry package `mcp.playtables/workflows`, mount `playtables.workflows`.
@@ -6977,7 +7035,7 @@ components:
             scheduled_at:
               type: string
               nullable: true
-              description: ISO 8601 UTC - when the dispatcher may act; doubles as the manual_task due hint. null for pending-born types.
+              description: "ISO 8601 UTC - from when on the task may run; doubles as the manual_task due hint. null for pending-born types. A planned send does not leave at this time: it takes its turn by its workflow's pace, and include eta says when."
             timeout_at:
               type: string
               nullable: true
@@ -6985,7 +7043,7 @@ components:
             dispatched_at:
               type: string
               nullable: true
-              description: ISO 8601 UTC - stamped on scheduled → dispatched.
+              description: ISO 8601 UTC - stamped on scheduled → dispatched. A send is handed over up to a minute before it leaves.
             expires_at:
               type: string
               nullable: true
@@ -8514,7 +8572,7 @@ components:
             scheduled_at:
               type: string
               nullable: true
-              description: ISO 8601 UTC - when the dispatcher may act; doubles as the manual_task due hint. null for pending-born types.
+              description: "ISO 8601 UTC - from when on the task may run; doubles as the manual_task due hint. null for pending-born types. A planned send does not leave at this time: it takes its turn by its workflow's pace, and include eta says when."
             timeout_at:
               type: string
               nullable: true
@@ -8522,7 +8580,7 @@ components:
             dispatched_at:
               type: string
               nullable: true
-              description: ISO 8601 UTC - stamped on scheduled → dispatched.
+              description: ISO 8601 UTC - stamped on scheduled → dispatched. A send is handed over up to a minute before it leaves.
             expires_at:
               type: string
               nullable: true
@@ -14188,7 +14246,7 @@ components:
                 pattern: ^wf_wf_
               minItems: 1
               maxItems: 50
-              description: "type=bulk, operation cancel_from_workflows (people only): the workflows to take them out of; omitted, every workflow. Each unfinished row exits and its open tasks are cancelled; a send already handed over is not recalled."
+              description: "type=bulk, operation cancel_from_workflows (people only): the workflows to take them out of; omitted, every workflow. Each unfinished row exits and its open tasks are cancelled; a send already going out is not recalled."
           description: 'Type-specific params, snapshotted into params_snapshot: enrich {force_rerun?, cells?}; export {format:"csv"} or {write_tool_sid}; import {data_source_sid}; bulk {operation, …op payload}.'
         max_budget_usd:
           type: number
@@ -16856,7 +16914,33 @@ components:
             - timeblocks
             - timezone
           additionalProperties: false
-          description: The campaign's sending windows (per-dow minute blocks + timezone). Default null = any time; each account's daily caps still apply.
+          description: "The campaign's sending windows (per-dow minute blocks + timezone). Default null = any time: the sends leave round the clock, day and night, within each account's daily limits."
+        pace:
+          type: object
+          nullable: true
+          properties:
+            mode:
+              type: string
+              enum:
+                - spread
+                - interval
+              description: "spread (the default): the sends left of today's limit are spread over what is left of today's window. interval: a pause drawn between min_minutes and max_minutes; what does not fit the window goes the next day."
+            min_minutes:
+              type: integer
+              nullable: true
+              minimum: 1
+              maximum: 120
+              description: "interval only, and required with it (422 with spread): the shortest pause between two sends of one kind, in whole minutes, 1..120."
+            max_minutes:
+              type: integer
+              nullable: true
+              minimum: 1
+              maximum: 120
+              description: "interval only, and required with it: the longest pause, whole minutes, at least min_minutes. The app offers 1 to 3, 4 to 9, 8 to 15 and 15 to 30; any pair in the bounds works."
+          required:
+            - mode
+          additionalProperties: false
+          description: 'How fast the sends leave inside the window. Default null = {mode: "spread"}, over the whole window. Each kind of send has its own clock per sender profile, and one lead in a quiet line leaves within the minute. Try it first: preview_workflow_pace.'
         on_reply:
           type: string
           enum:
@@ -18045,7 +18129,7 @@ components:
                 - timeblocks
                 - timezone
                 - use_people_timezone
-              description: "The campaign's sending windows, the one send-window gate: null = any time (each account's daily caps still apply). A sender profile carries no window of its own."
+              description: "The campaign's sending windows, the one send-window gate: null = any time, so its sends leave round the clock, by its pace and each account's daily limits. A sender profile carries no window of its own. How fast the sends leave inside the window is the pace (include pace)."
             on_reply:
               type: string
               enum:
@@ -22151,7 +22235,7 @@ components:
                 - timeblocks
                 - timezone
                 - use_people_timezone
-              description: "The campaign's sending windows, the one send-window gate: null = any time (each account's daily caps still apply). A sender profile carries no window of its own."
+              description: "The campaign's sending windows, the one send-window gate: null = any time, so its sends leave round the clock, by its pace and each account's daily limits. A sender profile carries no window of its own. How fast the sends leave inside the window is the pace (include pace)."
             on_reply:
               type: string
               enum:
@@ -27960,7 +28044,7 @@ components:
                           description: Its whole-number part of daily_limit; the parts add up to the limit. Null with it.
                         done_today:
                           type: integer
-                          description: What it sent of this action today, the sender profile's UTC day.
+                          description: "What it sent of this action today, the day the limit is counted in: the LinkedIn account's own."
                         share_pct:
                           type: integer
                           description: Its percent of this action, by priority among those with work today; the percents add up to 100.
@@ -27976,7 +28060,7 @@ components:
                   - play_sid
                   - priority
                   - buckets
-              description: "Only with include shares: the day as the pick splits it now, the highest priority first, then the active workflows on the pool with nothing to send today."
+              description: "Only with include shares: the day as it is split now, the highest priority first, then the active workflows on the pool with nothing to send today. A workflow whose every journey is paused holds no part, and what one leaves unused goes to the others."
           required:
             - sid
             - zone
@@ -29722,7 +29806,7 @@ components:
                 - timeblocks
                 - timezone
                 - use_people_timezone
-              description: "The campaign's sending windows, the one send-window gate: null = any time (each account's daily caps still apply). A sender profile carries no window of its own."
+              description: "The campaign's sending windows, the one send-window gate: null = any time, so its sends leave round the clock, by its pace and each account's daily limits. A sender profile carries no window of its own. How fast the sends leave inside the window is the pace (include pace)."
             on_reply:
               type: string
               enum:
@@ -31007,6 +31091,23 @@ components:
                 - total_count
                 - groups
               description: "WorkflowRecordCounts over { workflow_sid: parent.sid } - the full-scope enrolled/active/replied/done snapshot for the editor header - see search_workflow_records."
+            pace:
+              type: object
+              properties:
+                mode:
+                  type: string
+                  description: spread (over the sending window, the default) | interval (a pause drawn between the two bounds).
+                min_minutes:
+                  type: integer
+                  nullable: true
+                  description: "interval only: the shortest pause between two sends of one kind, in minutes."
+                max_minutes:
+                  type: integer
+                  nullable: true
+                  description: "interval only: the longest pause, in minutes."
+              required:
+                - mode
+              description: "How fast the workflow's sends leave inside its sending window; never null, the default is spelled out ({mode: \"spread\"}). Set with create_workflow and update_workflow, drawn with preview_workflow_pace. Each kind of send keeps a clock of its own per sender profile; a send by hand, by a play or by the AI SDR is not paced."
             forecast:
               type: object
               nullable: true
@@ -31027,7 +31128,7 @@ components:
                 drains_on:
                   type: string
                   nullable: true
-                  description: YYYY-MM-DD (UTC) of the last send; null past the horizon.
+                  description: YYYY-MM-DD of the last send, a day as the limit counts it (the LinkedIn account's own time zone, the mailboxes' day for email); null past the horizon.
                 over_horizon:
                   type: boolean
                   description: 'The walk stopped at a year: read "over a year".'
@@ -31047,7 +31148,7 @@ components:
                       daily_share:
                         type: integer
                         minimum: 0
-                        description: This workflow's share of the (sender profile, type) daily cap, by priority (the sender profile pick's split).
+                        description: This workflow's part of the sender profile's daily limit of the type, by priority, split with the workflows that have somebody to send to today. A long pause between sends may let out fewer a day than this.
                       days_to_drain:
                         type: integer
                         minimum: 0
@@ -31067,7 +31168,7 @@ components:
                     properties:
                       day:
                         type: string
-                        description: YYYY-MM-DD, UTC.
+                        description: "YYYY-MM-DD, the day the limit is counted in: the LinkedIn account's own, the mailboxes' for email."
                       planned:
                         type: integer
                         minimum: 0
@@ -31089,7 +31190,7 @@ components:
                 - over_horizon
                 - buckets
                 - timeline
-              description: "How long the planned sends take at the current limits: the scheduled tasks per (sender profile, type) laid over the days ahead at the workflow's priority share of the sender profile's daily cap, closed days skipped. Computed on read from counts, never stored; rows held at the door are not in it."
+              description: "How long the planned sends take at the current limits and pace: the scheduled tasks per (sender profile, type) laid over the days ahead as the workflow's pace lets them out, within its priority share of each daily limit, closed days skipped. An estimate from counts, never stored: people who wait at the door, a hold LinkedIn sets later and the sends still to be planned after a wait are not in it. When one send leaves: search_workflow_tasks with include eta."
         includes:
           type: array
           items:
@@ -41695,7 +41796,7 @@ components:
                 - timeblocks
                 - timezone
                 - use_people_timezone
-              description: "The campaign's sending windows, the one send-window gate: null = any time (each account's daily caps still apply). A sender profile carries no window of its own."
+              description: "The campaign's sending windows, the one send-window gate: null = any time, so its sends leave round the clock, by its pace and each account's daily limits. A sender profile carries no window of its own. How fast the sends leave inside the window is the pace (include pace)."
             on_reply:
               type: string
               enum:
@@ -42732,6 +42833,1527 @@ components:
               description: "target=person | company: up to 20 recent posts with dates and counts, to count what falls in a window before creating the source; keyword: the first 50 it finds in its window, comments and reposts counted where counts_said."
           required:
             - target
+        meta:
+          type: object
+          properties:
+            trace_id:
+              type: string
+              description: UUID v7; same 128-bit value as the X-Trace-Id header.
+            span_id:
+              type: string
+              pattern: ^[0-9a-f]{16}$
+              description: 16 hex chars, root span of this request.
+            timestamp:
+              type: string
+              description: ISO 8601 UTC (Y-m-dTH:i:sZ), response time.
+            duration_ms:
+              type: integer
+              minimum: 0
+              description: Server-side wall clock.
+            team_sid:
+              type: string
+              nullable: true
+              description: The team this call ran in (the token team, or the team_sid override). Null when unauthenticated; absent from pre-2026-08-20 backends.
+            actor_type:
+              type: string
+              nullable: true
+              description: user | agent | api_key | system. Null when unauthenticated; absent from pre-2026-08-20 backends.
+          required:
+            - trace_id
+            - span_id
+            - timestamp
+            - duration_ms
+      required:
+        - success
+        - operation
+        - action
+        - item
+        - result
+        - meta
+    PreviewWorkflowPaceRequest:
+      type: object
+      description: Request body of `preview_workflow_pace`.
+      properties:
+        pace:
+          type: object
+          nullable: true
+          properties:
+            mode:
+              type: string
+              enum:
+                - spread
+                - interval
+              description: "spread (the default): the sends left of today's limit are spread over what is left of today's window. interval: a pause drawn between min_minutes and max_minutes; what does not fit the window goes the next day."
+            min_minutes:
+              type: integer
+              nullable: true
+              minimum: 1
+              maximum: 120
+              description: "interval only, and required with it (422 with spread): the shortest pause between two sends of one kind, in whole minutes, 1..120."
+            max_minutes:
+              type: integer
+              nullable: true
+              minimum: 1
+              maximum: 120
+              description: "interval only, and required with it: the longest pause, whole minutes, at least min_minutes. The app offers 1 to 3, 4 to 9, 8 to 15 and 15 to 30; any pair in the bounds works."
+          required:
+            - mode
+          additionalProperties: false
+          description: 'The pace to draw: {mode: "spread"} or {mode: "interval", min_minutes, max_minutes}. Left out = the saved one, null = spread.'
+        schedule:
+          type: object
+          nullable: true
+          properties:
+            timeblocks:
+              type: array
+              items:
+                type: object
+                properties:
+                  dow:
+                    type: integer
+                    minimum: 0
+                    maximum: 6
+                    description: Day of week, 0=Sunday … 6=Saturday (legacy Carbon dayOfWeek convention).
+                  start_minute:
+                    type: integer
+                    minimum: 0
+                    maximum: 1439
+                    description: "Minutes from local midnight (legacy key: min)."
+                  end_minute:
+                    type: integer
+                    minimum: 1
+                    maximum: 1440
+                    description: "Minutes from local midnight; must be > start_minute (server-validated). Legacy key: max."
+                required:
+                  - dow
+                  - start_minute
+                  - end_minute
+                additionalProperties: false
+              minItems: 1
+              maxItems: 7
+              description: 1..7 blocks; at most one block per day-of-week in v1 (server-validated).
+            timezone:
+              type: string
+              minLength: 1
+              maxLength: 64
+              description: IANA tz name, e.g. "Europe/Lisbon" - base timezone for the blocks.
+            use_people_timezone:
+              type: boolean
+              description: Default false - resolve blocks in the person's timezone when known, fall back to `timezone` (legacy use_lead_timezone).
+          required:
+            - timeblocks
+            - timezone
+          additionalProperties: false
+          description: The sending window to draw it in, the shape update_workflow takes. Left out = the saved one, null = any time.
+    PreviewWorkflowPaceResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        operation:
+          type: string
+          enum:
+            - action
+        action:
+          type: string
+          description: kebab-case verb; matches the route segment.
+        item:
+          type: object
+          nullable: true
+          properties:
+            sid:
+              type: string
+            team_sid:
+              type: string
+            playtable_sid:
+              type: string
+              nullable: true
+              description: "The home playtable (pt_tb_…): the table the workflow's people live in and its steps' record columns come from; the table's Workflows tab lists it. Set at create, moved by update while a draft; null on a legacy row with no table found."
+            name:
+              type: string
+            description:
+              type: string
+              nullable: true
+            status:
+              type: string
+              enum:
+                - draft
+                - active
+                - paused
+                - archived
+            published_version_sid:
+              type: string
+              nullable: true
+              description: wf_vr_… [ro] - written ONLY by publish; null until first publish. Old versions are never repointed back to (no rollback verb - republish the old steps instead).
+            draft_steps:
+              type: array
+              items:
+                oneOf:
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - linkedin_send_connection_request
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      versions:
+                        type: array
+                        nullable: true
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              minimum: 0
+                              exclusiveMinimum: true
+                              description: Same id-space as steps, server-assigned; a task keeps it as version_id. Carry it on an edit, omit it on a new version.
+                            label:
+                              type: string
+                              nullable: true
+                              maxLength: 255
+                              description: The author's name for it ("A", "Question subject").
+                            weight:
+                              type: integer
+                              minimum: 1
+                              description: Relative share of new people among the versions that are on.
+                            enabled:
+                              type: boolean
+                              description: "Off: takes no new people. One stays on at publish (versions_all_off). Keep a winner = switch the others off; nobody moves."
+                            subject:
+                              type: string
+                              nullable: true
+                              maxLength: 255
+                              description: "email_send and linkedin_send_inmail: the version's subject template."
+                            body:
+                              type: string
+                              nullable: true
+                              maxLength: 100000
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
+                            message:
+                              type: string
+                              nullable: true
+                              maxLength: 8000
+                              description: "LinkedIn steps: the version's message (an invite note up to 300 rendered)."
+                          required:
+                            - weight
+                            - enabled
+                          additionalProperties: false
+                        minItems: 2
+                        maxItems: 5
+                        description: "A/B inside the step: 2..5 text versions, or null for one text; then the step carries no text fields itself. step_stats reads versions[] and lead {version_id, confidence}; search_workflow_tasks filters version_id."
+                      message:
+                        type: string
+                        nullable: true
+                        description: "Invite note - max 300 RENDERED chars (server-checked); null/omitted = blank invite. Template namespaces: {{people.*}} {{company.*}} {{record.<slug>}} {{sender.*}} {{ai.<key>}}; per-variable fallback {{record.slug|text}}."
+                      required_fields:
+                        type: object
+                        nullable: true
+                        properties:
+                          refs:
+                            type: array
+                            items:
+                              type: string
+                              maxLength: 160
+                              pattern: ^(people|company|record|ai|api)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$
+                            maxItems: 20
+                            description: 0..20 bare template refs required on top of the text's own variables (people.first_name, company.name, record.<slug>, company.record.<slug>, ai.<key>).
+                          on_missing:
+                            type: string
+                            enum:
+                              - fail
+                              - skip
+                            description: fail | skip - what to do when a value the text needs is empty at task time; no policy (null) sends the text as it renders.
+                        required:
+                          - refs
+                          - on_missing
+                        additionalProperties: false
+                    required:
+                      - type
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - linkedin_send_message
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      versions:
+                        type: array
+                        nullable: true
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              minimum: 0
+                              exclusiveMinimum: true
+                              description: Same id-space as steps, server-assigned; a task keeps it as version_id. Carry it on an edit, omit it on a new version.
+                            label:
+                              type: string
+                              nullable: true
+                              maxLength: 255
+                              description: The author's name for it ("A", "Question subject").
+                            weight:
+                              type: integer
+                              minimum: 1
+                              description: Relative share of new people among the versions that are on.
+                            enabled:
+                              type: boolean
+                              description: "Off: takes no new people. One stays on at publish (versions_all_off). Keep a winner = switch the others off; nobody moves."
+                            subject:
+                              type: string
+                              nullable: true
+                              maxLength: 255
+                              description: "email_send and linkedin_send_inmail: the version's subject template."
+                            body:
+                              type: string
+                              nullable: true
+                              maxLength: 100000
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
+                            message:
+                              type: string
+                              nullable: true
+                              maxLength: 8000
+                              description: "LinkedIn steps: the version's message (an invite note up to 300 rendered)."
+                          required:
+                            - weight
+                            - enabled
+                          additionalProperties: false
+                        minItems: 2
+                        maxItems: 5
+                        description: "A/B inside the step: 2..5 text versions, or null for one text; then the step carries no text fields itself. step_stats reads versions[] and lead {version_id, confidence}; search_workflow_tasks filters version_id."
+                      message:
+                        type: string
+                        minLength: 1
+                        maxLength: 8000
+                        description: Message template (same namespaces as all templates).
+                      required_fields:
+                        type: object
+                        nullable: true
+                        properties:
+                          refs:
+                            type: array
+                            items:
+                              type: string
+                              maxLength: 160
+                              pattern: ^(people|company|record|ai|api)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$
+                            maxItems: 20
+                            description: 0..20 bare template refs required on top of the text's own variables (people.first_name, company.name, record.<slug>, company.record.<slug>, ai.<key>).
+                          on_missing:
+                            type: string
+                            enum:
+                              - fail
+                              - skip
+                            description: fail | skip - what to do when a value the text needs is empty at task time; no policy (null) sends the text as it renders.
+                        required:
+                          - refs
+                          - on_missing
+                        additionalProperties: false
+                      attachments:
+                        type: array
+                        nullable: true
+                        items:
+                          type: object
+                          properties:
+                            sid:
+                              type: string
+                              minLength: 18
+                              maxLength: 18
+                              pattern: ^wf_at_
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 255
+                          required:
+                            - sid
+                            - name
+                          additionalProperties: false
+                        maxItems: 5
+                        description: "Up to 5 library files ({sid: wf_at_…, name}) sent with the message, 20 MB together."
+                    required:
+                      - type
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - linkedin_send_inmail
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      versions:
+                        type: array
+                        nullable: true
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              minimum: 0
+                              exclusiveMinimum: true
+                              description: Same id-space as steps, server-assigned; a task keeps it as version_id. Carry it on an edit, omit it on a new version.
+                            label:
+                              type: string
+                              nullable: true
+                              maxLength: 255
+                              description: The author's name for it ("A", "Question subject").
+                            weight:
+                              type: integer
+                              minimum: 1
+                              description: Relative share of new people among the versions that are on.
+                            enabled:
+                              type: boolean
+                              description: "Off: takes no new people. One stays on at publish (versions_all_off). Keep a winner = switch the others off; nobody moves."
+                            subject:
+                              type: string
+                              nullable: true
+                              maxLength: 255
+                              description: "email_send and linkedin_send_inmail: the version's subject template."
+                            body:
+                              type: string
+                              nullable: true
+                              maxLength: 100000
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
+                            message:
+                              type: string
+                              nullable: true
+                              maxLength: 8000
+                              description: "LinkedIn steps: the version's message (an invite note up to 300 rendered)."
+                          required:
+                            - weight
+                            - enabled
+                          additionalProperties: false
+                        minItems: 2
+                        maxItems: 5
+                        description: "A/B inside the step: 2..5 text versions, or null for one text; then the step carries no text fields itself. step_stats reads versions[] and lead {version_id, confidence}; search_workflow_tasks filters version_id."
+                      subject:
+                        type: string
+                        nullable: true
+                        maxLength: 200
+                      message:
+                        type: string
+                        minLength: 1
+                        maxLength: 8000
+                      required_fields:
+                        type: object
+                        nullable: true
+                        properties:
+                          refs:
+                            type: array
+                            items:
+                              type: string
+                              maxLength: 160
+                              pattern: ^(people|company|record|ai|api)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$
+                            maxItems: 20
+                            description: 0..20 bare template refs required on top of the text's own variables (people.first_name, company.name, record.<slug>, company.record.<slug>, ai.<key>).
+                          on_missing:
+                            type: string
+                            enum:
+                              - fail
+                              - skip
+                            description: fail | skip - what to do when a value the text needs is empty at task time; no policy (null) sends the text as it renders.
+                        required:
+                          - refs
+                          - on_missing
+                        additionalProperties: false
+                      attachments:
+                        type: array
+                        nullable: true
+                        items:
+                          type: object
+                          properties:
+                            sid:
+                              type: string
+                              minLength: 18
+                              maxLength: 18
+                              pattern: ^wf_at_
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 255
+                          required:
+                            - sid
+                            - name
+                          additionalProperties: false
+                        maxItems: 5
+                        description: "Up to 5 library files ({sid: wf_at_…, name}) sent with the InMail, 20 MB together."
+                    required:
+                      - type
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - linkedin_visit_profile
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                    required:
+                      - type
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - linkedin_endorse_skills
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      skills_count:
+                        type: integer
+                        minimum: 1
+                        maximum: 10
+                        description: Endorse the person's top N listed skills, 1..10.
+                    required:
+                      - type
+                      - skills_count
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - linkedin_withdraw_connection_request
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                    required:
+                      - type
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - linkedin_like_latest_post
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                    required:
+                      - type
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - linkedin_comment_latest_post
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      comment:
+                        type: string
+                        minLength: 1
+                        maxLength: 1250
+                        description: Comment template on the person's latest post, 1..1250 rendered; same namespaces as message templates.
+                      required_fields:
+                        type: object
+                        nullable: true
+                        properties:
+                          refs:
+                            type: array
+                            items:
+                              type: string
+                              maxLength: 160
+                              pattern: ^(people|company|record|ai|api)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$
+                            maxItems: 20
+                            description: 0..20 bare template refs required on top of the text's own variables (people.first_name, company.name, record.<slug>, company.record.<slug>, ai.<key>).
+                          on_missing:
+                            type: string
+                            enum:
+                              - fail
+                              - skip
+                            description: fail | skip - what to do when a value the text needs is empty at task time; no policy (null) sends the text as it renders.
+                        required:
+                          - refs
+                          - on_missing
+                        additionalProperties: false
+                    required:
+                      - type
+                      - comment
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - email_send
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      versions:
+                        type: array
+                        nullable: true
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              minimum: 0
+                              exclusiveMinimum: true
+                              description: Same id-space as steps, server-assigned; a task keeps it as version_id. Carry it on an edit, omit it on a new version.
+                            label:
+                              type: string
+                              nullable: true
+                              maxLength: 255
+                              description: The author's name for it ("A", "Question subject").
+                            weight:
+                              type: integer
+                              minimum: 1
+                              description: Relative share of new people among the versions that are on.
+                            enabled:
+                              type: boolean
+                              description: "Off: takes no new people. One stays on at publish (versions_all_off). Keep a winner = switch the others off; nobody moves."
+                            subject:
+                              type: string
+                              nullable: true
+                              maxLength: 255
+                              description: "email_send and linkedin_send_inmail: the version's subject template."
+                            body:
+                              type: string
+                              nullable: true
+                              maxLength: 100000
+                              description: "email_send: the version's body template, HTML or plain text, read as the step's body."
+                            message:
+                              type: string
+                              nullable: true
+                              maxLength: 8000
+                              description: "LinkedIn steps: the version's message (an invite note up to 300 rendered)."
+                          required:
+                            - weight
+                            - enabled
+                          additionalProperties: false
+                        minItems: 2
+                        maxItems: 5
+                        description: "A/B inside the step: 2..5 text versions, or null for one text; then the step carries no text fields itself. step_stats reads versions[] and lead {version_id, confidence}; search_workflow_tasks filters version_id."
+                      subject:
+                        type: string
+                        minLength: 1
+                        maxLength: 255
+                      body:
+                        type: string
+                        minLength: 1
+                        maxLength: 100000
+                        description: Body template, HTML or plain text sent as HTML (blank lines make paragraphs, http(s) and www. addresses links). {{sender.signature}} is the sender's signature, here alone. With {{unsubscribe_url}} (href or bare) it waits for a verified tracking domain.
+                      required_fields:
+                        type: object
+                        nullable: true
+                        properties:
+                          refs:
+                            type: array
+                            items:
+                              type: string
+                              maxLength: 160
+                              pattern: ^(people|company|record|ai|api)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$
+                            maxItems: 20
+                            description: 0..20 bare template refs required on top of the text's own variables (people.first_name, company.name, record.<slug>, company.record.<slug>, ai.<key>).
+                          on_missing:
+                            type: string
+                            enum:
+                              - fail
+                              - skip
+                            description: fail | skip - what to do when a value the text needs is empty at task time; no policy (null) sends the text as it renders.
+                        required:
+                          - refs
+                          - on_missing
+                        additionalProperties: false
+                      email_field:
+                        type: string
+                        nullable: true
+                        description: "Which address the send uses: any | work_email | personal_email; omitted or any = the best one."
+                      cc:
+                        type: array
+                        nullable: true
+                        items:
+                          type: string
+                          maxLength: 320
+                        maxItems: 5
+                        description: Up to 5 copy entries, each an address or one column reference ({{people.owner_email}}) read per person; a value that is empty or no address sends without that copy and the task names it.
+                      bcc:
+                        type: array
+                        nullable: true
+                        items:
+                          type: string
+                          maxLength: 320
+                        maxItems: 5
+                        description: Up to 5 blind-copy entries, addresses or one column reference each, added to the sending mailbox's standing copy.
+                      attachments:
+                        type: array
+                        nullable: true
+                        items:
+                          type: object
+                          properties:
+                            sid:
+                              type: string
+                              minLength: 18
+                              maxLength: 18
+                              pattern: ^wf_at_
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 255
+                          required:
+                            - sid
+                            - name
+                          additionalProperties: false
+                        maxItems: 5
+                        description: "Up to 5 library files ({sid: wf_at_…, name}) sent with the email, 20 MB together."
+                      reply_in_thread:
+                        type: boolean
+                        nullable: true
+                        description: "false starts a new thread. Omitted, null or true: the email replies in the thread of the workflow's previous email to this person, from the same mailbox."
+                      track_opens:
+                        type: boolean
+                        nullable: true
+                        description: "Open tracking for this step; omitted or null follows the mailbox's own setting. true needs a verified tracking domain on the sending mailbox: from one with none the email goes out untracked (result.output.sent_untracked says so)."
+                      track_clicks:
+                        type: boolean
+                        nullable: true
+                        description: "Link tracking for this step, by track_opens' rule: omitted or null follows the mailbox, and true from a mailbox with no verified tracking domain sends the email untracked."
+                      unsubscribe_link:
+                        type: boolean
+                        nullable: true
+                        description: "true adds a small Unsubscribe link under the body when the body carries no {{unsubscribe_url}} of its own. Like a link in the body it needs a verified tracking domain on the sending mailbox: from a mailbox with none the email waits until one verifies."
+                    required:
+                      - type
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - wait
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      for:
+                        type: string
+                        pattern: ^[1-9][0-9]*[mhd]$
+                        description: 'Duration string: ^[1-9][0-9]*(m|h|d)$ - e.g. "45m", "12h", "14d". Publish lints the range 1m..365d.'
+                    required:
+                      - type
+                      - for
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - wait_for_event
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      event:
+                        type: string
+                        enum:
+                          - linkedin_connection_request_accepted
+                          - email_opened
+                          - email_link_clicked
+                        description: Event observed via the activities ingest.
+                      on_event:
+                        type: object
+                        additionalProperties: {}
+                        description: Steps for the event exit alone (a message only for the ones who accepted), run before the steps after the wait; omit or [] = straight on. Falls through to the steps after the wait unless it ends with `end`.
+                      timeout:
+                        type: object
+                        properties:
+                          after:
+                            type: string
+                            pattern: ^[1-9][0-9]*[mhd]$
+                            description: 'Duration string: ^[1-9][0-9]*(m|h|d)$ - e.g. "45m", "12h", "14d". Publish lints the range 1m..365d.'
+                          steps:
+                            type: object
+                            additionalProperties: {}
+                            description: "Recursive node: the same object shape repeats here. A static OpenAPI document cannot express the cycle, so this level is documented as an open object."
+                        required:
+                          - after
+                          - steps
+                        additionalProperties: false
+                        description: "Required since 2026-10-11: a wait always has a time limit. Bundled: a timeout path cannot exist without a duration."
+                    required:
+                      - type
+                      - event
+                      - timeout
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - condition
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      branches:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              minimum: 1
+                              description: Server-assigned - SAME id-space as step ids; omit on new branches, carry on kept ones. The fired branch id lands on the condition task result.
+                            label:
+                              type: string
+                              nullable: true
+                              maxLength: 255
+                              description: Editor caption.
+                            when:
+                              type: object
+                              additionalProperties: {}
+                              description: "NON-nullable filter AST, LOOSE mode (predicate-only, never compiled to ES): leaf paths people.* / company.* / record.<slug> / ai.<output_key> / api.<output_key>.<path>; a path missing from the record's playtable makes the leaf false."
+                            steps:
+                              type: object
+                              additionalProperties: {}
+                              description: "Recursive node: the same object shape repeats here. A static OpenAPI document cannot express the cycle, so this level is documented as an open object."
+                          required:
+                            - when
+                            - steps
+                          additionalProperties: false
+                        minItems: 1
+                        maxItems: 9
+                        description: 1..9 branches, evaluated in order, first match wins.
+                      else:
+                        type: object
+                        additionalProperties: {}
+                        description: "Recursive node: the same object shape repeats here. A static OpenAPI document cannot express the cycle, so this level is documented as an open object."
+                    required:
+                      - type
+                      - branches
+                      - else
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - ab_test
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      branches:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              minimum: 1
+                              description: Server-assigned - SAME id-space as step ids; omit on new arms, carry on kept ones. The assigned arm id lands on the ab_test task result.
+                            label:
+                              type: string
+                              nullable: true
+                              maxLength: 255
+                              description: Editor caption ("Variant A").
+                            weight:
+                              type: integer
+                              minimum: 1
+                              description: Relative weight (int >= 1; need not sum to 100). Record assigned by crc32(record.sid) mod sum(weights).
+                            steps:
+                              type: object
+                              additionalProperties: {}
+                              description: "Recursive node: the same object shape repeats here. A static OpenAPI document cannot express the cycle, so this level is documented as an open object."
+                          required:
+                            - weight
+                            - steps
+                          additionalProperties: false
+                        minItems: 2
+                        maxItems: 9
+                        description: 2..9 weighted arms; the record is assigned deterministically by hashing its sid into the weight distribution. No `else`.
+                    required:
+                      - type
+                      - branches
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - end
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                    required:
+                      - type
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - api_call
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      method:
+                        type: string
+                        enum:
+                          - GET
+                          - POST
+                          - PUT
+                          - PATCH
+                          - DELETE
+                      url:
+                        type: string
+                        minLength: 1
+                        maxLength: 2048
+                        description: https-only (publish check); a template - variables may stand in the path and the query.
+                      headers:
+                        type: object
+                        nullable: true
+                        additionalProperties:
+                          type: string
+                          maxLength: 1024
+                      query:
+                        type: object
+                        nullable: true
+                        additionalProperties:
+                          type: string
+                          maxLength: 2048
+                      body:
+                        type: string
+                        nullable: true
+                        maxLength: 16000
+                        description: JSON body template, variables inside quotes; null = the fixed payload; must be null on GET / DELETE.
+                      provider_connection_sid:
+                        type: string
+                        nullable: true
+                        minLength: 18
+                        maxLength: 18
+                        pattern: ^in_cn_
+                        description: A `custom` provider connection whose auth the integration platform injects at call time; null = no auth.
+                      timeout_secs:
+                        type: integer
+                        nullable: true
+                        minimum: 1
+                        maximum: 120
+                      retry_on_error:
+                        type: boolean
+                        nullable: true
+                      remove_empty_values:
+                        type: boolean
+                        nullable: true
+                      output_key:
+                        type: string
+                        nullable: true
+                        pattern: ^[a-z][a-z0-9_]{0,63}$
+                        description: "The answer's name for later steps: a slug, unique within the version with the ask_ai keys; later steps read {{api.<output_key>.<path>}} and condition leaves filter on api.<output_key>.<path>; null = the answer is not kept."
+                    required:
+                      - type
+                      - method
+                      - url
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - ask_ai
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      prompt:
+                        type: string
+                        minLength: 1
+                        maxLength: 8000
+                        description: Same variable namespaces as message templates.
+                      output_key:
+                        type: string
+                        pattern: ^[a-z][a-z0-9_]{0,63}$
+                        description: Slug, unique within the version (publish check) - later steps read {{ai.<output_key>}} / condition leaves on ai.<output_key>.
+                      preset_sid:
+                        type: string
+                        nullable: true
+                        description: gtm-api preset for the AI call; null = team default.
+                    required:
+                      - type
+                      - prompt
+                      - output_key
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - manual_task
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      title:
+                        type: string
+                        minLength: 1
+                        maxLength: 255
+                      instructions:
+                        type: string
+                        nullable: true
+                        maxLength: 4000
+                        description: Rendered into the human todo; the journey waits until the task is completed.
+                    required:
+                      - type
+                      - title
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - move_to_workflow
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      target_workflow_sid:
+                        type: string
+                        minLength: 18
+                        maxLength: 18
+                        pattern: ^wf_wf_
+                        description: Enroll the person into this campaign (wf_wf_…); reuses the existing record per the re-entry policy. THIS record then completes - terminal-for-this-record.
+                      mode:
+                        type: string
+                        nullable: true
+                        enum:
+                          - from_start
+                          - from_current
+                        description: "Re-entry mode when the person is ALREADY in the target: from_start (default; reset to the entry step) | from_current (resume the pinned step, else the entry step). A re-entry is loop-guarded at re_entered_count 10."
+                    required:
+                      - type
+                      - target_workflow_sid
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - add_tag
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      tag_sids:
+                        type: array
+                        items:
+                          type: string
+                          minLength: 18
+                          maxLength: 18
+                          pattern: ^cr_tg_
+                        minItems: 1
+                        maxItems: 20
+                        description: 1..20 CRM tags (cr_tg_…) attached to the person mid-flow, then falls through.
+                    required:
+                      - type
+                      - tag_sids
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - remove_tag
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      tag_sids:
+                        type: array
+                        items:
+                          type: string
+                          minLength: 18
+                          maxLength: 18
+                          pattern: ^cr_tg_
+                        minItems: 1
+                        maxItems: 20
+                        description: 1..20 CRM tags (cr_tg_…) detached from the person mid-flow, then falls through.
+                    required:
+                      - type
+                      - tag_sids
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - set_field
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      field_slug:
+                        type: string
+                        pattern: ^[a-z][a-z0-9_]{0,63}$
+                        description: Playtable field slug to write (pipeline_stage is a scalar_select field).
+                      value:
+                        anyOf:
+                          - type: string
+                          - type: number
+                          - type: boolean
+                          - {}
+                          - {}
+                        description: Scalar cell value (one cell; no arrays/objects); null clears the field.
+                    required:
+                      - type
+                      - field_slug
+                      - value
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                          - change_sender
+                      id:
+                        type: integer
+                        minimum: 1
+                        description: Server-assigned (workflows.step_id_seq). OMIT on new steps, CARRY verbatim on kept steps; always present on read.
+                      name:
+                        type: string
+                        nullable: true
+                        maxLength: 255
+                        description: Editor label.
+                      sender_profile_sid:
+                        type: string
+                        nullable: true
+                        minLength: 18
+                        maxLength: 18
+                        pattern: ^ub_sp_
+                        description: Explicit forward-only re-pin (ub_sp_…). Exactly one of sender_profile_sid / rotation (publish check). NOT a restart-from-top.
+                      rotation:
+                        type: string
+                        nullable: true
+                        enum:
+                          - fair
+                          - random
+                          - new_sender
+                          - prior_engagement
+                        description: Re-pick the sender from the workflow pool by this strategy instead of a fixed sid. Exactly one of sender_profile_sid / rotation (publish check).
+                    required:
+                      - type
+                    additionalProperties: false
+              description: Working copy of the step document (chain-and-blocks v2); step ids always present on read (server-assigned). Not executable until published. Max 100 steps incl. nested / 512 KB.
+            schedule:
+              type: object
+              nullable: true
+              properties:
+                timeblocks:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      dow:
+                        type: integer
+                        minimum: 0
+                        maximum: 6
+                        description: Day of week, 0=Sunday … 6=Saturday (legacy Carbon dayOfWeek convention).
+                      start_minute:
+                        type: integer
+                        minimum: 0
+                        maximum: 1439
+                        description: "Minutes from local midnight (legacy key: min)."
+                      end_minute:
+                        type: integer
+                        minimum: 1
+                        maximum: 1440
+                        description: "Minutes from local midnight; must be > start_minute (server-validated). Legacy key: max."
+                    required:
+                      - dow
+                      - start_minute
+                      - end_minute
+                    additionalProperties: false
+                timezone:
+                  type: string
+                  description: IANA tz name - base timezone for the blocks.
+                use_people_timezone:
+                  type: boolean
+                  description: Resolve blocks in the person's timezone when known, falling back to `timezone`.
+              required:
+                - timeblocks
+                - timezone
+                - use_people_timezone
+              description: "The campaign's sending windows, the one send-window gate: null = any time, so its sends leave round the clock, by its pace and each account's daily limits. A sender profile carries no window of its own. How fast the sends leave inside the window is the pace (include pace)."
+            on_reply:
+              type: string
+              enum:
+                - ai_sdr
+                - stop
+                - continue
+              description: "What a reply does (default ai_sdr): ai_sdr = the records pause and the thread goes to the AI SDR (agent_sid), whose scenarios decide what it sends on its own; stop = the records pause and the thread is the human's; continue = the records keep sending (nurture), the agent stays out. Reply scope = all the person's live records. Frozen onto each thread the workflow acts on as automation_ref.ai_agent_mode: on for ai_sdr, off for stop and continue."
+            agent_sid:
+              type: string
+              nullable: true
+              description: "The AI SDR picked for this workflow (ub_ag_…): the agent that works the threads it starts, every setting on the agent itself (update_agent). Null = its home table's pick, else the team's default. The campaign's own setup of before (ai_sdr_setup) became an agent of its own."
+            sender_profile_sids:
+              type: array
+              items:
+                type: string
+              description: "ub_sp_… each - the sender pool; a record is pinned to ONE sender at enrollment by rotation_strategy. May name a sender profile deleted since: it sends nothing and stays until an update leaves it out, and a record pinned to it picks again when its next send is due."
+            rotation_strategy:
+              type: string
+              enum:
+                - fair
+                - random
+                - new_sender
+                - prior_engagement
+            priority:
+              type: integer
+              description: 1..3 (low / medium / high) - the workflow's SHARE of a sender profile it shares with other workflows (three actions of high for one of low), never a rank (see search_workflow_tasks).
+            created_by:
+              type: object
+              properties:
+                actor_type:
+                  type: string
+                  enum:
+                    - user
+                    - support
+                    - api_key
+                    - system
+                    - agent
+                actor_sid:
+                  type: string
+                  nullable: true
+                team_sid:
+                  type: string
+                actor_name:
+                  type: string
+                  nullable: true
+                  description: The OAuth client that acted ("Claude", "n8n"); null for a user, an API key or a system job.
+                oauth_client_sid:
+                  type: string
+                  nullable: true
+                  description: The acting OAuth client (id_oc_*); null off the OAuth path.
+                reason:
+                  type: string
+                  nullable: true
+                  description: Why a system actor wrote the row (snapshot_capture_job, ...); null otherwise.
+                permissions:
+                  type: object
+                  additionalProperties: {}
+                  description: "Internal audit context: the grant set the actor held at write time. Not a contract."
+                cluster_id:
+                  type: integer
+                  nullable: true
+                  description: "Internal audit context: the cluster that served the write."
+                trace_id:
+                  type: string
+                  nullable: true
+                  description: "Internal audit context: the trace id of the request that wrote the row."
+              required:
+                - actor_type
+                - actor_sid
+                - team_sid
+                - permissions
+            deleted_by:
+              type: object
+              nullable: true
+              properties:
+                actor_type:
+                  type: string
+                  enum:
+                    - user
+                    - support
+                    - api_key
+                    - system
+                    - agent
+                actor_sid:
+                  type: string
+                  nullable: true
+                team_sid:
+                  type: string
+                actor_name:
+                  type: string
+                  nullable: true
+                  description: The OAuth client that acted ("Claude", "n8n"); null for a user, an API key or a system job.
+                oauth_client_sid:
+                  type: string
+                  nullable: true
+                  description: The acting OAuth client (id_oc_*); null off the OAuth path.
+                reason:
+                  type: string
+                  nullable: true
+                  description: Why a system actor wrote the row (snapshot_capture_job, ...); null otherwise.
+                permissions:
+                  type: object
+                  additionalProperties: {}
+                  description: "Internal audit context: the grant set the actor held at write time. Not a contract."
+                cluster_id:
+                  type: integer
+                  nullable: true
+                  description: "Internal audit context: the cluster that served the write."
+                trace_id:
+                  type: string
+                  nullable: true
+                  description: "Internal audit context: the trace id of the request that wrote the row."
+              required:
+                - actor_type
+                - actor_sid
+                - team_sid
+                - permissions
+            created_at:
+              type: string
+            updated_at:
+              type: string
+            deleted_at:
+              type: string
+              nullable: true
+          required:
+            - sid
+            - team_sid
+            - playtable_sid
+            - name
+            - description
+            - status
+            - published_version_sid
+            - draft_steps
+            - schedule
+            - on_reply
+            - agent_sid
+            - sender_profile_sids
+            - rotation_strategy
+            - priority
+            - created_by
+            - deleted_by
+            - created_at
+            - updated_at
+            - deleted_at
+        result:
+          type: object
+          properties:
+            pace:
+              type: object
+              properties:
+                mode:
+                  type: string
+                  description: spread (over the sending window, the default) | interval (a pause drawn between the two bounds).
+                min_minutes:
+                  type: integer
+                  nullable: true
+                  description: "interval only: the shortest pause between two sends of one kind, in minutes."
+                max_minutes:
+                  type: integer
+                  nullable: true
+                  description: "interval only: the longest pause, in minutes."
+              required:
+                - mode
+              description: The pace the day was drawn with.
+            day:
+              type: string
+              description: "YYYY-MM-DD in `timezone`: the day drawn."
+            is_today:
+              type: boolean
+              description: "false = the day drawn is a later one, the first on which anybody who waits leaves: today's window is over or closed, today's limit is spent, or everyone is due later."
+            timezone:
+              type: string
+              description: The window's zone; UTC with no window.
+            opens_at:
+              type: string
+              description: "ISO 8601 UTC: when the window of that day opens. With no window the whole UTC day is drawn."
+            closes_at:
+              type: string
+              description: "ISO 8601 UTC: when it closes."
+            kinds:
+              type: array
+              items:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    description: "The kind of send, a workflow task type: linkedin_send_connection_request, linkedin_send_message, linkedin_send_inmail, linkedin_visit_profile, linkedin_like_latest_post, linkedin_endorse_skills, linkedin_comment_latest_post, linkedin_withdraw_connection_request, email_send."
+                  basis:
+                    type: string
+                    description: "queue = the people who wait for the kind now. full_day = nobody waits for it yet, so the day is drawn full, the most the pace and the limits let out: say it as an example day, never as a plan."
+                  sender_profiles_count:
+                    type: integer
+                    minimum: 0
+                    description: How many sender profiles the kind has; the list below stops at 50.
+                  sender_profiles:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        sender_profile_sid:
+                          type: string
+                          description: ub_sp_…, named by search_sender_profiles.
+                        daily_limit:
+                          type: integer
+                          nullable: true
+                          description: "Its limit of the kind today (email: its active mailboxes' limits added up); null = not known yet."
+                        daily_share:
+                          type: integer
+                          nullable: true
+                          description: This workflow's part of it by priority; the parts of all its workflows add up to daily_limit.
+                        count:
+                          type: integer
+                          minimum: 0
+                          description: sent and planned together. Above daily_share when the other workflows have fewer people than their parts.
+                        first_at:
+                          type: string
+                          nullable: true
+                          description: ISO 8601 UTC, over sent and planned.
+                        last_at:
+                          type: string
+                          nullable: true
+                        sent:
+                          type: array
+                          items:
+                            type: string
+                          description: When this workflow's sends of that day left already, ISO 8601 UTC, oldest first. Empty for full_day and for a later day.
+                        planned:
+                          type: array
+                          items:
+                            type: string
+                          description: When its sends leave later that day. Empty for a sender profile that cannot send the kind (its account is signed out or restricted, it has no LinkedIn account, or for email no active mailbox), and for one with nobody due that day.
+                      required:
+                        - sender_profile_sid
+                        - daily_limit
+                        - daily_share
+                        - count
+                        - first_at
+                        - last_at
+                        - sent
+                        - planned
+                required:
+                  - type
+                  - basis
+                  - sender_profiles_count
+                  - sender_profiles
+              description: One entry per kind the workflow has a step for or somebody waiting for; [] = it sends nothing.
+          required:
+            - pace
+            - day
+            - is_today
+            - timezone
+            - opens_at
+            - closes_at
+            - kinds
         meta:
           type: object
           properties:
@@ -43923,7 +45545,7 @@ components:
                 - timeblocks
                 - timezone
                 - use_people_timezone
-              description: "The campaign's sending windows, the one send-window gate: null = any time (each account's daily caps still apply). A sender profile carries no window of its own."
+              description: "The campaign's sending windows, the one send-window gate: null = any time, so its sends leave round the clock, by its pace and each account's daily limits. A sender profile carries no window of its own. How fast the sends leave inside the window is the pace (include pace)."
             on_reply:
               type: string
               enum:
@@ -47734,7 +49356,7 @@ components:
                 - timeblocks
                 - timezone
                 - use_people_timezone
-              description: "The campaign's sending windows, the one send-window gate: null = any time (each account's daily caps still apply). A sender profile carries no window of its own."
+              description: "The campaign's sending windows, the one send-window gate: null = any time, so its sends leave round the clock, by its pace and each account's daily limits. A sender profile carries no window of its own. How fast the sends leave inside the window is the pace (include pace)."
             on_reply:
               type: string
               enum:
@@ -47885,7 +49507,7 @@ components:
             tasks_released_count:
               type: integer
               minimum: 0
-              description: Held scheduled tasks eligible for dispatch again.
+              description: Held scheduled tasks eligible for dispatch again. They leave one after another by the workflow's pace, not together.
           required:
             - tasks_released_count
         meta:
@@ -48118,7 +49740,7 @@ components:
             scheduled_at:
               type: string
               nullable: true
-              description: ISO 8601 UTC - when the dispatcher may act; doubles as the manual_task due hint. null for pending-born types.
+              description: "ISO 8601 UTC - from when on the task may run; doubles as the manual_task due hint. null for pending-born types. A planned send does not leave at this time: it takes its turn by its workflow's pace, and include eta says when."
             timeout_at:
               type: string
               nullable: true
@@ -48126,7 +49748,7 @@ components:
             dispatched_at:
               type: string
               nullable: true
-              description: ISO 8601 UTC - stamped on scheduled → dispatched.
+              description: ISO 8601 UTC - stamped on scheduled → dispatched. A send is handed over up to a minute before it leaves.
             expires_at:
               type: string
               nullable: true
@@ -66862,7 +68484,7 @@ components:
                   scheduled_at:
                     type: string
                     nullable: true
-                    description: ISO 8601 UTC - when the dispatcher may act; doubles as the manual_task due hint. null for pending-born types.
+                    description: "ISO 8601 UTC - from when on the task may run; doubles as the manual_task due hint. null for pending-born types. A planned send does not leave at this time: it takes its turn by its workflow's pace, and include eta says when."
                   timeout_at:
                     type: string
                     nullable: true
@@ -66870,7 +68492,7 @@ components:
                   dispatched_at:
                     type: string
                     nullable: true
-                    description: ISO 8601 UTC - stamped on scheduled → dispatched.
+                    description: ISO 8601 UTC - stamped on scheduled → dispatched. A send is handed over up to a minute before it leaves.
                   expires_at:
                     type: string
                     nullable: true
@@ -67018,15 +68640,15 @@ components:
                       eta_at:
                         type: string
                         nullable: true
-                        description: "ISO 8601 UTC. A send: the minute the sender profile pick is expected to hand it off, laid over the send window. A wait: when it will be decided, never before the timeout pass reads it again (a sync that is overdue backs off, up to a day). Null while the account does not sync at all, or the journey is paused."
+                        description: "ISO 8601 UTC. A send: the moment its workflow's pace gives it, to the second; for whoever leaves next it is the scheduler's own time. It stays the same from read to read unless something moves: a send left, the limit or the pace changed, somebody was put ahead. It does not count the minute kept between two LinkedIn actions that workflows, plays and people's own acts on a row make from one sender profile, so right behind another one a send can leave a minute or so later. A time is told even where nothing will leave, so read the statuses first (include workflow, workflow_record and sender_profile): on a paused workflow or journey it is the time the send would have if it were resumed now, and on a sender profile that cannot send (its account signed out or restricted, no active mailbox) the first in line reads the next minute at every read. A wait: when it will be decided, never before the timeout pass reads it again (a sync that is overdue backs off, up to a day). Null while the account does not sync at all, or a wait's journey is paused."
                       position:
                         type: integer
                         nullable: true
-                        description: "A send: 1-based position in its (sender profile, action type) bucket's order. A wait: null."
+                        description: "A send: its 1-based place among the sender profile's sends of that kind, over every workflow; whoever was moved to now stands first and paused journeys are not counted. Null for a send handed over already (status dispatched): it stands in no line any more. A wait: null."
                       days_ahead:
                         type: integer
                         nullable: true
-                        description: "A send: whole days of the bucket's cap ahead of it. A wait: calendar days from today (UTC)."
+                        description: "A send: 0 = leaves today, else how many days of the limit later (the LinkedIn account's own days, the mailboxes' for email). A wait: calendar days from today (UTC)."
                       waits_for:
                         type: string
                         enum:
@@ -67058,7 +68680,7 @@ components:
                       - eta_at
                       - position
                       - days_ahead
-                    description: "When a planned task is expected to run, computed on read: the sender profile scheduler's estimate for a scheduled send-class task (or, for a send in doubt, when its last attempt is checked again), and for a pending wait with a deadline when it will be decided (an accept wait after its account's connections sync past the deadline) or the pause that holds it. Null for every other task."
+                    description: "When a planned task is expected to run, computed on read and never stored: for a scheduled send its turn by the workflow's pace (for a send in doubt, when its last attempt is checked again), for a send handed over already its own moment, and for a pending wait with a deadline when it will be decided (an accept wait after its account's connections sync past the deadline) or the pause that holds it. Null for every other task, and for a send nothing will open for."
             required:
               - item
               - included
@@ -73002,6 +74624,7 @@ components:
               - records_counts
               - step_stats
               - forecast
+              - pace
           description: Relations to attach to every item; omit for the bare rows.
         sort:
           type: object
@@ -74186,7 +75809,7 @@ components:
                       - timeblocks
                       - timezone
                       - use_people_timezone
-                    description: "The campaign's sending windows, the one send-window gate: null = any time (each account's daily caps still apply). A sender profile carries no window of its own."
+                    description: "The campaign's sending windows, the one send-window gate: null = any time, so its sends leave round the clock, by its pace and each account's daily limits. A sender profile carries no window of its own. How fast the sends leave inside the window is the pace (include pace)."
                   on_reply:
                     type: string
                     enum:
@@ -75471,6 +77094,23 @@ components:
                       - total_count
                       - groups
                     description: "WorkflowRecordCounts over { workflow_sid: parent.sid } - the full-scope enrolled/active/replied/done snapshot for the editor header - see search_workflow_records."
+                  pace:
+                    type: object
+                    properties:
+                      mode:
+                        type: string
+                        description: spread (over the sending window, the default) | interval (a pause drawn between the two bounds).
+                      min_minutes:
+                        type: integer
+                        nullable: true
+                        description: "interval only: the shortest pause between two sends of one kind, in minutes."
+                      max_minutes:
+                        type: integer
+                        nullable: true
+                        description: "interval only: the longest pause, in minutes."
+                    required:
+                      - mode
+                    description: "How fast the workflow's sends leave inside its sending window; never null, the default is spelled out ({mode: \"spread\"}). Set with create_workflow and update_workflow, drawn with preview_workflow_pace. Each kind of send keeps a clock of its own per sender profile; a send by hand, by a play or by the AI SDR is not paced."
                   forecast:
                     type: object
                     nullable: true
@@ -75491,7 +77131,7 @@ components:
                       drains_on:
                         type: string
                         nullable: true
-                        description: YYYY-MM-DD (UTC) of the last send; null past the horizon.
+                        description: YYYY-MM-DD of the last send, a day as the limit counts it (the LinkedIn account's own time zone, the mailboxes' day for email); null past the horizon.
                       over_horizon:
                         type: boolean
                         description: 'The walk stopped at a year: read "over a year".'
@@ -75511,7 +77151,7 @@ components:
                             daily_share:
                               type: integer
                               minimum: 0
-                              description: This workflow's share of the (sender profile, type) daily cap, by priority (the sender profile pick's split).
+                              description: This workflow's part of the sender profile's daily limit of the type, by priority, split with the workflows that have somebody to send to today. A long pause between sends may let out fewer a day than this.
                             days_to_drain:
                               type: integer
                               minimum: 0
@@ -75531,7 +77171,7 @@ components:
                           properties:
                             day:
                               type: string
-                              description: YYYY-MM-DD, UTC.
+                              description: "YYYY-MM-DD, the day the limit is counted in: the LinkedIn account's own, the mailboxes' for email."
                             planned:
                               type: integer
                               minimum: 0
@@ -75553,7 +77193,7 @@ components:
                       - over_horizon
                       - buckets
                       - timeline
-                    description: "How long the planned sends take at the current limits: the scheduled tasks per (sender profile, type) laid over the days ahead at the workflow's priority share of the sender profile's daily cap, closed days skipped. Computed on read from counts, never stored; rows held at the door are not in it."
+                    description: "How long the planned sends take at the current limits and pace: the scheduled tasks per (sender profile, type) laid over the days ahead as the workflow's pace lets them out, within its priority share of each daily limit, closed days skipped. An estimate from counts, never stored: people who wait at the door, a hold LinkedIn sets later and the sends still to be planned after a wait are not in it. When one send leaves: search_workflow_tasks with include eta."
             required:
               - item
               - included
@@ -84661,7 +86301,33 @@ components:
             - timeblocks
             - timezone
           additionalProperties: false
-          description: Full-replace; null clears the windows (any time).
+          description: "Full-replace; null clears the windows: the sends then leave round the clock, day and night."
+        pace:
+          type: object
+          nullable: true
+          properties:
+            mode:
+              type: string
+              enum:
+                - spread
+                - interval
+              description: "spread (the default): the sends left of today's limit are spread over what is left of today's window. interval: a pause drawn between min_minutes and max_minutes; what does not fit the window goes the next day."
+            min_minutes:
+              type: integer
+              nullable: true
+              minimum: 1
+              maximum: 120
+              description: "interval only, and required with it (422 with spread): the shortest pause between two sends of one kind, in whole minutes, 1..120."
+            max_minutes:
+              type: integer
+              nullable: true
+              minimum: 1
+              maximum: 120
+              description: "interval only, and required with it: the longest pause, whole minutes, at least min_minutes. The app offers 1 to 3, 4 to 9, 8 to 15 and 15 to 30; any pair in the bounds works."
+          required:
+            - mode
+          additionalProperties: false
+          description: 'Full-replace; null puts the default back ({mode: "spread"}). Works within the minute, on a running workflow too, the time since the last send counted in. The item does not carry it: read it under include pace. Try it first: preview_workflow_pace.'
         on_reply:
           type: string
           enum:
@@ -85854,7 +87520,7 @@ components:
                 - timeblocks
                 - timezone
                 - use_people_timezone
-              description: "The campaign's sending windows, the one send-window gate: null = any time (each account's daily caps still apply). A sender profile carries no window of its own."
+              description: "The campaign's sending windows, the one send-window gate: null = any time, so its sends leave round the clock, by its pace and each account's daily limits. A sender profile carries no window of its own. How fast the sends leave inside the window is the pace (include pace)."
             on_reply:
               type: string
               enum:
@@ -86701,7 +88367,7 @@ components:
         scheduled_at:
           type: string
           format: date-time
-          description: When the task may run (ISO 8601). A past time clamps to now = "send now".
+          description: 'From when on the task may run (ISO 8601). Now, a past time or up to a minute ahead is "send now": first in line, outside the pace, gone in a couple of minutes if window and limit allow. Later: it joins the line then, at the pace, behind all due before.'
     UpdateWorkflowTaskResponse:
       type: object
       properties:
@@ -86879,7 +88545,7 @@ components:
             scheduled_at:
               type: string
               nullable: true
-              description: ISO 8601 UTC - when the dispatcher may act; doubles as the manual_task due hint. null for pending-born types.
+              description: "ISO 8601 UTC - from when on the task may run; doubles as the manual_task due hint. null for pending-born types. A planned send does not leave at this time: it takes its turn by its workflow's pace, and include eta says when."
             timeout_at:
               type: string
               nullable: true
@@ -86887,7 +88553,7 @@ components:
             dispatched_at:
               type: string
               nullable: true
-              description: ISO 8601 UTC - stamped on scheduled → dispatched.
+              description: ISO 8601 UTC - stamped on scheduled → dispatched. A send is handed over up to a minute before it leaves.
             expires_at:
               type: string
               nullable: true
@@ -89294,7 +90960,7 @@ components:
                 - timeblocks
                 - timezone
                 - use_people_timezone
-              description: "The campaign's sending windows, the one send-window gate: null = any time (each account's daily caps still apply). A sender profile carries no window of its own."
+              description: "The campaign's sending windows, the one send-window gate: null = any time, so its sends leave round the clock, by its pace and each account's daily limits. A sender profile carries no window of its own. How fast the sends leave inside the window is the pace (include pace)."
             on_reply:
               type: string
               enum:

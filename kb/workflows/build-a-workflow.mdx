@@ -21,14 +21,16 @@ not start it."
 ## How does a GetSales workflow run?
 
 A GetSales workflow moves each person through its steps one at a time, from the sender profile picked for them,
-inside the workflow's sending window and that sender profile's daily limits. What happens, in order:
+inside the workflow's sending window and that sender profile's daily limits, spread out by the workflow's
+[pace](/kb/workflows/the-pace-of-a-workflow). What happens, in order:
 
 1. A source enrolls the person. Their journey starts on the workflow's published version and stays on it until a
    restart.
 2. The workflow picks the person's sender profile by its rotation and pins it: only a **Rotate sender** step, a
    restart or that sender profile's deletion gives them another.
 3. When the person reaches a step, GetSales plans that step as a task, with its text filled from the person's row.
-4. A send leaves when it is due, inside the sending window and the sender profile's daily limits.
+4. A send leaves when its turn comes by the workflow's [pace](/kb/workflows/the-pace-of-a-workflow), inside the sending window and the sender
+   profile's daily limits.
 5. When the task is done or skipped, the person moves to the next step. A task that fails for good stops the
    journey there. A branch rejoins the chain below it unless it ends with an **End** step.
 6. A reply from the person pauses them in every live workflow, unless the workflow is set to **Continue the
@@ -358,14 +360,11 @@ with no publish: they are not part of a version. Over the API they are fields of
 | Setting | Field | What it does |
 |---|---|---|
 | **Workflow name** | `name` | The name in the list and in Unibox filters. Unique in the workspace: a name already in use is refused. |
-| **Sending window** | `schedule` | The days and hours sends go out: **Mon to Fri, 9 to 18**, **Every day, 8 to 20**, **Any time**, or your own hours, in a **Timezone** you pick. **Follow the person's timezone** reads the window in each person's own zone when it is known. A new workflow sends at **Any time**, paced by each account's own limits. |
+| **Sending window** | `schedule` | The days and hours sends go out: **Mon to Fri, 9 to 18**, **Every day, 8 to 20**, **Any time**, or your own hours, in a **Timezone** you pick. **Follow the person's timezone** reads the window in each person's own zone when it is known. A new workflow sends at **Any time**: round the clock, at night too, so pick a window to keep sends to working hours. |
+| **Pace** | `pace` | How far apart sends leave inside the window: **Spread over the window** (the default), or a pause of 1 to 3, 4 to 9, 8 to 15 or 15 to 30 minutes. The day it makes is drawn under it before you save: [the pace of a workflow](/kb/workflows/the-pace-of-a-workflow). |
 | **Priority** | `priority` | **Low** (1), **Medium** (2, the default) or **High** (3): a workflow's share of a sender profile it shares with other workflows. High gets three actions for every one of low. It is never a queue: low still gets its share. |
 | **After a reply** | `on_reply` | **Hand over to the AI SDR** (`ai_sdr`, the default), **Stop, I reply myself** (`stop`) or **Continue the sequence** (`continue`). The first two pause the person, the third keeps sending. |
 | **AI SDR** | `agent_sid` | Which AI SDR answers the replies this workflow starts: the table's, unless you pick another. Active with **Hand over to the AI SDR** only. |
-
-<Frame caption="Workflow settings: Sending window Mon to Fri, 09:00 to 18:00 in Europe/Amsterdam, Priority Medium, After a reply Hand over to the AI SDR, and AI SDR The table's: Acme SDR.">
-  <img src="/images/kb/workflows/workflow-settings.png" alt="Workflow settings drawer: Workflow name Finance leaders outreach. Sending window Mon to Fri, 09:00 to 18:00 in the timezone Europe/Amsterdam, Monday to Friday switched on from 09:00 AM to 06:00 PM, Saturday and Sunday Not sending, the preset buttons Mon to Fri, 9 to 18 / Every day, 8 to 20 / Any time, and Follow the person's timezone switched off. Priority Medium, high getting three actions for every one of low. After a reply Hand over to the AI SDR. AI SDR The table's: Acme SDR. Cancel and a greyed Save changes at the foot" width="400" />
-</Frame>
 
 ## What happens when a person replies to a workflow?
 
@@ -389,21 +388,22 @@ back to their workflows, use **Return to orchestration** in Unibox, or **Resume*
 3. Click **Start** ([`resume_workflow`](/api-reference/playtables/workflows/resume-workflow), which starts a draft
    and resumes a paused workflow). Start runs the published version, so it stays greyed out until the first publish.
 
-The sources take in their people at once, and each sender profile works through its share within the sending
-window and its daily limits.
+The sources take in their people at once, and each sender profile works through its share at the workflow's
+[pace](/kb/workflows/the-pace-of-a-workflow), within the sending window and its daily limits. When the window is open, each sender
+profile's first send leaves within a minute or two, the rest a gap apart.
 
 ## How do you check that a workflow runs?
 
 - The **Who enters this workflow** card counts who **entered**, who is **waiting at limit**, who is **blocked** and
   who is **in the workflow** now. Under them it says how many sends are planned, how many days they take on how many
-  sender profiles at the current limits, and the day they are done by. People waiting at a limit are not in that
+  sender profiles at the current limits and pace, and the day they are done by. People waiting at a limit are not in that
   plan yet.
 - Each step shows **Tasks completed**, **In progress** and a row for each status its other tasks are in
   (**Scheduled**, **Failed** and the like). A sending step lists under **Node conversions** what came back
   (accepted, replied, opened, clicked, bounced and more), each with its rate, or **Nothing back yet**. Click a
   number to see the people or the tasks behind it.
-- **Tasks**, beside **Steps** in the head, lists what is planned day by day, with the minute each send leaves and
-  the sender profile it leaves from.
+- **Tasks**, beside **Steps** in the head, lists what is planned day by day, with the minute each send leaves by the
+  workflow's [pace](/kb/workflows/the-pace-of-a-workflow) and the sender profile it leaves from. The list is in the order the sends leave.
 - Over the API: [`search_workflow_records`](/api-reference/playtables/workflow_records/search-workflow-records)
   for each person's state, [`search_workflow_tasks`](/api-reference/playtables/workflow_tasks/search-workflow-tasks)
   for the tasks, [`get_workflow_records_metrics`](/api-reference/playtables/workflow_records/workflow-and-campaign-metrics)
@@ -431,7 +431,7 @@ to see them, and **Restore to draft** to bring an older one back into the draft,
 | To | Do | API |
 |---|---|---|
 | Stop sending for a while | **Pause**. Everyone keeps their place, sources add no one, and nothing goes out until **Resume**. People you add by hand meanwhile wait too. | [`pause_workflow`](/api-reference/playtables/workflows/pause-workflow) |
-| Copy a workflow | **Duplicate workflow** in the menu: a draft with the same steps, sender profiles, settings (sending window, priority, **After a reply**, AI SDR) and notes, in this table or another one. The audience stays with the original. | [`duplicate_workflow`](/api-reference/playtables/workflows/duplicate-workflow) |
+| Copy a workflow | **Duplicate workflow** in the menu: a draft with the same steps, sender profiles, settings (sending window, pace, priority, **After a reply**, AI SDR) and notes, in this table or another one. The audience stays with the original. | [`duplicate_workflow`](/api-reference/playtables/workflows/duplicate-workflow) |
 | Delete a workflow | Pause it first, then **Delete**. Journeys still running end as **Exited** and their planned steps are cancelled. The people stay in the table, and their journey history is kept. Over the API, the call asks for `acknowledge: ["cancel_active_records"]` while journeys still run. | [`delete_workflow`](/api-reference/playtables/workflows/delete-workflow) |
 
 ## What does a workflow spend?
@@ -470,8 +470,9 @@ by itself, or sends to someone on your stoplist.
 
 - A workflow does not send a LinkedIn message to someone who is not a connection of the sender profile: use a
   connection request first, or an email or an InMail.
-- It does not send at an exact date and time: a send leaves when its step is due, inside the sending window and
-  the sender profile's limits. **Send now** moves one planned send forward, still inside both.
+- It does not send at an exact date and time: a send leaves when its turn comes by the workflow's
+  [pace](/kb/workflows/the-pace-of-a-workflow), inside the sending window and the sender profile's limits. **Send now** puts one planned
+  send first in line, still inside both.
 - It does not move people already in to a new version: they finish on the version they entered with.
 - It does not change a person's sender profile partway through on its own: only a **Rotate sender** step, a
   restart, or the deletion of that sender profile does.

@@ -124,29 +124,33 @@ LinkedIn account is not ready to send yet, or the workspace is suspended. Check 
    **Resume**.
 3. **A step waits on purpose.** A **Wait**, a step's delay (the "after 3 days" chip on a step) or a **Wait for
    event** holds the person until its time. Click the step's **In progress** number: every task says when it runs.
-4. **The sender profile reached its daily limit.** The tasks stay **Scheduled** and go out as the limits allow, the
+4. **Their turn has not come yet.** A workflow [spreads its sends over its window](/kb/workflows/the-pace-of-a-workflow) unless it is set
+   to a pause, so with a limit of 20 a day a person can wait hours for their turn. **Tasks**, **Planned** shows the
+   minute each send leaves. To put one person first, use **Send now**. To send faster, pick a shorter **Pace** in
+   **Workflow settings**.
+5. **The sender profile reached its daily limit.** The tasks stay **Scheduled** and go out as the limits allow, the
    next day if today's are used up. **Tasks** shows each send's place in the sender profile's line. See
    [smart limits and warmup](/kb/sender-profiles/smart-limits-and-warmup).
-5. **The sender profile's LinkedIn account cannot act.** It is signed out or restricted, or its browser was stopped: its
+6. **The sender profile's LinkedIn account cannot act.** It is signed out or restricted, or its browser was stopped: its
    LinkedIn steps wait and go out by themselves once it works again. The **Who sends** card says how many senders need
    attention. See
    [what happens then](#what-happens-when-a-workflow%E2%80%99s-sender-profile-needs-attention).
-6. **Other workflows share the sender profile.** Workflows that send from one sender profile share its actions by
+7. **Other workflows share the sender profile.** Workflows that send from one sender profile share its actions by
    their **Priority**: a high one takes three for every one of a low one, and a low one still gets its share.
-7. **An accept wait waits for the account's sync.** A **Wait for event** on **Connection accepted** is decided on
+8. **An accept wait waits for the account's sync.** A **Wait for event** on **Connection accepted** is decided on
    the account's LinkedIn syncs, so it can run past its time limit: see
    [why a wait for Connection accepted runs past its time limit](#why-does-a-wait-for-connection-accepted-run-past-its-time-limit).
-8. **A mailbox is paused or still syncing.** A due **Send email** step waits while the mailboxes it could leave
+9. **A mailbox is paused or still syncing.** A due **Send email** step waits while the mailboxes it could leave
    from read **Sending paused**, and goes out within the hour after **Resume sending**. It also waits for a mailbox
    that reads **Syncing** (its first sync after connecting), for up to 24 hours from the start of that sync, and
    after that the step fails with its own reason. The task reads **Scheduled** meanwhile, and the sender profile's
    LinkedIn steps keep going.
-9. **The email holds an unsubscribe link and no tracking domain is verified.** The task reads **Scheduled** with
+10. **The email holds an unsubscribe link and no tracking domain is verified.** The task reads **Scheduled** with
    **Waits for a verified tracking domain**. Verify a tracking domain on one of the sender profile's mailboxes and
    the email goes out within the hour: [Set up a tracking domain](/kb/sender-profiles/tracking-domains).
-10. **The LinkedIn account is in its first sync.** Its steps wait and are tried again every half hour, so they go
+11. **The LinkedIn account is in its first sync.** Its steps wait and are tried again every half hour, so they go
    out once the sync is through.
-11. **The workspace is suspended.** A workspace suspended for an unpaid renewal or a paused plan, or frozen for no
+12. **The workspace is suspended.** A workspace suspended for an unpaid renewal or a paused plan, or frozen for no
    subscription at all or for a balance that owes after a refund, runs no step:
    everything planned stays **Scheduled** and goes on once the workspace is active again. See
    [plans, prices and billing](/kb/workspace/plans-credits-and-billing).
@@ -296,8 +300,8 @@ the row's menu in a step's task list and in **Tasks**, and a step's task list al
 
 | Fix | On | What it does | API |
 |---|---|---|---|
-| **Retry** | **Failed**, **Expired** (and older **Stoplisted** tasks) | A new attempt, due now: a send leaves at the next moment the sending window and the limits allow. A journey that had failed comes back on this step. Refused once the person has moved on or left the workflow. | [`retry_workflow_task`](/api-reference/playtables/workflow_tasks/retry-workflow-task) |
-| **Send now** | **Scheduled** | Moves a planned send to now. It still keeps to the sending window and the sender profile's limits. | [`update_workflow_task`](/api-reference/playtables/workflow_tasks/update-workflow-task) with `scheduled_at` |
+| **Retry** | **Failed**, **Expired** (and older **Stoplisted** tasks) | A new attempt, due now: a send takes its turn by the workflow's [pace](/kb/workflows/the-pace-of-a-workflow), inside the sending window and the limits. A journey that had failed comes back on this step. Refused once the person has moved on or left the workflow. | [`retry_workflow_task`](/api-reference/playtables/workflow_tasks/retry-workflow-task) |
+| **Send now** | **Scheduled** | Puts a planned send first in line, ahead of the workflow's pace: it leaves within a couple of minutes, inside the sending window and the sender profile's limits. | [`update_workflow_task`](/api-reference/playtables/workflow_tasks/update-workflow-task) with `scheduled_at` set to now, for one person: [what it does to many](/kb/workflows/the-pace-of-a-workflow#what-does-send-now-do-to-the-pace) |
 | **Skip** | **Scheduled**, **Pending** | Cancels the task and moves the person to the next step. Not on a **Condition**, an **A/B test**, a **Wait for event** or a **Move to workflow** step. | [`cancel_workflow_task`](/api-reference/playtables/workflow_tasks/cancel-workflow-task) |
 | **Restart from top** | Any task of a person's journey, except a person held at the door, **Blocked** or on your stoplist, and only on a published workflow that is not archived | Cancels the person's open steps and starts them again from the first step, on the workflow's current version, with a sender profile picked again. | [`restart_workflow_record`](/api-reference/playtables/workflow_records/restart-workflow-record-from-top) |
 

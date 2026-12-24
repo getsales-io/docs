@@ -2,7 +2,7 @@
 
 Developer documentation for GetSales, served at [docs.getsales.io](https://docs.getsales.io):
 quickstart, authentication, the response contract, the webhooks guide, MCP setup, and the
-generated reference for the whole public contract: six services, 372 operations (Playtables 128,
+generated reference for the whole public contract: six services, 373 operations (Playtables 129,
 Unibox 109, ID and Teams 75, Integrations 32, Signals 17, Data 11).
 
 Related:

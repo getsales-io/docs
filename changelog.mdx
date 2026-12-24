@@ -3,6 +3,28 @@ title: "Changelog"
 description: "What's new in the GetSales platform and this documentation."
 ---
 
+<Update label="2026-12-24" description="A workflow has a pace: its sends are spread over the sending window or keep a pause you pick, and the settings show the day before you save">
+  **A workflow has a pace.** Its sends are spread over its sending window, the default of every workflow, the ones that
+  run already too, or keep a pause of 1 to 3, 4 to 9, 8 to 15 or 15 to 30 minutes. Until this date a sender profile sent
+  one a minute from the window's first minute until the day's limit was used up. **Workflow settings** draw the day a
+  pace makes before you save it, and **Tasks**, **Planned** shows the minute each send leaves:
+  [The pace of a workflow](/kb/workflows/the-pace-of-a-workflow).
+
+  **A workflow with no sending window sends round the clock**, at night and at the weekend too, spread over the whole
+  day. Pick a window in its settings to keep sends to working hours.
+
+  **Over the API** `create_workflow` and `update_workflow` take `pace`, `{"mode": "spread"}` or `{"mode": "interval",
+  "min_minutes", "max_minutes"}` with whole minutes from 1 to 120, and a workflow's reads give it under `include` `pace`.
+  [`preview_workflow_pace`](/api-reference/playtables/workflows/preview-a-workflows-pace) draws a day of it and writes
+  nothing. `include` `eta` on `search_workflow_tasks` is when a planned send leaves, to the second, and its `position` is
+  `null` once the send is handed over. It is told for a paused workflow too, as if it ran. `update_workflow_task` with a
+  `scheduled_at` of now puts one person first in line, outside the pace, and a later one puts them in the line behind
+  everybody who was due before it.
+
+  **The Delay column is gone from a sender profile's limits**, since the pace is the workflow's. Over the API
+  `delay_in_seconds` is still there, the shortest gap between two actions of a kind.
+</Update>
+
 <Update label="2026-12-24" description="A reply spends no daily limit, a message that waits says why and until when, and a sender profile's limits count reading searches and profiles">
   **A reply spends no daily limit.** A message into a conversation where the person wrote on the same channel in the last
   30 days leaves at once, however much of the LinkedIn account's or the mailbox's daily limit is used, and
