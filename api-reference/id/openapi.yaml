@@ -11943,11 +11943,12 @@ components:
                       description: "ISO 8601 UTC: when the plan stopped covering it; the days count from here (14 for workspace_resources and email_server, 60 for the rest). null when you are not told why."
                     letter_at:
                       type: string
-                      description: "ISO 8601 UTC: when the letter is due, a week before the day; for workspace_resources and email_server, which get five letters, the next one's day. It may lie in the past while the letter waits to go."
+                      nullable: true
+                      description: "ISO 8601 UTC: when the letter is due, a week before the day; for workspace_resources and email_server, which get five letters, the next one's day. It may lie in the past while the letter waits to go. null: none of its letters goes to you, so say nothing of a letter."
                     letter_sent_at:
                       type: string
                       nullable: true
-                      description: ISO 8601 UTC when that letter went; null until it went.
+                      description: ISO 8601 UTC when that letter went; null until it went, and wherever letter_at is null.
                     deletes_at:
                       type: string
                       description: "ISO 8601 UTC, a midnight: the day it is deleted on, never sooner. An open row never reads a day gone by: while a letter that fell due has not gone it reads the soonest day that letter still allows, so the day only moves later."
@@ -12088,11 +12089,12 @@ components:
                   description: "ISO 8601 UTC: when the plan stopped covering it; the days count from here (14 for workspace_resources and email_server, 60 for the rest). null when you are not told why."
                 letter_at:
                   type: string
-                  description: "ISO 8601 UTC: when the letter is due, a week before the day; for workspace_resources and email_server, which get five letters, the next one's day. It may lie in the past while the letter waits to go."
+                  nullable: true
+                  description: "ISO 8601 UTC: when the letter is due, a week before the day; for workspace_resources and email_server, which get five letters, the next one's day. It may lie in the past while the letter waits to go. null: none of its letters goes to you, so say nothing of a letter."
                 letter_sent_at:
                   type: string
                   nullable: true
-                  description: ISO 8601 UTC when that letter went; null until it went.
+                  description: ISO 8601 UTC when that letter went; null until it went, and wherever letter_at is null.
                 deletes_at:
                   type: string
                   description: "ISO 8601 UTC, a midnight: the day it is deleted on, never sooner. An open row never reads a day gone by: while a letter that fell due has not gone it reads the soonest day that letter still allows, so the day only moves later."
@@ -13965,11 +13967,12 @@ components:
                   description: "ISO 8601 UTC: when the plan stopped covering it; the days count from here (14 for workspace_resources and email_server, 60 for the rest). null when you are not told why."
                 letter_at:
                   type: string
-                  description: "ISO 8601 UTC: when the letter is due, a week before the day; for workspace_resources and email_server, which get five letters, the next one's day. It may lie in the past while the letter waits to go."
+                  nullable: true
+                  description: "ISO 8601 UTC: when the letter is due, a week before the day; for workspace_resources and email_server, which get five letters, the next one's day. It may lie in the past while the letter waits to go. null: none of its letters goes to you, so say nothing of a letter."
                 letter_sent_at:
                   type: string
                   nullable: true
-                  description: ISO 8601 UTC when that letter went; null until it went.
+                  description: ISO 8601 UTC when that letter went; null until it went, and wherever letter_at is null.
                 deletes_at:
                   type: string
                   description: "ISO 8601 UTC, a midnight: the day it is deleted on, never sooner. An open row never reads a day gone by: while a letter that fell due has not gone it reads the soonest day that letter still allows, so the day only moves later."
@@ -19994,11 +19997,12 @@ components:
                     description: "ISO 8601 UTC: when the plan stopped covering it; the days count from here (14 for workspace_resources and email_server, 60 for the rest). null when you are not told why."
                   letter_at:
                     type: string
-                    description: "ISO 8601 UTC: when the letter is due, a week before the day; for workspace_resources and email_server, which get five letters, the next one's day. It may lie in the past while the letter waits to go."
+                    nullable: true
+                    description: "ISO 8601 UTC: when the letter is due, a week before the day; for workspace_resources and email_server, which get five letters, the next one's day. It may lie in the past while the letter waits to go. null: none of its letters goes to you, so say nothing of a letter."
                   letter_sent_at:
                     type: string
                     nullable: true
-                    description: ISO 8601 UTC when that letter went; null until it went.
+                    description: ISO 8601 UTC when that letter went; null until it went, and wherever letter_at is null.
                   deletes_at:
                     type: string
                     description: "ISO 8601 UTC, a midnight: the day it is deleted on, never sooner. An open row never reads a day gone by: while a letter that fell due has not gone it reads the soonest day that letter still allows, so the day only moves later."
@@ -21525,11 +21529,12 @@ components:
                             description: "ISO 8601 UTC: when the plan stopped covering it; the days count from here (14 for workspace_resources and email_server, 60 for the rest). null when you are not told why."
                           letter_at:
                             type: string
-                            description: "ISO 8601 UTC: when the letter is due, a week before the day; for workspace_resources and email_server, which get five letters, the next one's day. It may lie in the past while the letter waits to go."
+                            nullable: true
+                            description: "ISO 8601 UTC: when the letter is due, a week before the day; for workspace_resources and email_server, which get five letters, the next one's day. It may lie in the past while the letter waits to go. null: none of its letters goes to you, so say nothing of a letter."
                           letter_sent_at:
                             type: string
                             nullable: true
-                            description: ISO 8601 UTC when that letter went; null until it went.
+                            description: ISO 8601 UTC when that letter went; null until it went, and wherever letter_at is null.
                           deletes_at:
                             type: string
                             description: "ISO 8601 UTC, a midnight: the day it is deleted on, never sooner. An open row never reads a day gone by: while a letter that fell due has not gone it reads the soonest day that letter still allows, so the day only moves later."
@@ -21670,11 +21675,12 @@ components:
                         description: "ISO 8601 UTC: when the plan stopped covering it; the days count from here (14 for workspace_resources and email_server, 60 for the rest). null when you are not told why."
                       letter_at:
                         type: string
-                        description: "ISO 8601 UTC: when the letter is due, a week before the day; for workspace_resources and email_server, which get five letters, the next one's day. It may lie in the past while the letter waits to go."
+                        nullable: true
+                        description: "ISO 8601 UTC: when the letter is due, a week before the day; for workspace_resources and email_server, which get five letters, the next one's day. It may lie in the past while the letter waits to go. null: none of its letters goes to you, so say nothing of a letter."
                       letter_sent_at:
                         type: string
                         nullable: true
-                        description: ISO 8601 UTC when that letter went; null until it went.
+                        description: ISO 8601 UTC when that letter went; null until it went, and wherever letter_at is null.
                       deletes_at:
                         type: string
                         description: "ISO 8601 UTC, a midnight: the day it is deleted on, never sooner. An open row never reads a day gone by: while a letter that fell due has not gone it reads the soonest day that letter still allows, so the day only moves later."
@@ -24765,11 +24771,12 @@ components:
                         description: "ISO 8601 UTC: when the plan stopped covering it; the days count from here (14 for workspace_resources and email_server, 60 for the rest). null when you are not told why."
                       letter_at:
                         type: string
-                        description: "ISO 8601 UTC: when the letter is due, a week before the day; for workspace_resources and email_server, which get five letters, the next one's day. It may lie in the past while the letter waits to go."
+                        nullable: true
+                        description: "ISO 8601 UTC: when the letter is due, a week before the day; for workspace_resources and email_server, which get five letters, the next one's day. It may lie in the past while the letter waits to go. null: none of its letters goes to you, so say nothing of a letter."
                       letter_sent_at:
                         type: string
                         nullable: true
-                        description: ISO 8601 UTC when that letter went; null until it went.
+                        description: ISO 8601 UTC when that letter went; null until it went, and wherever letter_at is null.
                       deletes_at:
                         type: string
                         description: "ISO 8601 UTC, a midnight: the day it is deleted on, never sooner. An open row never reads a day gone by: while a letter that fell due has not gone it reads the soonest day that letter still allows, so the day only moves later."

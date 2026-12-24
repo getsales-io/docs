@@ -3835,7 +3835,7 @@ paths:
       operationId: list_sender_profile_available_accounts
       summary: List available channel accounts
       description: |-
-        The accounts in the team's connected workspaces (the managed one and each linked gtm-api.com workspace), each with the sender profile holding it. channel: linkedin (default) or email. A row carries its workspace, sender_profile_sid (null = free) and on a shared managed workspace its stock; a LinkedIn row its plans, InMail left and initial_sync. A workspace whose read failed is in unreadable_workspaces. Feed a free row to attach_sender_profile_linkedin or attach_sender_profile_mailbox.
+        The accounts in the team's connected workspaces (the managed one, each linked gtm-api.com one). channel: linkedin (default) or email. A row carries its workspace, sender_profile_sid (the holder, null = free), stock on a shared managed workspace; a LinkedIn row its plans, InMail left, initial_sync. Failed reads: unreadable_workspaces. Attach a free row: attach_sender_profile_linkedin, attach_sender_profile_mailbox. A frozen workspace attaches none; in the managed one it reads its own alone.
 
         Contract:
         - MCP tool `list_sender_profile_available_accounts`, registry package `mcp.unibox/sender_profiles`, mount `sender-accounts`.
@@ -4562,7 +4562,7 @@ paths:
       operationId: list_sender_profile_mailbox_servers
       summary: List the email servers for a new mailbox
       description: |-
-        Email servers a new mailbox of this sender profile can land on, on every workspace the team reaches (managed: GetSales Managed Workspace; linked: your own gtm-api.com workspace), each with its workspace. Only an active one with an inbox free takes it: pass its sid as email_server_sid to connect_sender_profile_imap_mailbox, or leave it out for default_server_sid (a linked workspace's first). inboxes_paid and inboxes_in_use: the plan's inboxes and this workspace's use of them.
+        Email servers a new mailbox of this sender profile can land on, on every workspace the team reaches (managed: GetSales Managed Workspace; linked: your own gtm-api.com one). Only an active one with an inbox free takes it: pass its sid as email_server_sid to connect_sender_profile_imap_mailbox, or omit it for default_server_sid. inboxes_paid, inboxes_in_use: the plan's inboxes and this workspace's use. In a frozen workspace nothing can be connected and an empty list does not mean no mailboxes.
 
         Contract:
         - REST only: no MCP tool serves this route (registry package `mcp.unibox/sender_profiles`, surface api).
@@ -24694,7 +24694,7 @@ components:
                   stock:
                     type: string
                     nullable: true
-                    description: "A free account of a managed workspace the payer account shares, shown to its people: unassigned (no workspace uses it), left_behind (a workspace that moved points at it: attaching takes it back) or stopped (held by a workspace of the account with no plan)."
+                    description: "A free account of a managed workspace the payer account shares, shown to its people: unassigned (no workspace uses it), left_behind (a workspace that moved points at it: attaching takes it back) or stopped (held by a workspace of the account with no plan). None is offered in a frozen workspace."
                 required:
                   - channel
                   - connection_sid
@@ -24704,6 +24704,7 @@ components:
                   - full_name
                   - status
                   - sender_profile_sid
+              description: One row per account. In a frozen workspace, one no active subscription covers, the rows of the managed workspace are the accounts its own sender profiles carry and no other, whoever asks, and nothing can be attached until a subscription covers it.
             unreadable_workspaces:
               type: array
               items:
@@ -25158,11 +25159,11 @@ components:
             inboxes_paid:
               type: integer
               nullable: true
-              description: "The inboxes the GetSales plan pays for; null when the managed workspace is not read or the number is not known yet. Above zero with no managed server listed: the paid server is on its way, so wait and read again, and do not buy email a second time."
+              description: "The inboxes the GetSales plan pays for; null when the managed workspace is not read or the number is not known yet. Above zero with no managed server listed: the paid server is on its way, so wait and read again, and do not buy email a second time (not in a frozen workspace, where nothing can be connected). 0 in a frozen workspace whose plan ended."
             inboxes_in_use:
               type: integer
               nullable: true
-              description: "How many of those inboxes the workspace's own mailboxes take: on a server several workspaces of a payer account share, inboxes_used counts them all, so the workspace's room is inboxes_paid less this; null where inboxes_paid is."
+              description: "How many of those inboxes the workspace's own mailboxes take: on a server several workspaces of a payer account share, inboxes_used counts them all, so the workspace's room is inboxes_paid less this; null where inboxes_paid is, and in a frozen workspace whose plan ended."
             servers:
               type: array
               items:
@@ -25192,7 +25193,8 @@ components:
                     description: How many mailboxes the server holds.
                   inboxes_used:
                     type: integer
-                    description: How many of them are taken; at inbox_capacity the server is full.
+                    nullable: true
+                    description: How many of them are taken; at inbox_capacity the server is full. null on a managed server of a frozen workspace whose plan ended, which is not told how full it is.
                   setup:
                     type: object
                     nullable: true
@@ -25232,7 +25234,7 @@ components:
                   - inbox_capacity
                   - inboxes_used
                   - setup
-              description: Every workspace the team reaches, GetSales Managed Workspace first, each one's servers oldest first. A server being taken down is left out, and so is a linked workspace that refuses the read; an empty list is no email server anywhere.
+              description: Every workspace the team reaches, GetSales Managed Workspace first, each one's servers oldest first. A server being taken down is left out, and so is a linked workspace that refuses the read; an empty list is no email server anywhere. In a frozen workspace, one no active subscription covers, nothing can be connected and an empty list does not say whether it holds mailboxes; once its plan ended, the managed servers listed are the ones its own mailboxes sit on.
           required:
             - workspace
             - servers
