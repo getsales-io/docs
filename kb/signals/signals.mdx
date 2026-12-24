@@ -338,9 +338,8 @@ Over the API or MCP: [`list_play_catalog`](/api-reference/playtables/plays/list-
 [`estimate_cost`](/api-reference/playtables/playtable_fields/estimate-the-price-of-paid-work) (a `play` action).
 `cadence: "daily"` with `enabled: true` switches a play on, as **Switch on** does: a play created without a
 cadence is `manual`, and a manual play refuses `enabled: true` alone (422 `validation_failed` on `enabled`).
-`enabled: false` stops it. [`run_play`](/api-reference/playtables/plays/run-play) runs a play now. An assistant at
-the public MCP address lacks it (it acts on a channel), so a person runs it in the app, or Creator after a preview
-and your yes.
+`enabled: false` stops it. [`run_play`](/api-reference/playtables/plays/run-play) runs a play now:
+over MCP it answers a preview first and runs on your yes, in Creator and in your own assistant alike.
 
 ## When does a play run?
 

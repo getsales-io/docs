@@ -3,7 +3,7 @@ title: "Connect a client"
 description: "Add the GetSales MCP server to Claude, ChatGPT, Cursor, VS Code, Claude Code, Codex or any MCP-compatible runtime."
 ---
 
-The server speaks streamable HTTP at `https://mcp2.getsales.io/mcp/public` and authenticates with
+The server speaks streamable HTTP at `https://mcp2.getsales.io/mcp` and authenticates with
 OAuth. Your client discovers the flow on its own: the first call comes back with a `401` and a
 `WWW-Authenticate` challenge pointing at the server's metadata, the client registers itself
 (dynamic registration, nothing to pre-register), and you approve the GetSales consent screen in
@@ -16,27 +16,27 @@ One action per client, then approve the consent screen that opens. That is the w
 
 <CardGroup cols={2}>
   <Card title="Claude" icon="message" href="https://claude.ai/settings/connectors">
-    Open Settings, Connectors, then "Add custom connector". Name it GetSales, paste `https://mcp2.getsales.io/mcp/public`, Add, then Connect and approve access. Works for claude.ai and Claude Desktop.
+    Open Settings, Connectors, then "Add custom connector". Name it GetSales, paste `https://mcp2.getsales.io/mcp`, Add, then Connect and approve access. Works for claude.ai and Claude Desktop.
   </Card>
-  <Card title="Cursor" icon="arrow-pointer" href="cursor://anysphere.cursor-deeplink/mcp/install?name=getsales&config=eyJ1cmwiOiJodHRwczovL21jcDIuZ2V0c2FsZXMuaW8vbWNwL3B1YmxpYyJ9">
+  <Card title="Cursor" icon="arrow-pointer" href="cursor://anysphere.cursor-deeplink/mcp/install?name=getsales&config=eyJ1cmwiOiJodHRwczovL21jcDIuZ2V0c2FsZXMuaW8vbWNwIn0=">
     One-click install (the button opens Cursor). Press Connect on the server and sign in on the consent page that follows.
   </Card>
-  <Card title="VS Code" icon="code" href="vscode:mcp/install?%7B%22name%22%3A%22getsales%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fmcp2.getsales.io%2Fmcp%2Fpublic%22%7D">
+  <Card title="VS Code" icon="code" href="vscode:mcp/install?%7B%22name%22%3A%22getsales%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fmcp2.getsales.io%2Fmcp%22%7D">
     One-click install (the button opens VS Code). Sign in on the consent page that follows.
   </Card>
   <Card title="ChatGPT" icon="comment-dots">
-    Settings, Connectors, Create: URL `https://mcp2.getsales.io/mcp/public`, authentication OAuth. It registers itself and opens the consent screen like the others. On Business and Enterprise workspaces an admin may need to allow custom connectors first.
+    Settings, Connectors, Create: URL `https://mcp2.getsales.io/mcp`, authentication OAuth. It registers itself and opens the consent screen like the others. On Business and Enterprise workspaces an admin may need to allow custom connectors first.
   </Card>
 </CardGroup>
 
 ### Claude Code
 
 ```bash
-claude mcp add --transport http getsales https://mcp2.getsales.io/mcp/public
+claude mcp add --transport http getsales https://mcp2.getsales.io/mcp
 ```
 
 Then run `/mcp` in any session and authenticate when prompted. `claude mcp list` shows
-`getsales` as connected once consent is done. One group alone, instead of the public facade,
+`getsales` as connected once consent is done. One group alone, instead of the whole server,
 puts every tool of that group in the tool list with no discovery step (the groups and their
 URLs are on the [overview](/mcp/overview)):
 
@@ -47,7 +47,7 @@ claude mcp add --transport http gs-tables https://mcp2.getsales.io/mcp/playtable
 ### Codex
 
 ```bash
-codex mcp add getsales --url https://mcp2.getsales.io/mcp/public
+codex mcp add getsales --url https://mcp2.getsales.io/mcp
 codex mcp login getsales
 ```
 
@@ -60,14 +60,14 @@ A client that configures servers by file takes the bare URL:
 ```json
 {
   "mcpServers": {
-    "getsales": { "url": "https://mcp2.getsales.io/mcp/public" }
+    "getsales": { "url": "https://mcp2.getsales.io/mcp" }
   }
 }
 ```
 
 ### Any other MCP client
 
-Point it at `https://mcp2.getsales.io/mcp/public` over the streamable HTTP transport and let it
+Point it at `https://mcp2.getsales.io/mcp` over the streamable HTTP transport and let it
 run the OAuth flow. The discovery documents are standard: the protected-resource metadata at
 `https://mcp2.getsales.io/.well-known/oauth-protected-resource` (RFC 9728) names the
 authorization server, whose metadata is at
@@ -85,7 +85,7 @@ tokens under `~/.mcp-auth`:
   "mcpServers": {
     "getsales": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://mcp2.getsales.io/mcp/public"]
+      "args": ["-y", "mcp-remote", "https://mcp2.getsales.io/mcp"]
     }
   }
 }
@@ -99,7 +99,7 @@ runtime where the OAuth round trip is not an option. Mint a key in the app (Sett
 and attach it as a header:
 
 ```bash
-claude mcp add --transport http getsales https://mcp2.getsales.io/mcp/public --header "Authorization: Bearer gs_live_..."
+claude mcp add --transport http getsales https://mcp2.getsales.io/mcp --header "Authorization: Bearer gs_live_..."
 ```
 
 For command-spawning clients, the bridge takes the same header with the key in its environment. The header names the variable, and mcp-remote fills it in after it has logged its arguments, so the key shows in no process list and no client log:
@@ -109,7 +109,7 @@ For command-spawning clients, the bridge takes the same header with the key in i
   "mcpServers": {
     "getsales": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://mcp2.getsales.io/mcp/public", "--header", "Authorization: Bearer ${GETSALES_API_KEY}"],
+      "args": ["-y", "mcp-remote", "https://mcp2.getsales.io/mcp", "--header", "Authorization: Bearer ${GETSALES_API_KEY}"],
       "env": { "GETSALES_API_KEY": "gs_live_..." }
     }
   }
@@ -132,7 +132,7 @@ header has to name both media types.
 
 ```bash
 # find a tool by what it does, with its whole definition
-curl -sS -X POST https://mcp2.getsales.io/mcp/public \
+curl -sS -X POST https://mcp2.getsales.io/mcp \
   -H "Authorization: Bearer gs_live_..." \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search_tools","arguments":{"query":"pause a workflow","detail":"full"}}}'
@@ -145,21 +145,30 @@ curl -sS -X POST https://mcp2.getsales.io/mcp/playtables/tables \
 ```
 
 To walk the OAuth flow by hand instead, run `npx @modelcontextprotocol/inspector`, choose the
-streamable HTTP transport, enter `https://mcp2.getsales.io/mcp/public`, connect, and complete the
+streamable HTTP transport, enter `https://mcp2.getsales.io/mcp`, connect, and complete the
 consent screen. The tool list appears once you are authorized.
 
 ## What you get
 
-On the public address, four meta-tools rather than hundreds of individual ones: `search_tools` to
+Four meta-tools rather than hundreds of individual ones: `search_tools` to
 find tools by what they do (`toolset` narrows it to one group), `describe_tool` to read one
 definition, `call_tool` to run any tool by name, and `list_toolsets` to see the map. Have the full definition before the first call:
 `search_tools` with `detail: "full"` when the pick is clear, `describe_tool` otherwise, then
 `call_tool`. On a group's own URL the tools are listed directly. Dangerous tools still run their
-preview and commit step, so an agent cannot delete a table or cancel a run without showing you
-what it is about to do.
+preview and commit step, so an agent does not send a message, delete a table or cancel a run before it
+has a preview to show you.
+
+<Warning>
+With this address the assistant can send messages and connect accounts. A send, and the approval of an
+AI SDR draft, answer a preview first. Starting a LinkedIn connect and attaching a LinkedIn account or a
+mailbox run on the first call. Every tool runs through `call_tool`, so if your client asks before a tool
+runs, keep that question on for it.
+[What runs without a preview](/kb/ai/connect-your-ai-assistant#what-does-the-assistant-ask-before-it-changes-something),
+and [how to keep an assistant from sending](/kb/ai/connect-your-ai-assistant#how-do-i-keep-an-assistant-from-sending-or-connecting-accounts).
+</Warning>
 
 ## First prompt to try
 
 > "List my tables and tell me which data sources are still importing. Then find the three newest conversations with a reply nobody answered yet and draft an answer for each, without sending."
 
-The agent chains the tools on its own and shows the drafts in the chat. Sending them stays yours, in the app.
+The agent chains the tools on its own and shows the drafts in the chat. Tell it which ones to send: each send answers a preview before it goes.

@@ -167,8 +167,8 @@ the billing group, and the same routes under https://api2.getsales.io/id/v1/api/
 | `cancel_resource_transfer` | The workspace's side removes what has not moved |
 | `delete_resource_transfer_accounts` | The holding payer account deletes what stayed, all of it or the accounts named |
 
-The five actions answer a preview first and act on the confirm, since each is permanent. The public MCP address
-serves the two reads alone: hand over, keep, remove and delete from **Settings**, **Subscription**. A request whose workspace
+The five actions answer a preview first and act on the confirm, since each is permanent. In the app
+you hand over, keep, remove and delete from **Settings**, **Subscription**. A request whose workspace
 has moved on answers `409` `workspace_moved`, and an answer to an ended request `422` `invalid_transition`.
 
 ## Related
