@@ -399,8 +399,11 @@ failure. The payment provider retries the payment by itself.
    read and export, every write answers `402` `subscription_required`, an API key is refused on every call, and
    billing stays open to settle the payment. Sends and workflows
    wait, and the LinkedIn accounts and mailboxes are parked. The data and the balance are kept, but no Premium data &
-   AI credits a month are granted for an unpaid period. Each workspace's owner gets "(the workspace's name) is
-   suspended: the payment is still due".
+   AI credits a month are granted for an unpaid period. Each workspace's owner gets a mail, "(the workspace's name) is
+   suspended". Whoever pays reads that the payment did not go through, and the day the LinkedIn accounts and mailboxes
+   connected there are deleted
+   ([What goes after 14 days?](/kb/workspace/what-is-deleted-when-a-plan-is-not-paid#what-goes-after-14-days)). An
+   owner whose workspace somebody else pays for reads whom to ask.
 
 **Retry payment** and **Update card** open the payment provider's page to fix the card, and do not charge by
 themselves. Once the payment lands, the workspaces come back by themselves, with the period's Premium data & AI
@@ -449,7 +452,8 @@ left its payer account, or `refund_and_call_after_leaving`), why the workspace i
 
 Both are on the subscription card in **Settings**, **Subscription**, open to the people of the plan's payer account and
 to Billing Manage in the workspace whose own plan it is, and both take effect at the end of the current period: nothing
-changes until then. **Cancel plan** is in **Billing** of [the payer account section](/kb/workspace/the-payer-account) too.
+changes until then. A plan that is already paused has no paid period left, so canceling it ends it at once.
+**Cancel plan** is in **Billing** of [the payer account section](/kb/workspace/the-payer-account) too.
 
 - **Cancel plan**: every workspace on the subscription is frozen then: its data can be read and exported for 60
   days and nothing in it runs, and LinkedIn and email stop. The balance stays on each workspace, cannot be spent
