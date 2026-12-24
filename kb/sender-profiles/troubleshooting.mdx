@@ -1,7 +1,7 @@
 ---
 title: "When a sender profile needs attention"
 sidebarTitle: "Troubleshooting"
-description: "What each mark on a sender profile means and what to do: signed out of LinkedIn (reconnect_required), a LinkedIn verification or restriction, a proxy that does not answer, an account connected in another workspace, We're on it, No activity (stalled), an action on hold (a used-up daily limit, or a LinkedIn block of 1, 3, 6 or 24 hours), InMail credits at zero, a mailbox to reconnect or a deleted one to detach, and a mailbox whose sending paused because the provider blocked it (3 refusals in 24 hours) or its daily quota ran out (24 hours). GetSales emails the sender profile's assignee, or the workspace's owner, when a LinkedIn account is signed out or restricted or a mailbox needs reconnecting, and again when it works."
+description: "What each mark on a sender profile means and what to do: signed out of LinkedIn (reconnect_required), a LinkedIn verification or restriction, a proxy that does not answer, an account connected in another workspace, We're on it, No activity (stalled), an action on hold (a used-up daily limit, LinkedIn's limit on invitations until the account's next day, or a LinkedIn block of 3, 6 or 24 hours), InMail credits at zero, a mailbox to reconnect or a deleted one to detach, and a mailbox whose sending paused because the provider blocked it (3 refusals in 24 hours) or its daily quota ran out (24 hours). GetSales emails the sender profile's assignee, or the workspace's owner, when a LinkedIn account is signed out or restricted or a mailbox needs reconnecting, and again when it works."
 ---
 
 A sender profile that needs a person wears a red mark: in the list, on the tab of the channel in trouble, and on the **Sender Profiles** icon in the sidebar (hover it for the count). Its card says what is wrong in one line. Find that line below.
@@ -40,7 +40,7 @@ An action on hold does not change the card: the account stays **Active** ([Why a
 
 1. On the sender profile's **LinkedIn** tab, click **Log back in** (also under **Manage**). The account's cloud browser opens in the app.
 2. Sign in to LinkedIn. If LinkedIn asks to confirm it is you, enter the code it sends to the account's email or phone. The session saves itself once LinkedIn lets you in. If nothing happens, point at the (i) mark after **Session auto-save:** at the bottom of the window, click **I signed in** in its hint (and **Yes, I signed in** if asked), then wait for **Your LinkedIn session is saved**.
-3. The account reads **Active** again, and new steps go out under its [daily limits](/kb/sender-profiles/smart-limits-and-warmup). Workflow steps that came due while it was signed out failed at once and do not go out by themselves: click **Retry** on them in the step's task list, which the **Failed** count on the step opens in the workflow builder ([When a workflow does not send](/kb/workflows/troubleshooting)).
+3. The account reads **Active** again, and its workflow steps go out by themselves, the ones that came due while it was signed out too, in their turn under its [daily limits](/kb/sender-profiles/smart-limits-and-warmup). There is nothing to **Retry** ([When a workflow does not send](/kb/workflows/troubleshooting#what-happens-when-a-workflow%E2%80%99s-sender-profile-needs-attention)).
 
 <Frame caption="A signed-out LinkedIn account on the LinkedIn tab: the card reads Reconnect needed and Sign in again to resume, and Log back in opens its cloud browser to sign in again.">
   <img src="/images/kb/sender-profiles/linkedin-card-reconnect-needed.png" alt="LinkedIn account card of Liam Novak with the Cloud browser badge, reading Reconnect needed, Synced 4 days ago, In sync hours, until 20:00 and Sign in again to resume, with the buttons Log back in and Manage. Its rows: Session: Platform browser. Import: All history, People in playtables only. Proxy: United Kingdom, our pool (a managed proxy). Sync: Mon to Fri, 08:00 to 20:00 Europe/Amsterdam, default intervals." />
@@ -91,8 +91,8 @@ A LinkedIn action on hold reached a limit for now. In the list, the card of the 
 
 | Reason | What happened | What to do |
 |---|---|---|
-| **daily limit reached** | The action used its daily limit: the pacing doing its job | Nothing. It resumes at midnight in the workspace's time zone |
-| **LinkedIn limited this action** | LinkedIn itself refused it: blocked for 1 hour (connection requests), 3 hours (messages and InMails) or 24 hours (any other action), and its limit may be lowered. A security check LinkedIn shows during a sync blocks every action for 6 hours | Nothing clears it early. Lower the action's **Target** (with Smart limits off, its **Daily limit**) rather than pushing into the same wall |
+| **daily limit reached** | The action used its daily limit: the pacing doing its job | Nothing. It resumes at midnight in the account's time zone |
+| **LinkedIn limited this action** | LinkedIn itself refused it: connection requests are blocked until the account's next day and at least 12 hours, messages and InMails for 3 hours, any other action for 24 hours, and the action's limit may be lowered. A security check LinkedIn shows during a sync blocks every action for 6 hours | Nothing clears it early. Lower the action's **Target** (with Smart limits off, its **Daily limit**) rather than pushing into the same wall |
 | **account limit reached** | Another hold on the action | Wait, or end it early with **Manage**, **Lift hold** |
 
 ## When does a held LinkedIn action resume?

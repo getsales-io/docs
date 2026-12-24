@@ -127,22 +127,26 @@ LinkedIn account is not ready to send yet, or the workspace is suspended. Check 
 4. **The sender profile reached its daily limit.** The tasks stay **Scheduled** and go out as the limits allow, the
    next day if today's are used up. **Tasks** shows each send's place in the sender profile's line. See
    [smart limits and warmup](/kb/sender-profiles/smart-limits-and-warmup).
-5. **Other workflows share the sender profile.** Workflows that send from one sender profile share its actions by
+5. **The sender profile's LinkedIn account cannot act.** It is signed out or restricted, or its browser was stopped: its
+   LinkedIn steps wait and go out by themselves once it works again. The **Who sends** card says how many senders need
+   attention. See
+   [what happens then](#what-happens-when-a-workflow%E2%80%99s-sender-profile-needs-attention).
+6. **Other workflows share the sender profile.** Workflows that send from one sender profile share its actions by
    their **Priority**: a high one takes three for every one of a low one, and a low one still gets its share.
-6. **An accept wait waits for the account's sync.** A **Wait for event** on **Connection accepted** is decided on
+7. **An accept wait waits for the account's sync.** A **Wait for event** on **Connection accepted** is decided on
    the account's LinkedIn syncs, so it can run past its time limit: see
    [why a wait for Connection accepted runs past its time limit](#why-does-a-wait-for-connection-accepted-run-past-its-time-limit).
-7. **A mailbox is paused or still syncing.** A due **Send email** step waits while the mailboxes it could leave
+8. **A mailbox is paused or still syncing.** A due **Send email** step waits while the mailboxes it could leave
    from read **Sending paused**, and goes out within the hour after **Resume sending**. It also waits for a mailbox
    that reads **Syncing** (its first sync after connecting), for up to 24 hours from the start of that sync, and
    after that the step fails with its own reason. The task reads **Scheduled** meanwhile, and the sender profile's
    LinkedIn steps keep going.
-8. **The email holds an unsubscribe link and no tracking domain is verified.** The task reads **Scheduled** with
+9. **The email holds an unsubscribe link and no tracking domain is verified.** The task reads **Scheduled** with
    **Waits for a verified tracking domain**. Verify a tracking domain on one of the sender profile's mailboxes and
    the email goes out within the hour: [Set up a tracking domain](/kb/sender-profiles/tracking-domains).
-9. **The LinkedIn account is in its first sync.** Its steps wait and are tried again every half hour, so they go
+10. **The LinkedIn account is in its first sync.** Its steps wait and are tried again every half hour, so they go
    out once the sync is through.
-10. **The workspace is suspended.** A workspace suspended for an unpaid renewal or a paused plan, or frozen for no
+11. **The workspace is suspended.** A workspace suspended for an unpaid renewal or a paused plan, or frozen for no
    subscription at all or for a balance that owes after a refund, runs no step:
    everything planned stays **Scheduled** and goes on once the workspace is active again. See
    [plans, prices and billing](/kb/workspace/plans-credits-and-billing).
@@ -165,19 +169,25 @@ the date it fails on: on hover, or on its line once the account has stopped sync
 
 ## What happens when a workflow's sender profile needs attention?
 
-When a sender profile's LinkedIn account or mailboxes need attention (signed out, a browser that kept failing and
-was stopped, no mailbox that can send), its steps on that channel fail as they come due, each with the account's
-reason line, and the journey stops there. A sign-out fails the step at once, while a passing fault, such as a browser
-that did not start, is tried again first. An action on hold for a limit waits instead, and so does an email whose mailbox is only paused or still in its
-first sync. The sender profile's other channel keeps sending. The **Who sends** card says how many senders need attention: click it to see which one. Fix
-the account in **Sender Profiles** ([when a sender profile needs attention](/kb/sender-profiles/troubleshooting)),
-then **Retry** the failed tasks.
+When a sender profile's LinkedIn account cannot act (signed out, restricted, a browser that kept failing and was
+stopped, or beyond the plan), its LinkedIn steps wait. They stay **Scheduled**, the one whose turn it is says why, such as
+**The sender's LinkedIn account is signed out. Sign in again in Sender profiles. The step waits and goes out by itself
+once the account is signed in again.**, and nobody has to press **Retry**. An action on hold for a limit waits the same
+way, and so does an email whose mailbox is only paused or still in its first sync.
+
+A step still fails when the sender profile has no LinkedIn account at all, when it has no mailbox that can send (each
+one disconnected, asking to be reconnected or without a plan), or when LinkedIn asks for a security check in the middle
+of it. Fix that, then **Retry** the failed tasks.
+
+The sender profile's other channel keeps sending. The **Who sends** card says how many senders need attention: click it
+to see which one, and fix the account in **Sender Profiles**
+([when a sender profile needs attention](/kb/sender-profiles/troubleshooting)).
 
 New people go to the workflow's sender profiles that can send, and people already on this one stay on it. When none
 of the workflow's sender profiles can send (its only sender profile is signed out, say), a new person still enters
 with no sender profile, and their first send fails (`sender_missing`): **The sender of this step no longer exists.
-Choose another sender for the workflow and retry.** **Retry** fails the same way, since the step still has no sender
-profile. Once a sender profile can send again, click **Restart from top** on them, which picks a sender profile again. When the
+Choose another sender for the workflow and retry.** **Retry** picks a sender profile again, so press it once one of them
+can send: before that it fails the same way. When the
 only thing in the way is a mailbox that reads **Sending paused** or **Syncing**, a new person's email waits instead,
 and their LinkedIn steps go out from a sender profile of the workflow that has a LinkedIn account.
 
@@ -214,7 +224,7 @@ workflows right away, and their next step stays **Scheduled**: it goes out once 
 A failed workflow step names its reason on the task, and most reasons end with **press Retry**. When the failure is
 a passing one, GetSales tries again by itself, up to **3 attempts** in all (at least 15, then 30 minutes apart),
 before it shows the step as **Failed** and stops the journey there. A failure another attempt cannot fix, such as a
-missing email or a sign-out, shows as **Failed** at once.
+missing email or a person who is not a connection, shows as **Failed** at once.
 
 <Frame caption="The tasks of a LinkedIn message step: two Scheduled, each with the time it runs and #1 on the sender profile, and one Failed with its reason: This person is not a connection of the sender yet, so this step cannot be done for them. Its menu offers Retry and Restart from top.">
   <img src="/images/kb/workflows/workflow-step-tasks.png" alt="The task list of a LinkedIn message step, on All 3 beside In progress 2, Scheduled 2 and Failed 1, with the columns Contact, Status, When and Sender profile: two Scheduled tasks that run on 19 Nov, each #1 on the sender profile, and a Failed task of 18 Nov reading This person is not a connection of the sender yet, so this step cannot be done for them, its row menu open on Retry and Restart from top" />
@@ -225,7 +235,7 @@ missing email or a sign-out, shows as **Failed** at once.
 | **This person is not a connection of the sender yet, so this step cannot be done for them.** | `not_connected` | A **LinkedIn message** and **Endorse skills** reach connections only. Put a **Connection request** and a **Wait for event** on **Connection accepted** before them, or reach the person by email or **InMail**. |
 | **This person has no email address to send to. Add one and retry.** | `email_missing` | Fill the person's email, or find it: see [find emails and enrich](/kb/tables/find-emails-and-enrich). Then **Retry**. |
 | **A value the text needs is empty for this person. Fill it in and retry.** | `required_fields_missing` | Fill the value in the table, or give the variable a fallback in the step, then **Retry**. |
-| **The sender's LinkedIn account is signed out. Sign in again in Sender profiles, then press Retry.** | `browser_logged_out` | Sign in again, then **Retry**. Other account problems read the same way: see [when a sender profile needs attention](/kb/sender-profiles/troubleshooting). |
+| **The sender's LinkedIn account is signed out. Sign in again in Sender profiles, then press Retry.** | `browser_logged_out` | Only on a task that failed before 5 December 2026: sign in again, then **Retry**. Since then the step waits instead, and goes out by itself once the account is signed in again. Other account problems wait the same way: see [when a sender profile needs attention](/kb/sender-profiles/troubleshooting). |
 | **LinkedIn asked the sender's account to pass a security check.** | `captcha_required` | Pass it in the account's browser from **Sender Profiles**, then **Retry**. |
 | **The sender has no LinkedIn account connected.** or **no mailbox connected** | `sender_profile_has_no_linkedin`, `sender_profile_has_no_mailbox` | Connect a LinkedIn account to the sender profile, then **Retry**. An email step fails this way when no mailbox of the sender profile can send: none is connected (on the trial none can be, since it comes with no email server), or each reads **Disconnected**, **Reconnect needed**, **Subscription needed** (no plan covers it) or **Deleted**. A mailbox that reads **Sending paused** or **Syncing** does not fail the step: the email waits. With **Reply in the previous email thread** on, a follow-up fails this way when the mailbox of the earlier email is in one of these states, even while other mailboxes can send, and waits when that mailbox is paused or syncing: fix that mailbox, or **Detach** it so the follow-up starts a new thread from another one. Click **Reconnect** on a **Disconnected** or **Reconnect needed** mailbox, get a plan that covers it (see [plans, prices and billing](/kb/workspace/plans-credits-and-billing)), or connect another mailbox, then **Retry** once the mailbox reads **Active** (after a plan change that can take up to a day). A mailbox that is only at its daily limit makes the step wait instead. |
 | **InMail needs a Premium LinkedIn account, and the sender's is not one.** | `inmail_requires_premium` | Send a **LinkedIn message** instead, or send from a Premium account. |
@@ -311,8 +321,8 @@ steps, and the workflow stays in their history as exited.
   by running the person again, such as with **Restart from top**.
 - It does not skip a step because the person replied or is on the stoplist: the journey pauses or waits as
   **Blocked**, and the step waits.
-- It does not move people off a sender profile that needs attention on its own: their steps fail until the account
-  works and you **Retry** them. Only a deleted sender profile's due sends pick another sender profile.
+- It does not move people off a sender profile that needs attention on its own: their steps wait until the account
+  works. Only a deleted sender profile's due sends pick another sender profile.
 
 ## When should you write to support about a workflow?
 

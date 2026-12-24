@@ -3,6 +3,25 @@ title: "Changelog"
 description: "What's new in the GetSales platform and this documentation."
 ---
 
+<Update label="2026-12-24" description="LinkedIn's limit on invitations holds connection requests until the account's next day, and an invite whose note cannot go leaves without it">
+  **LinkedIn's own limit on invitations holds connection requests until the account's next day.** When LinkedIn says that
+  an account has reached its limit on invitations, the account's connection requests wait until its next day, and never
+  under 12 hours. Until this date they were tried again after one hour and met the same limit. The row on the sender
+  profile's **LinkedIn** tab, the hold on the list and `linkedin_quota_hit_till` over the API say until when:
+  [What happens when LinkedIn refuses an action](/kb/sender-profiles/smart-limits-and-warmup#what-happens-when-linkedin-refuses-an-action).
+
+  **A connection request whose note LinkedIn no longer takes leaves without the note.** LinkedIn lets an account without
+  Premium send a few invitations with a note each month. Until this date a workflow's request past them was
+  refused, and the account's other requests waited an hour with it. Now it goes out as a blank invite, and the person
+  moves on:
+  [What happens to a connection request whose note LinkedIn no longer takes](/kb/sender-profiles/smart-limits-and-warmup#what-happens-to-a-connection-request-whose-note-linkedin-no-longer-takes).
+
+  **Steps of a LinkedIn account that is signed out wait for it.** That has been so since 5 December: they stay
+  **Scheduled** with the reason and go out by themselves once the account works again. The knowledge base still said
+  that they fail and need a **Retry**:
+  [What happens when a workflow's sender profile needs attention](/kb/workflows/troubleshooting#what-happens-when-a-workflow%E2%80%99s-sender-profile-needs-attention).
+</Update>
+
 <Update label="2026-12-23" description="An import on a sender profile's account shows its people while it is read and says what it waits for, and a Sales Navigator list brings its people">
   **An import shows its people while it is read.** People and companies of a LinkedIn or Sales Navigator search on a
   sender profile's account come into the table page by page. Until this date they came when the whole search had been
