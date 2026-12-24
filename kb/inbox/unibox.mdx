@@ -39,7 +39,7 @@ reply, the thread moves to **All replies**.
 | **All replies** | Every thread with a reply, closed ones included, except the snoozed ones. The thread with the newest message is on top. |
 | **Sent** | The threads nobody answered yet. Nothing there is unread. |
 | **Snoozed** | Threads put away until a date. |
-| **Tasks** | Replied threads with a task open: a hand-off of the AI SDR, a **Manual task** of a workflow (see [the Manual task step](/kb/workflows/build-a-workflow#what-does-a-manual-task-step-do)), a scheduled message the lead's answer paused (**Scheduled message, paused**), a task someone made with **Create task** under the composer. A task on a thread nobody answered yet sits on that thread under **Sent**, and a workflow's **Manual task** for someone you have no conversation with does not show in Unibox. |
+| **Tasks** | Replied threads with a task open: a hand-off of the AI SDR, a **Manual task** of a workflow (see [the Manual task step](/kb/workflows/build-a-workflow#what-does-a-manual-task-step-do)), a message the lead's answer paused before it left (**Scheduled message, paused** or **Message, paused**), a task someone made with **Create task** under the composer. A task on a thread nobody answered yet sits on that thread under **Sent**, and a workflow's **Manual task** for someone you have no conversation with does not show in Unibox. |
 
 **Senders** lists your sender profiles with the unread replies of each. From 8 sender profiles up, a search box
 (**Sender or assignee**) finds a sender profile by its name or its assignee's name, and, unless they all have the
@@ -139,6 +139,8 @@ sends or replies.
 - **New message** starts a conversation from scratch, to a LinkedIn profile or an email address. Two or more
   LinkedIn profiles start a group.
 
+A message that answers a person who wrote [spends none of the daily limit](/kb/sender-profiles/smart-limits-and-warmup#does-a-reply-count-against-the-daily-limit) and leaves at once. Any other one can wait: see [why is my message still queued](#why-is-my-message-in-unibox-still-queued).
+
 If the lead answers before a scheduled message leaves, in this thread or in another thread of the same person, the message is paused and nothing sends itself. Its card reads **Paused**, with who answered before it left, the thread shows **Scheduled message paused**, and a task opens for whoever scheduled it (**Scheduled message, paused**): **Send anyway**, **Edit** or **Cancel** decides it.
 
 An email you send from Unibox is not tracked: it carries no open pixel and its links are not rewritten.
@@ -149,12 +151,61 @@ A LinkedIn message or InMail you sent can be deleted for both sides with **Delet
 it, in LinkedIn's own messenger only, not in Sales Navigator. The person sees that a message was deleted. An email
 cannot be taken back.
 
+## Why is my message in Unibox still queued?
+
+A message that reads **Queued** has not left yet. It says why and when it is tried next, and leaves by itself, so nobody
+has to send it again:
+
+| The message reads | What it waits for |
+|---|---|
+| **Queued. The LinkedIn account's daily limit is reached. Next try:** a time | The turn of the LinkedIn account's day. Raising the limit does not free a message that waits already |
+| **Queued. The mailbox's daily limit is reached. Next try:** a time | The turn of the mailbox's day. Raise the mailbox's **Daily send limit** and the email is tried at once |
+| **Queued. The mailbox is outside its sending window. Next try:** a time | The opening of the window set on the mailbox over the API |
+| **Queued. Next try:** a time | Anything else that takes longer than a minute, such as a block LinkedIn put on the account's messages. An email of the AI SDR waits like this too while the mail provider takes no more from the mailbox |
+| **Queued, waiting for the sender:** and a reason, or **Queued.** and what the mailbox needs | The sender profile's account or mailbox, which cannot send: it is signed out, stopped, or its browser is down |
+
+The time is the next try. As a rule the message leaves then, and if the limit is used up again it shows a new time.
+Messages you wrote one after another keep their order: they all wait with the first one. A message that has not left
+stands at the end of the thread, under everything that happened since, and says when it was written. Before one that
+waited leaves, the stoplist is read again, and a message to somebody put on it meanwhile is canceled.
+
+While a message waits, **Cancel** drops it. It cannot be edited: cancel it and write it again. An answer to a person
+who wrote in the last 30 days
+[spends no daily limit](/kb/sender-profiles/smart-limits-and-warmup#does-a-reply-count-against-the-daily-limit) and does
+not wait for one.
+
+Over the API, [`search_messages`](/api-reference/unibox/messages/search-messages),
+[`search_timeline`](/api-reference/unibox/timeline/search-timeline) and the `messages_tail` of
+[`get_conversation`](/api-reference/unibox/conversations/get-conversation) give each message `wait`: `null`, or a
+`reason` (`send_limit_reached`, `outside_sending_window`, `other`) and `until`, the time of the next try. When the sender
+profile itself cannot send, the reason is `other` and `until` moves on, a quarter of an hour at a time, until somebody
+fixes the account. A message that the lead's answer paused has `wait` `null` and `hold_reason` `lead_replied`, and leaves
+only when a person sends it.
+
+## What happens to a waiting message when the lead answers first?
+
+A message of yours that waits is paused when the lead answers before it left, in this thread or in another thread of
+the same person, so nobody gets a message that was written before their answer. That goes for one that waits on a limit or a sending
+window, and for any message written more than 15 minutes before the answer that has not left, whatever holds it. The
+thread shows **Message paused:** and who answered before it left, the message's card reads **Paused**, and a task
+(**Message, paused**) opens for whoever wrote it:
+
+- **Send anyway** sends it. When the lead answered on the same channel it is a reply by now: it spends no limit and
+  leaves at once.
+- **Edit** changes the words, then sends or schedules it.
+- **Cancel** drops it.
+
+The AI SDR's own unsent message is not paused but withdrawn, and the AI SDR reads the answer first. Over the API a
+paused message reads `hold_reason` `lead_replied`:
+[`update_message`](/api-reference/unibox/messages/update-message-draft) with `scheduled_at` `null` sends it now.
+
 ## What happens when a send from Unibox fails?
 
 When a send from Unibox cannot go out, the message says why under it, in plain words, with the next step when there
-is one. A LinkedIn message whose sender profile cannot send right now (its browser is down, its account signed out)
-waits as **Queued, waiting for the sender**, with the reason, and goes out once the account works again. A message
-that failed reads **Send failed** with its reason:
+is one. A message that only has to wait does not fail: it stays **Queued** and [says until when](#why-is-my-message-in-unibox-still-queued).
+An email of yours can still fail over a limit, the mail provider's (Google, Microsoft) or the mailbox's own, when nothing
+says when that limit ends: GetSales tries three times within a minute, and **Send again** goes through once the limit lets
+it. A message that failed reads **Send failed** with its reason:
 
 - **Send again** ([`retry_messages`](/api-reference/unibox/messages/send-failed-messages-again)) first checks whether
   the message went out after all, and one that did is not sent twice. When it cannot tell, it says they may get it
@@ -311,7 +362,7 @@ the workspace's balance in US dollars:
 - It does not filter on job title, industry or company size yet.
 - It does not read LinkedIn's read marker: reading a reply on LinkedIn leaves it unread in Unibox.
 - It does not send a failed message again on its own: **Send again** checks first, and you decide.
-- It does not send a scheduled message once the lead has answered: the message is paused, and you decide.
+- It does not send a scheduled or a waiting message once the lead has answered: the message is paused, and you decide.
 - It does not send a file alone: a message with files needs words. Files a lead sends show in the thread.
 - It does not hand an email thread over to a teammate yet: a hand-over opens a LinkedIn group.
 - It does not mix workspaces: each workspace has its own Unibox.

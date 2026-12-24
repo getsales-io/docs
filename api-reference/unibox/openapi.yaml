@@ -3276,7 +3276,7 @@ paths:
       operationId: cancel_messages
       summary: Cancel messages that have not gone out
       description: |-
-        The one do-not-send door: a failed send, a queued one the provider has not taken, or an AI SDR draft awaiting approval (rejected, with reason for the learning loop) is canceled; the row stays. A row that went out is 409 message_not_cancelable; one in the provider's hands 409 message_send_in_flight. An AI SDR message of a live plan cancels the plan with its other unsent messages. To rewrite a draft, regenerate_message.
+        The one do-not-send door: a failed send, a queued one the provider has not taken (one that waits too), or an AI SDR draft awaiting approval (rejected, reason kept for its learning) is canceled; the row stays. A row that went out is 409 message_not_cancelable; one in the provider's hands 409 message_send_in_flight. An AI SDR message of a live plan cancels the plan with its other unsent messages. To rewrite a draft, regenerate_message.
 
         Contract:
         - MCP tool `cancel_messages`, registry package `mcp.unibox/messages`, mount `inbox`.
@@ -3318,7 +3318,7 @@ paths:
       operationId: retry_messages
       summary: Send failed messages again
       description: |-
-        Send a failed message again: the same row goes back to queued. Its outcome is checked first: a send that went out after all reads delivered or sent instead; one in flight, in doubt or settling is 409 conflict (context.retry_after) on one sid, left failed by the filter arm. Other states are 409 message_not_retryable; a withdrawn AI SDR row is 409 message_superseded; a sender down 409 sender_unavailable.
+        Send a failed message again: the same row goes back to queued. Its outcome is checked first: a send that went out after all reads delivered or sent instead; one in flight, in doubt or settling is 409 conflict (context.retry_after) on one sid, left failed by the filter arm. Other states are 409 message_not_retryable (queued: see wait and hold_reason); a withdrawn AI SDR row is 409 message_superseded; a sender down 409 sender_unavailable.
 
         Contract:
         - MCP tool `retry_messages`, registry package `mcp.unibox/messages`, mount `inbox`.
@@ -3360,7 +3360,7 @@ paths:
       operationId: search_messages
       summary: Search messages
       description: |-
-        Read messages: LinkedIn and email, both directions, AI SDR drafts included (a draft is state pending_approval). Two jobs. Page one thread by filter.conversation_sid plus created_at { lt: the oldest row you hold }. Or work the cross-thread approval queue with filter.state { eq: "pending_approval" }, then approve / dismiss / regenerate. page_size 0 returns counts only, and counts.groups.state.pending_approval is the queue badge. Thread state, mode and reply rates are the conversations tools.
+        Read messages: LinkedIn and email, drafts included. A thread: filter.conversation_sid, older pages by created_at { lt }; the approval queue: filter.state { eq: "pending_approval" }. Never send a queued message again: wait says why (reason send_limit_reached, outside_sending_window, other) and until when. It leaves by itself but in two cases: reason other over a sender profile that cannot send (until only moves on: name that), and hold_reason lead_replied (update_message). page_size 0 = counts.
 
         Contract:
         - MCP tool `search_messages`, registry package `mcp.unibox/messages`, mount `inbox`.
@@ -3402,11 +3402,11 @@ paths:
       operationId: send_message
       summary: Write, send or reply to a message
       description: |-
-        The one outbound door, for a person or an agent: reply into a thread (conversation_sid) or start one (new_thread), one of the two, else 422. channel picks the arm and kind must belong to it; a first email needs subject. new_thread.to takes the axes or what was pasted (a LinkedIn link, slug, URN or member id, or a mailbox address), resolved inside. A resolve with no answer refuses the send whole (429 gtm_busy, 403 gtm_access_lost or gtm_scope_missing, 503 gtm_unavailable): try again later.
+        The one outbound door, for a person or an agent: reply into a thread (conversation_sid) or start one (new_thread), else 422. channel picks the arm and kind must belong to it; a first email needs subject. new_thread.to takes the axes or a pasted LinkedIn link, slug, URN, member id or address, resolved inside; no answer refuses the send (429 gtm_busy, 403 gtm_access_lost or gtm_scope_missing, 503 gtm_unavailable): try later.
 
-        Guards: an agent-authored send whose reason is gone is 409 message_superseded (end the turn); a billing hold is 402; no active account for the channel on the sender profile is 409 sender_unavailable; a counterpart on the workspace's stoplist is 409 stoplisted for any author (context.cause workspace_stoplist; delete_stoplist_entry lifts it); an agent send is also refused on a do_not_contact thread (409 stoplisted), past the per-thread auto-message cap (429 limit_exceeded) and where the agent is switched off (409 agent_disabled_on_thread). Mode gate: an agent-authored send made on copilot is stored as a draft, result.gate = "pending_approval" (do not retry: a person approves it); a user-authored send is never drafted. The author is the token's.
+        Guards: an agent-authored send whose reason is gone is 409 message_superseded (end the turn); a billing hold is 402; no active account for the channel is 409 sender_unavailable; a counterpart on the stoplist is 409 stoplisted for any author (delete_stoplist_entry lifts it); an agent send is also refused on a do_not_contact thread (409 stoplisted), past the per-thread auto-message cap (429 limit_exceeded) and where the agent is off (409 agent_disabled_on_thread). An agent-authored send made on copilot is stored as a draft, result.gate = "pending_approval" (do not retry: a person approves it). The author is the token's.
 
-        The answer is an accepted row, not a receipt: dispatch runs later (scheduled_at, the sender profile's pace) and re-checks the sender, a reply landed meanwhile and the stoplist. result.conversation is the thread, new on the new_thread arm.
+        Dispatch re-checks the sender and the stoplist. A spent daily limit or a closed window holds the message (search_messages: wait), so never send it twice; the lead's answer first pauses a person's message (hold_reason). A reply (the lead wrote on that channel of the thread within 30 days) spends no daily limit and none holds it, but an email counts when over 3 in cc and bcc (the mailbox's standing copy too) never wrote in the thread.
 
         Contract:
         - MCP tool `send_message`, registry package `mcp.unibox/messages`, mount `inbox`.
@@ -3448,7 +3448,7 @@ paths:
       operationId: update_message
       summary: Update message draft
       description: |-
-        Edit a message before it goes out: an AI SDR draft (pending_approval), or a person's scheduled message the send queue has not taken or that is paused. Other rows: 409 message_not_editable; an empty change: 422 nothing_to_update. On a scheduled message, a time moves it, null sends it now, and naming a time sends a paused one anyway. To have the agent rewrite a draft, use regenerate_message.
+        Edit a message before it goes out: an AI SDR draft, a person's scheduled message, or one paused because the lead answered before it left (hold_reason lead_replied), scheduled or not. scheduled_at null sends a scheduled or paused one now, a time ahead moves it; a draft only leaves through approve_messages. Any other row is 409 message_not_editable, one waiting for a limit too: cancel_messages and write it again. Empty change: 422 nothing_to_update. The agent rewrites a draft: regenerate_message.
 
         Contract:
         - MCP tool `update_message`, registry package `mcp.unibox/messages`, mount `inbox`.
@@ -3460,13 +3460,13 @@ paths:
         - name: sid
           in: path
           required: true
-          description: The draft (pending_approval) or a person's scheduled message that has not been handed to the send queue yet (queued with scheduled_at) or is paused (hold_reason). Any other row answers 409 message_not_editable.
+          description: "The draft (pending_approval), a person's scheduled message the send queue has not taken yet, or a person's message the lead's answer paused (hold_reason), scheduled or not. Any other row, one that waits for a limit included: 409 message_not_editable."
           schema:
             type: string
             minLength: 18
             maxLength: 18
             pattern: ^ub_ms_
-            description: The draft (pending_approval) or a person's scheduled message that has not been handed to the send queue yet (queued with scheduled_at) or is paused (hold_reason). Any other row answers 409 message_not_editable.
+            description: "The draft (pending_approval), a person's scheduled message the send queue has not taken yet, or a person's message the lead's answer paused (hold_reason), scheduled or not. Any other row, one that waits for a limit included: 409 message_not_editable."
       requestBody:
         required: false
         content:
@@ -4132,7 +4132,7 @@ paths:
       operationId: read_sender_profile_limits
       summary: Read sender profile caps
       description: |-
-        The sender profile's daily caps, live: result.linkedin a row per outreach action (caps, counts, status, hold_till); result.initial_sync while a new account syncs (caps are set when it ends); result.mailboxes mailbox caps and warm-up. With days, result.history: the caps the account ran under and every LinkedIn quota refusal. With snapshot, result.snapshot: the account's health (warmup score, what took it off, tips). Edit with update_sender_profile_linkedin_limit or update_sender_profile_mailbox.
+        Daily limits, live. result.linkedin: a row per outreach action, then what the account reads: enrichment (spent, it holds the Like and Comment latest post steps too), search_and_list_reading. In force is daily_limit, automatic caps on or off, never smart_limit; left today = daily_limit - done_today_count; a reply spends none. result.mailboxes: theirs. result.initial_sync: a first sync. days: history, snapshot: health. Edit: update_sender_profile_linkedin_limit, update_sender_profile_mailbox.
 
         Contract:
         - MCP tool `read_sender_profile_limits`, registry package `mcp.unibox/sender_profiles`, mount `sender-profiles`.
@@ -4185,7 +4185,7 @@ paths:
       operationId: update_sender_profile_linkedin_limit
       summary: Update a sender profile LinkedIn cap
       description: |-
-        Edit one LinkedIn cap row (smart_limit_sid from read_sender_profile_limits): cap, target, delay, learning switch, reset_hold; with smart_limits_enabled, flip the account's automatic caps on or off (every bucket). Applies from the next action, clamped to the plan; the answer carries the row, every row of the account and the switch. 403 gtm_scope_missing; 409 smart_limits_governed, limit_row_gone, gtm_refused; 429 gtm_busy; 503 gtm_unavailable; 422 limit_over_plan_cap, limit_out_of_range.
+        Edit one LinkedIn limit row (smart_limit_sid from read_sender_profile_limits): daily_limit, target, delay, learning, reset_hold; smart_limits_enabled flips the account's automatic caps, every row at once. Applies from the next action, clamped to the plan; a message that waits keeps its time. 409 smart_limits_governed (the caps set daily_limit and delay while on: move target_limit), limit_row_gone, gtm_refused; 403 gtm_scope_missing; 429 gtm_busy; 503 gtm_unavailable; 422 limit_over_plan_cap.
 
         Contract:
         - MCP tool `update_sender_profile_linkedin_limit`, registry package `mcp.unibox/sender_profiles`, mount `sender-profiles`.
@@ -6497,7 +6497,7 @@ components:
                 - delivered
                 - failed
                 - canceled
-              description: "pending_approval = an AI draft awaiting you; queued = accepted, not out yet (it may be in the middle of its hand-over to the provider); sent/delivered = out; failed = the send did not leave (failure_reason says why, retry_messages sends it again, cancel_messages drops it); canceled = a dismissed draft, a withdrawn or canceled send: it never went out, and it is not on the thread."
+              description: "pending_approval = an AI draft awaiting you; queued = accepted, not out yet: on its way, scheduled (scheduled_at), waiting for a limit, a window or its sender (wait on the reads says for what and until when), or paused by the lead's answer (hold_reason), which only a person's word sends; sent/delivered = out; failed = the send did not leave (failure_reason says why, retry_messages sends it again, cancel_messages drops it); canceled = a dismissed draft, a withdrawn or canceled send: it never went out, and it is not on the thread."
             origin:
               type: string
               enum:
@@ -6773,7 +6773,7 @@ components:
             failure_reason:
               type: string
               nullable: true
-              description: "Why the last dispatch failed, as a reason TOKEN (browser_unreachable = the sender's browser is not running, delay_not_elapsed = too soon after the last send from this sender profile, gtm_unavailable = the sending service did not answer, gtm_connection_revoked = the workspace connection the sender lives in was revoked (a workspace admin links it again), retries_exhausted = the queue gave up, send_unconfirmed = the sending service's answer to the send never came, it answered that its browser could not tell whether the message went out, or the hand-over was cut off, and in 15 minutes nothing showed whether it left; or the code of a refusal such as not_connected), never a sentence: relay it in your own words. Set with state failed and kept when a person cancels the row (cancel_messages), null on every other state and on rows that failed before the token existed; retry_messages clears it, and so does the provider's own record of the send arriving later (the row turns sent)."
+              description: "Why the last dispatch failed, as a reason TOKEN (browser_unreachable = the sender's browser is not running, delay_not_elapsed = too soon after the last send from this sender profile, gtm_unavailable = the sending service did not answer, gtm_connection_revoked = the workspace connection the sender lives in was revoked (a workspace admin links it again), retries_exhausted = the queue gave up, daily_limit_exceeded, outside_sending_window or send_transient = the mailbox's provider or its sending limits refused a person's email three times within a minute and named no time to try again (with a time it waits instead, see wait), send_unconfirmed = the sending service's answer to the send never came, it answered that its browser could not tell whether the message went out, or the hand-over was cut off, and in 15 minutes nothing showed whether it left; or the code of a refusal such as not_connected), never a sentence: relay it in your own words. Set with state failed and kept when a person cancels the row (cancel_messages), null on every other state and on rows that failed before the token existed; retry_messages clears it, and so does the provider's own record of the send arriving later (the row turns sent)."
             scheduled_at:
               type: string
               nullable: true
@@ -6783,7 +6783,7 @@ components:
               nullable: true
               enum:
                 - lead_replied
-              description: "Why a person's scheduled message waits past its time: lead_replied = the lead answered first, in this thread or another thread of the same person, so it is paused and a task asks a person. Naming a time with update_message sends it; cancel_messages drops it. Null otherwise."
+              description: "Why a person's message is paused: lead_replied = the lead answered before it left, in this thread or another thread of the same person. Paused are the scheduled ones, the ones that waited for a limit or a window and the ones written over 15 minutes before. A task asks a person: update_message with scheduled_at null sends it now, a time ahead schedules it, cancel_messages drops it. Null otherwise; an AI SDR message is withdrawn by the lead's answer instead, never paused."
             cc:
               type: array
               nullable: true
@@ -7212,7 +7212,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -7697,7 +7697,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -7901,7 +7901,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -8372,7 +8372,7 @@ components:
                 - delivered
                 - failed
                 - canceled
-              description: "pending_approval = an AI draft awaiting you; queued = accepted, not out yet (it may be in the middle of its hand-over to the provider); sent/delivered = out; failed = the send did not leave (failure_reason says why, retry_messages sends it again, cancel_messages drops it); canceled = a dismissed draft, a withdrawn or canceled send: it never went out, and it is not on the thread."
+              description: "pending_approval = an AI draft awaiting you; queued = accepted, not out yet: on its way, scheduled (scheduled_at), waiting for a limit, a window or its sender (wait on the reads says for what and until when), or paused by the lead's answer (hold_reason), which only a person's word sends; sent/delivered = out; failed = the send did not leave (failure_reason says why, retry_messages sends it again, cancel_messages drops it); canceled = a dismissed draft, a withdrawn or canceled send: it never went out, and it is not on the thread."
             origin:
               type: string
               enum:
@@ -8648,7 +8648,7 @@ components:
             failure_reason:
               type: string
               nullable: true
-              description: "Why the last dispatch failed, as a reason TOKEN (browser_unreachable = the sender's browser is not running, delay_not_elapsed = too soon after the last send from this sender profile, gtm_unavailable = the sending service did not answer, gtm_connection_revoked = the workspace connection the sender lives in was revoked (a workspace admin links it again), retries_exhausted = the queue gave up, send_unconfirmed = the sending service's answer to the send never came, it answered that its browser could not tell whether the message went out, or the hand-over was cut off, and in 15 minutes nothing showed whether it left; or the code of a refusal such as not_connected), never a sentence: relay it in your own words. Set with state failed and kept when a person cancels the row (cancel_messages), null on every other state and on rows that failed before the token existed; retry_messages clears it, and so does the provider's own record of the send arriving later (the row turns sent)."
+              description: "Why the last dispatch failed, as a reason TOKEN (browser_unreachable = the sender's browser is not running, delay_not_elapsed = too soon after the last send from this sender profile, gtm_unavailable = the sending service did not answer, gtm_connection_revoked = the workspace connection the sender lives in was revoked (a workspace admin links it again), retries_exhausted = the queue gave up, daily_limit_exceeded, outside_sending_window or send_transient = the mailbox's provider or its sending limits refused a person's email three times within a minute and named no time to try again (with a time it waits instead, see wait), send_unconfirmed = the sending service's answer to the send never came, it answered that its browser could not tell whether the message went out, or the hand-over was cut off, and in 15 minutes nothing showed whether it left; or the code of a refusal such as not_connected), never a sentence: relay it in your own words. Set with state failed and kept when a person cancels the row (cancel_messages), null on every other state and on rows that failed before the token existed; retry_messages clears it, and so does the provider's own record of the send arriving later (the row turns sent)."
             scheduled_at:
               type: string
               nullable: true
@@ -8658,7 +8658,7 @@ components:
               nullable: true
               enum:
                 - lead_replied
-              description: "Why a person's scheduled message waits past its time: lead_replied = the lead answered first, in this thread or another thread of the same person, so it is paused and a task asks a person. Naming a time with update_message sends it; cancel_messages drops it. Null otherwise."
+              description: "Why a person's message is paused: lead_replied = the lead answered before it left, in this thread or another thread of the same person. Paused are the scheduled ones, the ones that waited for a limit or a window and the ones written over 15 minutes before. A task asks a person: update_message with scheduled_at null sends it now, a time ahead schedules it, cancel_messages drops it. Null otherwise; an AI SDR message is withdrawn by the lead's answer instead, never paused."
             cc:
               type: array
               nullable: true
@@ -9160,7 +9160,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -9364,7 +9364,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -12705,7 +12705,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -14002,7 +14002,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -14456,7 +14456,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -14660,7 +14660,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -21525,7 +21525,7 @@ components:
                     type: string
                 required:
                   - sid
-              description: The 30 newest MessageDomain rows (ub_ms_...), created_at DESC, drafts included. Older history pages through search_messages (see search_messages).
+              description: "The 30 newest MessageDomain rows (ub_ms_...), created_at DESC, drafts included, each with wait beside it: why a queued one has not left and when it is tried next, null when nothing holds it. Older history pages through search_messages (see search_messages)."
             events_tail:
               type: array
               items:
@@ -21945,7 +21945,7 @@ components:
                 - delivered
                 - failed
                 - canceled
-              description: "pending_approval = an AI draft awaiting you; queued = accepted, not out yet (it may be in the middle of its hand-over to the provider); sent/delivered = out; failed = the send did not leave (failure_reason says why, retry_messages sends it again, cancel_messages drops it); canceled = a dismissed draft, a withdrawn or canceled send: it never went out, and it is not on the thread."
+              description: "pending_approval = an AI draft awaiting you; queued = accepted, not out yet: on its way, scheduled (scheduled_at), waiting for a limit, a window or its sender (wait on the reads says for what and until when), or paused by the lead's answer (hold_reason), which only a person's word sends; sent/delivered = out; failed = the send did not leave (failure_reason says why, retry_messages sends it again, cancel_messages drops it); canceled = a dismissed draft, a withdrawn or canceled send: it never went out, and it is not on the thread."
             origin:
               type: string
               enum:
@@ -22221,7 +22221,7 @@ components:
             failure_reason:
               type: string
               nullable: true
-              description: "Why the last dispatch failed, as a reason TOKEN (browser_unreachable = the sender's browser is not running, delay_not_elapsed = too soon after the last send from this sender profile, gtm_unavailable = the sending service did not answer, gtm_connection_revoked = the workspace connection the sender lives in was revoked (a workspace admin links it again), retries_exhausted = the queue gave up, send_unconfirmed = the sending service's answer to the send never came, it answered that its browser could not tell whether the message went out, or the hand-over was cut off, and in 15 minutes nothing showed whether it left; or the code of a refusal such as not_connected), never a sentence: relay it in your own words. Set with state failed and kept when a person cancels the row (cancel_messages), null on every other state and on rows that failed before the token existed; retry_messages clears it, and so does the provider's own record of the send arriving later (the row turns sent)."
+              description: "Why the last dispatch failed, as a reason TOKEN (browser_unreachable = the sender's browser is not running, delay_not_elapsed = too soon after the last send from this sender profile, gtm_unavailable = the sending service did not answer, gtm_connection_revoked = the workspace connection the sender lives in was revoked (a workspace admin links it again), retries_exhausted = the queue gave up, daily_limit_exceeded, outside_sending_window or send_transient = the mailbox's provider or its sending limits refused a person's email three times within a minute and named no time to try again (with a time it waits instead, see wait), send_unconfirmed = the sending service's answer to the send never came, it answered that its browser could not tell whether the message went out, or the hand-over was cut off, and in 15 minutes nothing showed whether it left; or the code of a refusal such as not_connected), never a sentence: relay it in your own words. Set with state failed and kept when a person cancels the row (cancel_messages), null on every other state and on rows that failed before the token existed; retry_messages clears it, and so does the provider's own record of the send arriving later (the row turns sent)."
             scheduled_at:
               type: string
               nullable: true
@@ -22231,7 +22231,7 @@ components:
               nullable: true
               enum:
                 - lead_replied
-              description: "Why a person's scheduled message waits past its time: lead_replied = the lead answered first, in this thread or another thread of the same person, so it is paused and a task asks a person. Naming a time with update_message sends it; cancel_messages drops it. Null otherwise."
+              description: "Why a person's message is paused: lead_replied = the lead answered before it left, in this thread or another thread of the same person. Paused are the scheduled ones, the ones that waited for a limit or a window and the ones written over 15 minutes before. A task asks a person: update_message with scheduled_at null sends it now, a time ahead schedules it, cancel_messages drops it. Null otherwise; an AI SDR message is withdrawn by the lead's answer instead, never paused."
             cc:
               type: array
               nullable: true
@@ -26464,7 +26464,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -26668,7 +26668,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -26978,7 +26978,7 @@ components:
                               - type: array
                                 items: {}
                               - {}
-                        description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                        description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                       warmup_config:
                         type: object
                         nullable: true
@@ -28049,7 +28049,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -28253,7 +28253,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -28516,17 +28516,19 @@ components:
                     description: "The cap row (ln_sm_…): pass it to update_sender_profile_linkedin_limit."
                   limit_type:
                     type: string
-                    description: "The action the row budgets: send_connection_requests, send_messages, send_inmails, visit_profiles, react_posts, comment_posts, endorse_skills, and the two umbrella buckets networking_general and messaging_general."
+                    description: "The action the row budgets. The outreach: send_connection_requests, send_messages, send_inmails, visit_profiles, react_posts, comment_posts, endorse_skills, and the two umbrella buckets networking_general and messaging_general. Then what the account reads for your tables: enrichment (the people's and companies' pages it opens to fill rows, and the posts that a workflow's Like latest post and Comment latest post steps read first) and search_and_list_reading (searches and lists). Both fill on ordinary days. A spent search_and_list_reading holds no send; a spent enrichment holds those two steps until the day turns, and nothing else of the outreach."
                   daily_limit:
                     type: integer
                     nullable: true
+                    description: The limit in force today, with the automatic caps on and off. What is left today = daily_limit - done_today_count, never below 0.
                   target_limit:
                     type: integer
                     nullable: true
+                    description: "Your own ceiling while the automatic caps are on: daily_limit never goes above it. Null = none."
                   smart_limit:
                     type: integer
                     nullable: true
-                    description: The cap in force today while the automatic caps are on.
+                    description: "The warm-up's own number, from which daily_limit is set while the automatic caps are on; out of date while they are off. Never read it as the limit: that is daily_limit."
                   learned_ceiling:
                     type: integer
                     nullable: true
@@ -28534,12 +28536,15 @@ components:
                   delay_in_seconds:
                     type: integer
                     nullable: true
+                    description: The shortest gap between two actions of the type.
                   done_today_count:
                     type: integer
                     nullable: true
+                    description: What counts against daily_limit today, the account's own day. Replies to people who wrote spend no limit and are not in it, so the account can have sent more messages than this.
                   done_7d_count:
                     type: integer
                     nullable: true
+                    description: The same over the last 7 days.
                   smart_limits_enabled:
                     type: boolean
                     nullable: true
@@ -28550,15 +28555,15 @@ components:
                   status:
                     type: string
                     nullable: true
-                    description: The row's status, e.g. active or held.
+                    description: active, held (the day's limit is spent, until hold_till) or linkedin_blocked (LinkedIn's own limit, until linkedin_quota_hit_till).
                   hold_till:
                     type: string
                     nullable: true
-                    description: "ISO 8601 UTC: nothing of this type goes out before then. reset_hold lifts it."
+                    description: "ISO 8601 UTC: the day's limit is spent, and what counts against it waits until then; a reply does not. To go on today raise the limit and send reset_hold in one call: daily_limit while the automatic caps are off; while they are on (the default) daily_limit is 409, and target_limit helps where it is what keeps daily_limit down."
                   linkedin_quota_hit_till:
                     type: string
                     nullable: true
-                    description: "ISO 8601 UTC: LinkedIn's own quota refuses until then."
+                    description: "ISO 8601 UTC: LinkedIn itself refused an action of the type, and none goes out until then, a reply neither. Nothing ends it early."
                   last_reset_at:
                     type: string
                     nullable: true
@@ -28578,7 +28583,7 @@ components:
                   - hold_till
                   - linkedin_quota_hit_till
                   - last_reset_at
-              description: One row per outreach action type, read live. Empty on a sender profile with no LinkedIn account.
+              description: "One row per limit type, read live: the outreach first, then enrichment and search_and_list_reading. A type the account holds no row for is left out; empty on a sender profile with no LinkedIn account."
             smart_limits_enabled:
               type: boolean
               nullable: true
@@ -28696,7 +28701,7 @@ components:
                       limit_type:
                         type: string
                         nullable: true
-                        description: The action type the refusal counts against (send_connection_requests, send_inmails, …); null when it could not be attributed.
+                        description: The limit type the refusal counts against, by the names of result.linkedin (send_connection_requests, send_inmails, search_and_list_reading, …); null when it could not be attributed.
                       reason:
                         type: string
                         nullable: true
@@ -29068,7 +29073,7 @@ components:
                 - delivered
                 - failed
                 - canceled
-              description: "pending_approval = an AI draft awaiting you; queued = accepted, not out yet (it may be in the middle of its hand-over to the provider); sent/delivered = out; failed = the send did not leave (failure_reason says why, retry_messages sends it again, cancel_messages drops it); canceled = a dismissed draft, a withdrawn or canceled send: it never went out, and it is not on the thread."
+              description: "pending_approval = an AI draft awaiting you; queued = accepted, not out yet: on its way, scheduled (scheduled_at), waiting for a limit, a window or its sender (wait on the reads says for what and until when), or paused by the lead's answer (hold_reason), which only a person's word sends; sent/delivered = out; failed = the send did not leave (failure_reason says why, retry_messages sends it again, cancel_messages drops it); canceled = a dismissed draft, a withdrawn or canceled send: it never went out, and it is not on the thread."
             origin:
               type: string
               enum:
@@ -29344,7 +29349,7 @@ components:
             failure_reason:
               type: string
               nullable: true
-              description: "Why the last dispatch failed, as a reason TOKEN (browser_unreachable = the sender's browser is not running, delay_not_elapsed = too soon after the last send from this sender profile, gtm_unavailable = the sending service did not answer, gtm_connection_revoked = the workspace connection the sender lives in was revoked (a workspace admin links it again), retries_exhausted = the queue gave up, send_unconfirmed = the sending service's answer to the send never came, it answered that its browser could not tell whether the message went out, or the hand-over was cut off, and in 15 minutes nothing showed whether it left; or the code of a refusal such as not_connected), never a sentence: relay it in your own words. Set with state failed and kept when a person cancels the row (cancel_messages), null on every other state and on rows that failed before the token existed; retry_messages clears it, and so does the provider's own record of the send arriving later (the row turns sent)."
+              description: "Why the last dispatch failed, as a reason TOKEN (browser_unreachable = the sender's browser is not running, delay_not_elapsed = too soon after the last send from this sender profile, gtm_unavailable = the sending service did not answer, gtm_connection_revoked = the workspace connection the sender lives in was revoked (a workspace admin links it again), retries_exhausted = the queue gave up, daily_limit_exceeded, outside_sending_window or send_transient = the mailbox's provider or its sending limits refused a person's email three times within a minute and named no time to try again (with a time it waits instead, see wait), send_unconfirmed = the sending service's answer to the send never came, it answered that its browser could not tell whether the message went out, or the hand-over was cut off, and in 15 minutes nothing showed whether it left; or the code of a refusal such as not_connected), never a sentence: relay it in your own words. Set with state failed and kept when a person cancels the row (cancel_messages), null on every other state and on rows that failed before the token existed; retry_messages clears it, and so does the provider's own record of the send arriving later (the row turns sent)."
             scheduled_at:
               type: string
               nullable: true
@@ -29354,7 +29359,7 @@ components:
               nullable: true
               enum:
                 - lead_replied
-              description: "Why a person's scheduled message waits past its time: lead_replied = the lead answered first, in this thread or another thread of the same person, so it is paused and a task asks a person. Naming a time with update_message sends it; cancel_messages drops it. Null otherwise."
+              description: "Why a person's message is paused: lead_replied = the lead answered before it left, in this thread or another thread of the same person. Paused are the scheduled ones, the ones that waited for a limit or a window and the ones written over 15 minutes before. A task asks a person: update_message with scheduled_at null sends it now, a time ahead schedules it, cancel_messages drops it. Null otherwise; an AI SDR message is withdrawn by the lead's answer instead, never paused."
             cc:
               type: array
               nullable: true
@@ -30689,7 +30694,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -30893,7 +30898,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -31783,7 +31788,7 @@ components:
                 - delivered
                 - failed
                 - canceled
-              description: "pending_approval = an AI draft awaiting you; queued = accepted, not out yet (it may be in the middle of its hand-over to the provider); sent/delivered = out; failed = the send did not leave (failure_reason says why, retry_messages sends it again, cancel_messages drops it); canceled = a dismissed draft, a withdrawn or canceled send: it never went out, and it is not on the thread."
+              description: "pending_approval = an AI draft awaiting you; queued = accepted, not out yet: on its way, scheduled (scheduled_at), waiting for a limit, a window or its sender (wait on the reads says for what and until when), or paused by the lead's answer (hold_reason), which only a person's word sends; sent/delivered = out; failed = the send did not leave (failure_reason says why, retry_messages sends it again, cancel_messages drops it); canceled = a dismissed draft, a withdrawn or canceled send: it never went out, and it is not on the thread."
             origin:
               type: string
               enum:
@@ -32059,7 +32064,7 @@ components:
             failure_reason:
               type: string
               nullable: true
-              description: "Why the last dispatch failed, as a reason TOKEN (browser_unreachable = the sender's browser is not running, delay_not_elapsed = too soon after the last send from this sender profile, gtm_unavailable = the sending service did not answer, gtm_connection_revoked = the workspace connection the sender lives in was revoked (a workspace admin links it again), retries_exhausted = the queue gave up, send_unconfirmed = the sending service's answer to the send never came, it answered that its browser could not tell whether the message went out, or the hand-over was cut off, and in 15 minutes nothing showed whether it left; or the code of a refusal such as not_connected), never a sentence: relay it in your own words. Set with state failed and kept when a person cancels the row (cancel_messages), null on every other state and on rows that failed before the token existed; retry_messages clears it, and so does the provider's own record of the send arriving later (the row turns sent)."
+              description: "Why the last dispatch failed, as a reason TOKEN (browser_unreachable = the sender's browser is not running, delay_not_elapsed = too soon after the last send from this sender profile, gtm_unavailable = the sending service did not answer, gtm_connection_revoked = the workspace connection the sender lives in was revoked (a workspace admin links it again), retries_exhausted = the queue gave up, daily_limit_exceeded, outside_sending_window or send_transient = the mailbox's provider or its sending limits refused a person's email three times within a minute and named no time to try again (with a time it waits instead, see wait), send_unconfirmed = the sending service's answer to the send never came, it answered that its browser could not tell whether the message went out, or the hand-over was cut off, and in 15 minutes nothing showed whether it left; or the code of a refusal such as not_connected), never a sentence: relay it in your own words. Set with state failed and kept when a person cancels the row (cancel_messages), null on every other state and on rows that failed before the token existed; retry_messages clears it, and so does the provider's own record of the send arriving later (the row turns sent)."
             scheduled_at:
               type: string
               nullable: true
@@ -32069,7 +32074,7 @@ components:
               nullable: true
               enum:
                 - lead_replied
-              description: "Why a person's scheduled message waits past its time: lead_replied = the lead answered first, in this thread or another thread of the same person, so it is paused and a task asks a person. Naming a time with update_message sends it; cancel_messages drops it. Null otherwise."
+              description: "Why a person's message is paused: lead_replied = the lead answered before it left, in this thread or another thread of the same person. Paused are the scheduled ones, the ones that waited for a limit or a window and the ones written over 15 minutes before. A task asks a person: update_message with scheduled_at null sends it now, a time ahead schedules it, cancel_messages drops it. Null otherwise; an AI SDR message is withdrawn by the lead's answer instead, never paused."
             cc:
               type: array
               nullable: true
@@ -41187,7 +41192,7 @@ components:
                           type: string
                       required:
                         - sid
-                    description: The 30 newest MessageDomain rows (ub_ms_...), created_at DESC, drafts included. Older history pages through search_messages (see search_messages).
+                    description: "The 30 newest MessageDomain rows (ub_ms_...), created_at DESC, drafts included, each with wait beside it: why a queued one has not left and when it is tried next, null when nothing holds it. Older history pages through search_messages (see search_messages)."
                   events_tail:
                     type: array
                     items:
@@ -41963,7 +41968,7 @@ components:
                       - delivered
                       - failed
                       - canceled
-                    description: "pending_approval = an AI draft awaiting you; queued = accepted, not out yet (it may be in the middle of its hand-over to the provider); sent/delivered = out; failed = the send did not leave (failure_reason says why, retry_messages sends it again, cancel_messages drops it); canceled = a dismissed draft, a withdrawn or canceled send: it never went out, and it is not on the thread."
+                    description: "pending_approval = an AI draft awaiting you; queued = accepted, not out yet: on its way, scheduled (scheduled_at), waiting for a limit, a window or its sender (wait on the reads says for what and until when), or paused by the lead's answer (hold_reason), which only a person's word sends; sent/delivered = out; failed = the send did not leave (failure_reason says why, retry_messages sends it again, cancel_messages drops it); canceled = a dismissed draft, a withdrawn or canceled send: it never went out, and it is not on the thread."
                   origin:
                     type: string
                     enum:
@@ -42239,7 +42244,7 @@ components:
                   failure_reason:
                     type: string
                     nullable: true
-                    description: "Why the last dispatch failed, as a reason TOKEN (browser_unreachable = the sender's browser is not running, delay_not_elapsed = too soon after the last send from this sender profile, gtm_unavailable = the sending service did not answer, gtm_connection_revoked = the workspace connection the sender lives in was revoked (a workspace admin links it again), retries_exhausted = the queue gave up, send_unconfirmed = the sending service's answer to the send never came, it answered that its browser could not tell whether the message went out, or the hand-over was cut off, and in 15 minutes nothing showed whether it left; or the code of a refusal such as not_connected), never a sentence: relay it in your own words. Set with state failed and kept when a person cancels the row (cancel_messages), null on every other state and on rows that failed before the token existed; retry_messages clears it, and so does the provider's own record of the send arriving later (the row turns sent)."
+                    description: "Why the last dispatch failed, as a reason TOKEN (browser_unreachable = the sender's browser is not running, delay_not_elapsed = too soon after the last send from this sender profile, gtm_unavailable = the sending service did not answer, gtm_connection_revoked = the workspace connection the sender lives in was revoked (a workspace admin links it again), retries_exhausted = the queue gave up, daily_limit_exceeded, outside_sending_window or send_transient = the mailbox's provider or its sending limits refused a person's email three times within a minute and named no time to try again (with a time it waits instead, see wait), send_unconfirmed = the sending service's answer to the send never came, it answered that its browser could not tell whether the message went out, or the hand-over was cut off, and in 15 minutes nothing showed whether it left; or the code of a refusal such as not_connected), never a sentence: relay it in your own words. Set with state failed and kept when a person cancels the row (cancel_messages), null on every other state and on rows that failed before the token existed; retry_messages clears it, and so does the provider's own record of the send arriving later (the row turns sent)."
                   scheduled_at:
                     type: string
                     nullable: true
@@ -42249,7 +42254,7 @@ components:
                     nullable: true
                     enum:
                       - lead_replied
-                    description: "Why a person's scheduled message waits past its time: lead_replied = the lead answered first, in this thread or another thread of the same person, so it is paused and a task asks a person. Naming a time with update_message sends it; cancel_messages drops it. Null otherwise."
+                    description: "Why a person's message is paused: lead_replied = the lead answered before it left, in this thread or another thread of the same person. Paused are the scheduled ones, the ones that waited for a limit or a window and the ones written over 15 minutes before. A task asks a person: update_message with scheduled_at null sends it now, a time ahead schedules it, cancel_messages drops it. Null otherwise; an AI SDR message is withdrawn by the lead's answer instead, never paused."
                   cc:
                     type: array
                     nullable: true
@@ -42308,6 +42313,20 @@ components:
                     type: string
                     nullable: true
                     description: "ISO 8601 UTC. Reserved: nothing writes it in v1 (a dismissed draft is state canceled, a sent message is never removed), so it is always null."
+                  wait:
+                    type: object
+                    nullable: true
+                    properties:
+                      reason:
+                        type: string
+                        description: "What holds it. send_limit_reached: the day's limit is spent, the LinkedIn account's on a linkedin message, the mailbox's on an email; until is when that day turns. outside_sending_window: the mailbox's sending window is closed (email only); until is when it opens. other: anything else that lasts over a minute, such as LinkedIn's own hold on the account's messages, a browser that restarts, a sender profile that cannot send, a workspace on a billing hold, or, for an AI SDR email, a mail provider that takes no more from the mailbox for a while."
+                      until:
+                        type: string
+                        description: "ISO 8601 UTC, ahead of the moment of the answer: when it is tried next. A try, not a promise: the limit may be spent again by then, and under other the time can move on by a quarter of an hour at a time."
+                    required:
+                      - reason
+                      - until
+                    description: "Why a queued message of ours has not left yet and when it is tried next. Never send it again: it leaves by itself once what holds it ends. Null when nothing holds it: on its way, out, failed, canceled, a draft, scheduled for later, or paused by the lead's answer (hold_reason). Messages standing one behind another in a thread carry the first one's wait. When the sender profile itself cannot send (search_sender_profiles), that is the cause to name, not the time."
                 required:
                   - sid
                   - team_sid
@@ -42348,6 +42367,7 @@ components:
                   - created_at
                   - updated_at
                   - deleted_at
+                  - wait
               included:
                 type: object
                 properties:
@@ -43205,7 +43225,7 @@ components:
                                 - type: array
                                   items: {}
                                 - {}
-                          description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                          description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                         warmup_config:
                           type: object
                           nullable: true
@@ -44172,7 +44192,7 @@ components:
                         type: string
                     required:
                       - sid
-                    description: "kind message: the MessageDomain (see search_messages), drafts included, a canceled draft never."
+                    description: "kind message: the MessageDomain with wait beside it, as search_messages gives it: wait {reason, until} says why a queued message has not left and when it is tried next, null when nothing holds it. Drafts included, a canceled draft never."
                   activity:
                     type: object
                     nullable: true
@@ -44297,7 +44317,7 @@ components:
           minLength: 18
           maxLength: 18
           pattern: ^ub_cv_
-          description: Reply into this existing thread. Exactly one of conversation_sid | new_thread, else 422 invalid_input.
+          description: Reply into this thread (exactly one of conversation_sid | new_thread, else 422). Free of the daily limit where the lead wrote on the channel within 30 days, up to 100 a day; never an InMail, nor an email with over 3 silent people in copy.
         new_thread:
           type: object
           nullable: true
@@ -44569,7 +44589,7 @@ components:
                 - delivered
                 - failed
                 - canceled
-              description: "pending_approval = an AI draft awaiting you; queued = accepted, not out yet (it may be in the middle of its hand-over to the provider); sent/delivered = out; failed = the send did not leave (failure_reason says why, retry_messages sends it again, cancel_messages drops it); canceled = a dismissed draft, a withdrawn or canceled send: it never went out, and it is not on the thread."
+              description: "pending_approval = an AI draft awaiting you; queued = accepted, not out yet: on its way, scheduled (scheduled_at), waiting for a limit, a window or its sender (wait on the reads says for what and until when), or paused by the lead's answer (hold_reason), which only a person's word sends; sent/delivered = out; failed = the send did not leave (failure_reason says why, retry_messages sends it again, cancel_messages drops it); canceled = a dismissed draft, a withdrawn or canceled send: it never went out, and it is not on the thread."
             origin:
               type: string
               enum:
@@ -44845,7 +44865,7 @@ components:
             failure_reason:
               type: string
               nullable: true
-              description: "Why the last dispatch failed, as a reason TOKEN (browser_unreachable = the sender's browser is not running, delay_not_elapsed = too soon after the last send from this sender profile, gtm_unavailable = the sending service did not answer, gtm_connection_revoked = the workspace connection the sender lives in was revoked (a workspace admin links it again), retries_exhausted = the queue gave up, send_unconfirmed = the sending service's answer to the send never came, it answered that its browser could not tell whether the message went out, or the hand-over was cut off, and in 15 minutes nothing showed whether it left; or the code of a refusal such as not_connected), never a sentence: relay it in your own words. Set with state failed and kept when a person cancels the row (cancel_messages), null on every other state and on rows that failed before the token existed; retry_messages clears it, and so does the provider's own record of the send arriving later (the row turns sent)."
+              description: "Why the last dispatch failed, as a reason TOKEN (browser_unreachable = the sender's browser is not running, delay_not_elapsed = too soon after the last send from this sender profile, gtm_unavailable = the sending service did not answer, gtm_connection_revoked = the workspace connection the sender lives in was revoked (a workspace admin links it again), retries_exhausted = the queue gave up, daily_limit_exceeded, outside_sending_window or send_transient = the mailbox's provider or its sending limits refused a person's email three times within a minute and named no time to try again (with a time it waits instead, see wait), send_unconfirmed = the sending service's answer to the send never came, it answered that its browser could not tell whether the message went out, or the hand-over was cut off, and in 15 minutes nothing showed whether it left; or the code of a refusal such as not_connected), never a sentence: relay it in your own words. Set with state failed and kept when a person cancels the row (cancel_messages), null on every other state and on rows that failed before the token existed; retry_messages clears it, and so does the provider's own record of the send arriving later (the row turns sent)."
             scheduled_at:
               type: string
               nullable: true
@@ -44855,7 +44875,7 @@ components:
               nullable: true
               enum:
                 - lead_replied
-              description: "Why a person's scheduled message waits past its time: lead_replied = the lead answered first, in this thread or another thread of the same person, so it is paused and a task asks a person. Naming a time with update_message sends it; cancel_messages drops it. Null otherwise."
+              description: "Why a person's message is paused: lead_replied = the lead answered before it left, in this thread or another thread of the same person. Paused are the scheduled ones, the ones that waited for a limit or a window and the ones written over 15 minutes before. A task asks a person: update_message with scheduled_at null sends it now, a time ahead schedules it, cancel_messages drops it. Null otherwise; an AI SDR message is withdrawn by the lead's answer instead, never paused."
             cc:
               type: array
               nullable: true
@@ -46538,7 +46558,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -47045,7 +47065,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -47249,7 +47269,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -52798,7 +52818,7 @@ components:
         scheduled_at:
           type: string
           nullable: true
-          description: "ISO 8601 UTC. A draft: applied at approval, null = at once. A scheduled message: the new time, not in the past (422 scheduled_at_passed); null sends it now, and any time lifts a pause."
+          description: "ISO 8601 UTC. A draft: applied at approval, null = at once. A scheduled or paused message: the new time, not in the past (422 scheduled_at_passed), or null to send it now; either lifts the pause."
     UpdateMessageResponse:
       type: object
       properties:
@@ -52851,7 +52871,7 @@ components:
                 - delivered
                 - failed
                 - canceled
-              description: "pending_approval = an AI draft awaiting you; queued = accepted, not out yet (it may be in the middle of its hand-over to the provider); sent/delivered = out; failed = the send did not leave (failure_reason says why, retry_messages sends it again, cancel_messages drops it); canceled = a dismissed draft, a withdrawn or canceled send: it never went out, and it is not on the thread."
+              description: "pending_approval = an AI draft awaiting you; queued = accepted, not out yet: on its way, scheduled (scheduled_at), waiting for a limit, a window or its sender (wait on the reads says for what and until when), or paused by the lead's answer (hold_reason), which only a person's word sends; sent/delivered = out; failed = the send did not leave (failure_reason says why, retry_messages sends it again, cancel_messages drops it); canceled = a dismissed draft, a withdrawn or canceled send: it never went out, and it is not on the thread."
             origin:
               type: string
               enum:
@@ -53127,7 +53147,7 @@ components:
             failure_reason:
               type: string
               nullable: true
-              description: "Why the last dispatch failed, as a reason TOKEN (browser_unreachable = the sender's browser is not running, delay_not_elapsed = too soon after the last send from this sender profile, gtm_unavailable = the sending service did not answer, gtm_connection_revoked = the workspace connection the sender lives in was revoked (a workspace admin links it again), retries_exhausted = the queue gave up, send_unconfirmed = the sending service's answer to the send never came, it answered that its browser could not tell whether the message went out, or the hand-over was cut off, and in 15 minutes nothing showed whether it left; or the code of a refusal such as not_connected), never a sentence: relay it in your own words. Set with state failed and kept when a person cancels the row (cancel_messages), null on every other state and on rows that failed before the token existed; retry_messages clears it, and so does the provider's own record of the send arriving later (the row turns sent)."
+              description: "Why the last dispatch failed, as a reason TOKEN (browser_unreachable = the sender's browser is not running, delay_not_elapsed = too soon after the last send from this sender profile, gtm_unavailable = the sending service did not answer, gtm_connection_revoked = the workspace connection the sender lives in was revoked (a workspace admin links it again), retries_exhausted = the queue gave up, daily_limit_exceeded, outside_sending_window or send_transient = the mailbox's provider or its sending limits refused a person's email three times within a minute and named no time to try again (with a time it waits instead, see wait), send_unconfirmed = the sending service's answer to the send never came, it answered that its browser could not tell whether the message went out, or the hand-over was cut off, and in 15 minutes nothing showed whether it left; or the code of a refusal such as not_connected), never a sentence: relay it in your own words. Set with state failed and kept when a person cancels the row (cancel_messages), null on every other state and on rows that failed before the token existed; retry_messages clears it, and so does the provider's own record of the send arriving later (the row turns sent)."
             scheduled_at:
               type: string
               nullable: true
@@ -53137,7 +53157,7 @@ components:
               nullable: true
               enum:
                 - lead_replied
-              description: "Why a person's scheduled message waits past its time: lead_replied = the lead answered first, in this thread or another thread of the same person, so it is paused and a task asks a person. Naming a time with update_message sends it; cancel_messages drops it. Null otherwise."
+              description: "Why a person's message is paused: lead_replied = the lead answered before it left, in this thread or another thread of the same person. Paused are the scheduled ones, the ones that waited for a limit or a window and the ones written over 15 minutes before. A task asks a person: update_message with scheduled_at null sends it now, a time ahead schedules it, cancel_messages drops it. Null otherwise; an AI SDR message is withdrawn by the lead's answer instead, never paused."
             cc:
               type: array
               nullable: true
@@ -53293,7 +53313,7 @@ components:
           type: integer
           minimum: 1
           maximum: 1000
-          description: Actions a day for this limit type, clamped to the workspace plan, so the stored value can come back lower.
+          description: "Actions a day for this limit type, clamped to the workspace plan, so the stored value can come back lower. While the automatic caps are on they set it: 409 smart_limits_governed, change target_limit."
         target_limit:
           type: integer
           nullable: true
@@ -53310,7 +53330,7 @@ components:
           description: Let the learned ceiling rise over time towards target_limit.
         reset_hold:
           type: boolean
-          description: true lifts an active hold (hold_till) in the same write, so the account resumes now instead of waiting it out.
+          description: true ends the hold of a spent day (hold_till) in the same write. A day whose limit is still spent is held again at once, so raise the limit in the same call. Never ends LinkedIn's own block (linkedin_quota_hit_till).
         smart_limits_enabled:
           type: boolean
           description: "The account's switch, every bucket at once: true lets the caps ramp with the account, false holds every bucket at its number. A real flip puts the rows back on the defaults first, then the row's edit lands. Alone, it is the whole write."
@@ -53406,7 +53426,7 @@ components:
               type: integer
               minimum: 1
               maximum: 2000
-              description: Messages a day from this mailbox.
+              description: Emails a day from this mailbox; a reply to somebody who wrote is not counted. An email that waits for the limit is tried at once when it is raised.
             min_interval_seconds:
               type: integer
               minimum: 10
@@ -53727,7 +53747,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true
@@ -54234,7 +54254,7 @@ components:
                           - type: array
                             items: {}
                           - {}
-                    description: The mailbox's daily cap, its minimum gap between sends and its own window, as last read from the mailbox. Edited through update_sender_profile_mailbox.
+                    description: The mailbox's daily limit, its minimum gap between sends and its own window, as last read from the mailbox. An email that meets the limit or the window waits and leaves by itself; a reply to somebody who wrote spends no limit, and waits for the window alone. Edited through update_sender_profile_mailbox.
                   warmup_config:
                     type: object
                     nullable: true

@@ -1,6 +1,6 @@
 ---
 title: "Smart limits and warmup"
-description: "Each LinkedIn action of a sender profile has a daily limit and a delay (defaults: 25 connection requests a day 30 s apart, 50 messages 10 s apart, 30 InMails 22 s apart, 50 profile visits 10 s apart). Smart limits, on by default, bound them by a warmup score (0 to 100, checked about every 22 hours inside the account's sync hours), can raise one to one and a half times its default at full health, and can cut one after LinkedIn refuses it. LinkedIn's own limit on invitations holds connection requests until the account's next day, at least 12 hours, and any other refused action is blocked for 3 or 24 hours, whether Smart limits are on or off. The daily limits are split between workflows by priority (high 3, medium 2, low 1). A mailbox has its own daily limit (1 to 2,000, 100 by default), interval (10 to 3,600 seconds, 60 by default) and a sending ramp (8 a day, plus 4 a day by default). A sender profile's sent counts include connection requests sent by hand on LinkedIn, which the daily limit never holds and Done today does not count, so a day can read above the limit."
+description: "Each LinkedIn action of a sender profile has a daily limit and a delay (defaults: 25 connection requests a day 30 s apart, 50 messages 10 s apart, 30 InMails 22 s apart, 50 profile visits 10 s apart). Smart limits, on by default, bound them by a warmup score (0 to 100, checked about every 22 hours inside the account's sync hours), can raise one to one and a half times its default at full health, and can cut one after LinkedIn refuses it. LinkedIn's own limit on invitations holds connection requests until the account's next day, at least 12 hours, and any other refused action is blocked for 3 or 24 hours, whether Smart limits are on or off. A reply to a person who wrote spends no daily limit, and a used-up one does not hold it. The daily limits are split between workflows by priority (high 3, medium 2, low 1). A mailbox has its own daily limit (1 to 2,000, 100 by default), interval (10 to 3,600 seconds, 60 by default) and a sending ramp (8 a day, plus 4 a day by default). A sender profile's sent counts include connection requests sent by hand on LinkedIn, which the daily limit never holds and Done today does not count, so a day can read above the limit."
 ---
 
 Every LinkedIn action a sender profile takes has a daily limit and a shortest delay between two of them, and every mailbox has its own daily limit and interval. Smart limits manage the LinkedIn numbers for you: an account starts where its history allows, gets more room as it proves itself, and backs off when LinkedIn pushes back.
@@ -11,17 +11,24 @@ A sender profile's LinkedIn limits are on its **LinkedIn** tab, on [https://app.
 
 | Column | What it is |
 |---|---|
-| **LinkedIn task** | The action, under its group (**Networking**, **Messaging**, **Engagement**), each group with what it did of its limits today |
-| **Done today** | How many went out today |
-| **Daily limit** | The most a day. With Smart limits on, they set it |
+| **LinkedIn task** | The action, under its group (**Networking**, **Messaging**, **Engagement**, **Data**), each group with what it did of its limits today, such as **15 of 55 today** |
+| **Done today** | How much of the day's limit is used, with what is left of it on the line below, such as **18 left** |
+| **Daily limit** | The most a day, and the number **Done today** counts against, with Smart limits on and off. With Smart limits on, they set it |
 | **Target** | Shown while Smart limits are on: a ceiling of your own (0 to 1,000). The daily limit never goes above it, nor below 1 a day |
 | **Delay** | The shortest gap between two actions of that kind |
 
-A held action's row reads **Held until** a time under its **Done today** count, or **Blocked by LinkedIn until** a time. A day runs from midnight in the time zone of the account's [sync hours](/kb/sender-profiles/cloud-browser-and-proxies#what-are-a-linkedin-account%E2%80%99s-sync-hours), the workspace's unless that was changed since. Through the API, [`read_sender_profile_limits`](/api-reference/unibox/sender_profiles/read-sender-profile-caps) returns the same rows (`daily_limit`, `target_limit`, `smart_limit`, `delay_in_seconds`, `done_today_count`, `status`, `hold_till`, `linkedin_quota_hit_till`), and [`update_sender_profile_linkedin_limit`](/api-reference/unibox/sender_profiles/update-a-sender-profile-linkedin-cap) changes one.
+A held action's row reads **Held until** a time under its **Done today** count, or **Blocked by LinkedIn until** a time. A day runs from midnight in the time zone of the account's [sync hours](/kb/sender-profiles/cloud-browser-and-proxies#what-are-a-linkedin-account%E2%80%99s-sync-hours), the workspace's unless that was changed since. Through the API, [`read_sender_profile_limits`](/api-reference/unibox/sender_profiles/read-sender-profile-caps) returns the same rows (`daily_limit`, `target_limit`, `delay_in_seconds`, `done_today_count`, `status`, `hold_till`, `linkedin_quota_hit_till`: the limit in force is `daily_limit`, never `smart_limit`, which is the warmup's own number), and [`update_sender_profile_linkedin_limit`](/api-reference/unibox/sender_profiles/update-a-sender-profile-linkedin-cap) changes one.
 
-<Frame caption="Auto tasks and daily limits with Smart limits on: each LinkedIn task's Done today, Daily limit, Target and Delay under Networking, Messaging and Engagement. Send connection request has done 15 of its 15 and reads Held until Tomorrow, 01:00.">
-  <img src="/images/kb/sender-profiles/limits-card.png" alt="The Auto tasks and daily limits card with the Auto-warmup mark and the Smart limits switch on, the Daily limit and Delay fields locked and the Target fields open. Rows sit under Networking (15 of 55 today), Messaging (7 of 155 today) and Engagement (11 of 125 today). Send connection request reads 15 of 15 and Held until Tomorrow, 01:00, with a daily limit of 15, a Target of 30 and a 30 s delay. Send message reads 7 of 25 with a Target of 40, and Visit profile 11 of 35 with a Target of 60. Six rows read No data under their count, and Connections limit vs market reads No data." />
-</Frame>
+## What are the limits on reading searches and profiles?
+
+**Data**, the last group of **Auto tasks and daily limits**, holds the two limits of what a LinkedIn account reads for your tables. They are apart from the sending limits: reading never takes from a message. A used-up reading limit holds two workflow steps and nothing else that you send: **Like latest post** and **Comment latest post** read the person's posts first, on **Profile enrichment**, so with that limit used up they wait until the account's day turns.
+
+| LinkedIn task | What spends it | By default |
+|---|---|---|
+| **Read searches and lists** | A page of a LinkedIn or Sales Navigator search, a list, or the network and inbox pages that a data source reads on the account (25 people a page on Sales Navigator) | 100 a day |
+| **Profile enrichment** | A person's or a company's page the account opens to fill a row, and the posts it reads, for a column or before a **Like latest post** or **Comment latest post** step | 80 a day |
+
+An import uses the first one up on ordinary days: the row then reads **Held until** a time, the import says [**On hold until** the same time](/kb/tables/add-people-and-companies#what-does-a-linkedin-import-show-while-it-runs), and it goes on by itself from the page it stopped at. Both are set the way the other rows are, by hand with Smart limits off and by a **Target** with them on, and over the API they are the last two rows `read_sender_profile_limits` answers. The webhook events `sender-profiles.limit-reached` and `sender-profiles.limit-released` never fire for these two.
 
 ## When do a new LinkedIn account's limits appear?
 
@@ -43,7 +50,7 @@ A LinkedIn account at full health works up to these numbers by default, and an a
 | **Comment on post** | 30 | 30 s |
 | **Endorse skills** | 30 | 7 s |
 
-Each delay varies by up to 20% from one action to the next, and actions of one kind leave one at a time, never in a burst. An action that reaches its daily limit waits for the next day and then goes out on its own: nothing is lost, and nothing needs to be queued again.
+Each delay varies by up to 20% from one action to the next, and actions of one kind leave one at a time, never in a burst. An action that reaches its daily limit waits for the next day and then goes out on its own: nothing is lost, and nothing needs to be queued again. An answer to a person who wrote to you does not wait: see [does a reply count against the daily limit](#does-a-reply-count-against-the-daily-limit).
 
 ## How do Smart limits set the daily limit?
 
@@ -88,6 +95,19 @@ The fastest way to warm an account up is to use it, every working day, within it
 ## Can the daily limit of a LinkedIn action go above its default?
 
 Yes, up to one and a half times the default (38 connection requests a day), while Smart limits are on and the account is at full health. An action whose daily limit sits at its ceiling (a warmup score of 100, no lower **Target**) and is used up on 3 days gets a ceiling 10% higher, then again at most every 7 days after 3 more such days. A LinkedIn refusal cuts the ceiling back. Either flip of the Smart limits switch sets every **Target** to the action's default daily limit, which holds the daily limit there until the **Target** is raised or cleared.
+
+## Does a reply count against the daily limit?
+
+No. A message into a conversation where the person wrote within the last 30 days is a reply: it spends none of the daily limit, and it leaves at once even when the limit is used up. That holds for a reply you send from Unibox, one the AI SDR writes and one sent over the API with [`send_message`](/api-reference/unibox/messages/write-send-or-reply-to-a-message), on LinkedIn and by email. Email joins with the email servers' first update after 24 December 2026: until then an email reply counts like any other email. **Done today** does not count replies, so an account can send more messages in a day than its limit says.
+
+A message counts like any other when:
+
+- the person has not written on that channel of the thread in the last 30 days: an answer by email does not make the LinkedIn message a reply, and an out-of-office is no answer
+- it is an InMail that opens a conversation, a first message, or a step of a workflow
+- 100 replies left the same LinkedIn account or mailbox that day already
+- it is an email with more than three people in copy, **Cc** and **Bcc** together, who never wrote in the thread. The mailbox's standing copy (the **BCC** on its card) goes with every email, so its addresses are among them
+
+A reply still waits for LinkedIn's own block, for a mailbox's own sending window, and while the account cannot send.
 
 ## Why does a sender profile show more connection requests sent than its daily limit?
 
@@ -134,7 +154,7 @@ A LinkedIn action on hold waits and resumes by itself, and other actions keep go
 
 ## How do you lift a hold on a LinkedIn action?
 
-A hold GetSales set on a LinkedIn action is lifted from **Manage** on the sender profile's LinkedIn tab, which offers **Lift hold:** followed by the action's name (such as **Lift hold: Send connection request**) for each held or blocked action. Lifting resumes the action the same day once its daily limit has been raised above what it has done: an action whose daily limit is still used up is held again at once. It never ends a LinkedIn block, which lasts until the time it shows. Through the API, [`update_sender_profile_linkedin_limit`](/api-reference/unibox/sender_profiles/update-a-sender-profile-linkedin-cap) with `reset_hold` `true` does the same.
+A hold on a used-up daily limit is lifted by raising the limit first: turn the action's **Daily limit** up (with Smart limits on, its **Target**, when that is what keeps the limit down) until something is left under **Done today**. **Manage** on the sender profile's LinkedIn tab then offers **Lift hold:** followed by the action's name (such as **Lift hold: Send connection request**), and the action goes on the same day. While nothing is left there is no hold to lift, and a lift sent over the API is held again at once. A message that waits in Unibox already keeps the time it was given. Lifting never ends a LinkedIn block, which lasts until the time it shows. Through the API, [`update_sender_profile_linkedin_limit`](/api-reference/unibox/sender_profiles/update-a-sender-profile-linkedin-cap) with `reset_hold` `true` does the same.
 
 ## How are a sender profile's limits shared between workflows?
 
@@ -146,7 +166,7 @@ When several workflows send as one sender profile, each action's daily limit is 
 | **Medium** (the default) | 2 |
 | **Low** | 1 |
 
-A high-priority workflow gets three actions for every one a low-priority workflow gets, and a share one workflow leaves unused passes to the others. It is never a queue: a big workflow does not hold a small one up. A message sent by hand counts against the same limits. The **Overview** tab's **Who shares this sender profile** card shows each workflow's priority and today's share, and [`get_sender_profile_performance`](/api-reference/playtables/sender_profiles/sender-profile-performance) returns the shares. A workflow sends inside its own sending window, or at any hour when it has none, and the account's sync hours never hold a send back.
+A high-priority workflow gets three actions for every one a low-priority workflow gets, and a share one workflow leaves unused passes to the others. It is never a queue: a big workflow does not hold a small one up. A message sent by hand counts against the same limits, unless it [answers a person who wrote](#does-a-reply-count-against-the-daily-limit). The **Overview** tab's **Who shares this sender profile** card shows each workflow's priority and today's share, and [`get_sender_profile_performance`](/api-reference/playtables/sender_profiles/sender-profile-performance) returns the shares. A workflow sends inside its own sending window, or at any hour when it has none, and the account's sync hours never hold a send back.
 
 ## Why do a sender profile's sends leave minutes apart?
 
@@ -158,17 +178,17 @@ InMail needs LinkedIn Premium on the account (Sales Navigator includes it): a pl
 
 ## How do a mailbox's daily limit, interval and warmup work?
 
-A mailbox paces itself with its own **Daily send limit** (1 to 2,000 emails, 100 by default) and **Interval between emails** (10 to 3,600 seconds, 60 by default, varied by 20% from one email to the next), set on its card of the **Email** tab ([Connect a mailbox](/kb/sender-profiles/connect-a-mailbox#what-settings-does-a-mailbox-have)).
+A mailbox paces itself with its own **Daily send limit** (1 to 2,000 emails, 100 by default, replies to people who wrote not counted) and **Interval between emails** (10 to 3,600 seconds, 60 by default, varied by 20% from one email to the next), set on its card of the **Email** tab ([Connect a mailbox](/kb/sender-profiles/connect-a-mailbox#what-settings-does-a-mailbox-have)).
 
 A mailbox's **Warmup** (off by default) is a sending ramp: the mailbox starts low, 8 emails a day by default, and may send 4 more each day until it reaches its daily limit, so a limit of 100 takes 24 days. Every calendar day moves the ramp, whether the mailbox sent or not. Off, the mailbox sends up to its daily limit from the first day. Through the API alone, a ramp stops at its own `target_daily`. A sender profile with several mailboxes sends each new email from the mailbox least recently used, and a reply from the mailbox that started its thread.
 
 ## What do smart limits and warmup never do?
 
-- **Smart limits never send past a limit**: an action at its limit waits, it is not sent anyway.
+- **Smart limits never send past a limit**: an action at its limit waits, it is not sent anyway. Only [a reply to a person who wrote](#does-a-reply-count-against-the-daily-limit) is outside the limit.
 - **No person can clear a LinkedIn block early**, and turning Smart limits off does not end one: it ends at the time shown.
 - **Smart limits never take a daily limit past one and a half times its default**, the top of a [climb at full health](#can-the-daily-limit-of-a-linkedin-action-go-above-its-default).
 - **There is no weekly limit of our own.**
-- **The limits card's No data lines are not a fault**: the line under a row's **Done today** count and **Connections limit vs market** under the rows read **No data** on every account.
+- **The limits card's No data line is not a fault**: **Connections limit vs market**, under the rows, reads **No data** on every account.
 - **A licence does not warm an account faster**: Premium or Sales Navigator does not change the warmup score.
 - **Smart limits do not tune the delay**: it stays at its default while they are on.
 - **A mailbox's warmup sends no warm-up emails**: it only sets how many emails the mailbox may send that day.

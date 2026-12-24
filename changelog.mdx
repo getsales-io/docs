@@ -3,6 +3,26 @@ title: "Changelog"
 description: "What's new in the GetSales platform and this documentation."
 ---
 
+<Update label="2026-12-24" description="A reply spends no daily limit, a message that waits says why and until when, and a sender profile's limits count reading searches and profiles">
+  **A reply spends no daily limit.** A message into a conversation where the person wrote on the same channel in the last
+  30 days leaves at once, however much of the LinkedIn account's or the mailbox's daily limit is used, and
+  `done_today_count` does not count it. Up to 100 such replies a day leave one LinkedIn account or mailbox this way. It
+  needs nothing from a caller: `send_message` knows a reply by its thread. Email joins with the email servers' first
+  update after this date. A workflow's sends count as before:
+  [Does a reply count against the daily limit](/kb/sender-profiles/smart-limits-and-warmup#does-a-reply-count-against-the-daily-limit).
+
+  **A message a limit holds waits and leaves by itself.** It says why and when it is tried next, in Unibox and over the
+  API: `search_messages`, `search_timeline` and the `messages_tail` of a conversation give each message `wait`, `null` or
+  a `reason` (`send_limit_reached`, `outside_sending_window`, `other`) and `until`. When the lead answers first, a
+  person's waiting message is paused as a scheduled one is, `hold_reason` `lead_replied`, and `update_message` with
+  `scheduled_at` `null` sends it: [Why is my message still queued](/kb/inbox/unibox#why-is-my-message-in-unibox-still-queued).
+
+  **A sender profile's limits show what is left, and what the account reads.** `read_sender_profile_limits` answers two
+  more rows after the outreach, `enrichment` for the profiles and `search_and_list_reading` for the searches and lists the
+  LinkedIn account reads, and both are edited like the others. The limit in force is `daily_limit`, with Smart limits on and off. The reference called
+  `smart_limit` the cap in force: that was wrong, it is the warmup's own number.
+</Update>
+
 <Update label="2026-12-24" description="LinkedIn's limit on invitations holds connection requests until the account's next day, and an invite whose note cannot go leaves without it">
   **LinkedIn's own limit on invitations holds connection requests until the account's next day.** When LinkedIn says that
   an account has reached its limit on invitations, the account's connection requests wait until its next day, and never

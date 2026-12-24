@@ -259,7 +259,9 @@ the AI SDR takes the lead's next message.
 
 ## Where does the AI SDR stop on its own?
 
-The AI SDR stops on a thread at one of four limits, and they end differently:
+The AI SDR stops on a thread at one of four limits of its own, and they end differently. The sender profile's daily
+limits are not among them: an answer to a lead who wrote in the last 30 days
+[spends none of the daily limit](/kb/sender-profiles/smart-limits-and-warmup#does-a-reply-count-against-the-daily-limit).
 
 - **Follow-ups**, in its **Dialog Rules**: 3 by default (0 to 6), 4 days apart (1 to 14), each with something new
   ([`update_agent_rules`](/api-reference/unibox/agents/update-agent-rules), `followups`), sent on their own by
