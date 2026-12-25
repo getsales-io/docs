@@ -13,7 +13,7 @@ Two things follow from that split, and the rest of this page is their detail:
 <Tip>
   **Give this to your AI agent** with who you sell to:
 
-  "On GetSales (MCP connector at `https://mcp2.getsales.io/mcp/public`, or REST at api2.getsales.io with my key): count how many people in GetSales data fit WHO I SELL TO, without spending a search. Look up the ids of the companies, places and industries I name before you filter by them. Show me the count and the first page, tell me how many searches and enrichments are left today, and wait for my yes before you add anybody to a table."
+  "On GetSales (MCP connector at `https://mcp2.getsales.io/mcp`, or REST at api2.getsales.io with my key): count how many people in GetSales data fit WHO I SELL TO, without spending a search. Look up the ids of the companies, places and industries I name before you filter by them. Show me the count and the first page, tell me how many searches and enrichments are left today, and wait for my yes before you add anybody to a table."
 </Tip>
 
 ## 1. Base URL and rights
@@ -367,6 +367,6 @@ Every refusal is the shared error envelope ([Envelopes and errors](/concepts/env
 
 ## 10. Over MCP
 
-The same contract is the `data` group of the [MCP server](/mcp/overview), at `https://mcp2.getsales.io/mcp/data` or behind the public address: `search_data_people`, `search_data_companies`, `count_data_market`, `suggest_data_search_values`, `search_data_searches`, `get_data_search`, `create_data_search`, `update_data_search`, `delete_data_search`, `get_data_usage` and `search_data_usage_days`. Adding is `create_data_source` of `playtables.sources`, with the payloads of section 7. `delete_data_search` previews first, like every delete.
+The same contract is the `data` group of the [MCP server](/mcp/overview), at `https://mcp2.getsales.io/mcp/data` or behind `https://mcp2.getsales.io/mcp`: `search_data_people`, `search_data_companies`, `count_data_market`, `suggest_data_search_values`, `search_data_searches`, `get_data_search`, `create_data_search`, `update_data_search`, `delete_data_search`, `get_data_usage` and `search_data_usage_days`. Adding is `create_data_source` of `playtables.sources`, with the payloads of section 7. `delete_data_search` previews first, like every delete.
 
 The people and companies already in your tables are a different search: `search_people` and `search_companies` of `playtables.rows`.

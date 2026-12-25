@@ -338,10 +338,11 @@ its reason quoted under it.
   <img src="/images/kb/inbox/ai-sdr-draft.png" alt="Unibox thread: Lukas Fischer's LinkedIn message asking who else in energy software uses the product, the row Classified as Info request 0.91 with its reason quoted under it, and the AI SDR's answer in a card headed Draft · awaiting your approval, LinkedIn, with the buttons Approve & send, Edit, a round-arrow Regenerate draft button and Dismiss" />
 </Frame>
 
-A draft and a task take **Act** on **Messages**, a plan **Act** on **Agents**. An AI assistant on the public MCP
-address can read the AI SDR's plans and follow-ups but cannot act on them (run, edit, rewrite, dismiss or schedule
-them), approve a draft, send a message or ask for a retry: do those in Unibox, through Creator or with the API. It
-can edit a draft (`update_message`), have it written again (`regenerate_message`) or dismiss it (`cancel_messages`).
+A draft and a task take **Act** on **Messages**, a plan **Act** on **Agents**. [Your own AI
+assistant](/kb/ai/connect-your-ai-assistant) works them too. It edits a draft (`update_message`), has it written again
+(`regenerate_message`), approves it (`approve_messages`) or dismisses it (`cancel_messages`): the last two answer a
+preview first. It approves, edits or stops a plan (`update_agent_plan`), has it rewritten (`steer_agent_plan`) and
+schedules follow-ups (`schedule_followups`) on the first call, with no preview.
 
 To stop the AI SDR on a person's threads, use **Pause agent on this thread** or set the pill to **Off**: like any
 pill change it applies to every thread of that person, and their replies are no longer labelled or answered.

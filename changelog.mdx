@@ -62,6 +62,21 @@ description: "What's new in the GetSales platform and this documentation."
   **Scheduled** with the reason and go out by themselves once the account works again. The knowledge base still said
   that they fail and need a **Retry**:
   [What happens when a workflow's sender profile needs attention](/kb/workflows/troubleshooting#what-happens-when-a-workflow%E2%80%99s-sender-profile-needs-attention).
+
+<Update label="2026-12-24" description="One MCP address with every tool: your assistant can answer a thread and connect a LinkedIn account">
+  **Connect your assistant at `https://mcp2.getsales.io/mcp`.** Until this date these docs gave
+  `https://mcp2.getsales.io/mcp/public`, which leaves out the tools that send a message, approve a draft or connect an
+  account. The full address serves all 350 tools in 23 groups, gtm-api.com's own tools among them for a member who holds
+  the Infrastructure tools permission. The Cursor and VS Code buttons install it too:
+  [Connect a client](/mcp/connect).
+
+  **A connection made at the earlier address keeps working**, with fewer tools. To get them all, remove that connector
+  and add the full address.
+
+  **What asks first.** A send, an approval and a detach answer a preview before they run. Starting a LinkedIn connect and
+  attaching a LinkedIn account or a mailbox run on the first call. The full list, and how to keep an assistant from
+  sending or connecting, are in
+  [Connect your AI assistant](/kb/ai/connect-your-ai-assistant#what-does-the-assistant-ask-before-it-changes-something).
 </Update>
 
 <Update label="2026-12-23" description="An import on a sender profile's account shows its people while it is read and says what it waits for, and a Sales Navigator list brings its people">

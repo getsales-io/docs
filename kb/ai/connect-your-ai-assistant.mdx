@@ -1,6 +1,6 @@
 ---
 title: "Connect your AI assistant"
-description: "Connect Claude, ChatGPT, Cursor, Claude Code or any MCP client to GetSales at https://mcp2.getsales.io/mcp/public (294 tools in 21 groups behind four meta-tools): you sign in on a GetSales consent page and pick the workspaces, and the assistant works tables, workflows, the inbox, the AI SDR, signals and settings with your permissions. A delete, a cancel, a publish or a plan change answers a preview first, whose token expires in 300 seconds. This address has no tool that sends a message, approves a draft or connects an account, but a workflow the assistant publishes still sends, and so does the AI SDR where a scenario's level lets it. 600 calls and 120 writes a minute per workspace. Disconnect it under Settings, Connected apps. A headless client uses an API key (gs_live_)."
+description: "Connect Claude, ChatGPT, Cursor, Claude Code or any MCP client to GetSales at https://mcp2.getsales.io/mcp (350 tools in 23 groups behind four meta-tools): you sign in on a GetSales consent page and pick the workspaces, and the assistant works tables, workflows, the inbox, the AI SDR, sender profiles, signals and settings with your permissions. It can send messages, approve drafts and connect LinkedIn accounts. A send, an approval, a delete, a cancel, a publish or a plan change answers a preview first, whose token expires in 300 seconds. Starting a LinkedIn connect or attaching an account runs on the first call. 600 calls and 120 writes a minute per workspace. Disconnect it under Settings, Connected apps. A headless client uses an API key (gs_live_)."
 ---
 
 Connect an AI assistant to GetSales once, and it works in your workspace when you ask: it builds tables and
@@ -16,7 +16,7 @@ inbox threads waiting for a reply. Read only: do not create, change or send anyt
 
 ## How does an AI assistant work in GetSales?
 
-An AI assistant works in GetSales through the GetSales MCP server at `https://mcp2.getsales.io/mcp/public`. MCP
+An AI assistant works in GetSales through the GetSales MCP server at `https://mcp2.getsales.io/mcp`. MCP
 (Model Context Protocol) is the open standard assistants use to call another product's tools. The order of
 events:
 
@@ -26,7 +26,7 @@ events:
    **Allow**.
 3. The assistant receives a token that lasts one hour and renews itself. Your sign-in never passes through the
    assistant.
-4. From then on the assistant finds the tool it needs among 294 tools in 21 groups, through four tools of its
+4. From then on the assistant finds the tool it needs among 350 tools in 23 groups, through four tools of its
    own: `search_tools`, `describe_tool`, `call_tool` and `list_toolsets`.
 
 The assistant never does more than you can: in each workspace it holds at most the permissions you hold there
@@ -53,24 +53,33 @@ subscription keeps its data 60 days
 
 ## How do I add GetSales to Claude, ChatGPT, Cursor or another assistant?
 
-Every assistant takes the same address, `https://mcp2.getsales.io/mcp/public`, and signs in the same way (OAuth).
-Use this address: it is the one made for assistants, and it leaves out the tools that send messages or connect
-accounts. The full address `https://mcp2.getsales.io/mcp` and the per-group addresses (such as
-`https://mcp2.getsales.io/mcp/inbox`) serve those tools too, with the same sign-in.
+Every assistant takes the same address, `https://mcp2.getsales.io/mcp`, and signs in the same way (OAuth).
+It serves every tool of GetSales. A client that wants the tools of one group alone takes that group's address, such
+as `https://mcp2.getsales.io/mcp/inbox`, with the same sign-in.
+
+<Warning>
+With this address the assistant can send messages, approve the AI SDR's drafts and connect accounts. A send and an
+approval answer a preview first. Starting a LinkedIn connect and attaching a LinkedIn account or a mailbox do not:
+they run on the first call ([what previews and what does not](#what-does-the-assistant-ask-before-it-changes-something)).
+You can [keep an assistant from doing either](#how-do-i-keep-an-assistant-from-sending-or-connecting-accounts).
+</Warning>
+
+An assistant connected earlier at `https://mcp2.getsales.io/mcp/public` keeps working, with fewer tools: none there
+sends a message or connects an account. To get them all, remove that connector and add `https://mcp2.getsales.io/mcp`.
 
 <Tabs>
   <Tab title="Claude">
     The same steps work in claude.ai and in the Claude desktop app.
 
     1. In Claude, open **Settings**, then **Connectors**, and click **Add custom connector**.
-    2. Enter the name `GetSales` and the URL `https://mcp2.getsales.io/mcp/public`, then click **Add**.
+    2. Enter the name `GetSales` and the URL `https://mcp2.getsales.io/mcp`, then click **Add**.
     3. Click **Connect** on the new GetSales entry. The GetSales consent page opens in your browser
        ([what it asks](#what-happens-on-the-getsales-consent-page)).
     4. After **Allow** you are back in Claude, and the entry shows **Configure** instead of **Connect**.
   </Tab>
   <Tab title="ChatGPT">
     1. In ChatGPT, open **Settings**, then **Connectors**, and click **Create**.
-    2. Enter the URL `https://mcp2.getsales.io/mcp/public` and choose OAuth as the authentication.
+    2. Enter the URL `https://mcp2.getsales.io/mcp` and choose OAuth as the authentication.
     3. ChatGPT registers itself and opens the GetSales consent page.
 
     If ChatGPT shows no way to add a custom MCP server, custom servers are off for your plan or workspace: not
@@ -83,7 +92,7 @@ accounts. The full address `https://mcp2.getsales.io/mcp` and the per-group addr
     ```json
     {
       "mcpServers": {
-        "getsales": { "url": "https://mcp2.getsales.io/mcp/public" }
+        "getsales": { "url": "https://mcp2.getsales.io/mcp" }
       }
     }
     ```
@@ -92,16 +101,16 @@ accounts. The full address `https://mcp2.getsales.io/mcp` and the per-group addr
   </Tab>
   <Tab title="Claude Code">
     ```bash
-    claude mcp add --transport http getsales https://mcp2.getsales.io/mcp/public
+    claude mcp add --transport http getsales https://mcp2.getsales.io/mcp
     ```
 
     Then run `/mcp` in a session and choose to authenticate: the consent page opens in your browser.
     `claude mcp list` shows `getsales` as connected once you have clicked **Allow**.
   </Tab>
   <Tab title="Other clients">
-    - **Codex**: `codex mcp add getsales --url https://mcp2.getsales.io/mcp/public`, then
+    - **Codex**: `codex mcp add getsales --url https://mcp2.getsales.io/mcp`, then
       `codex mcp login getsales`, which opens the consent page.
-    - **VS Code**, and any client that takes a URL: add `https://mcp2.getsales.io/mcp/public` over the streamable
+    - **VS Code**, and any client that takes a URL: add `https://mcp2.getsales.io/mcp` over the streamable
       HTTP transport and let the client run the OAuth sign-in.
     - **A client that can only start a command**, or one running where no browser opens: see
       [Connect a client](/mcp/connect), the developer page, and [the API key route](#how-do-i-connect-with-an-api-key-instead-of-signing-in).
@@ -174,26 +183,27 @@ connection's permissions only, never its workspaces.
 ## What can the assistant do in GetSales?
 
 An assistant connected to GetSales works almost everything you work on in the app, within your permissions: tables,
-columns, rows, sources and workflows, the inbox and the AI SDR, signals and plays, GetSales data, and the workspace's team, keys,
-billing, website tracking, integrations, webhooks and white label. It reads sender profiles and what each did today,
-but it cannot act on a channel: it never sends, approves a draft or connects an account
-([what it cannot do](#what-can-the-assistant-not-do)). Its tools come in 21 groups named after what they belong to,
+columns, rows, sources and workflows, the inbox and the AI SDR, sender profiles and their accounts, signals and plays,
+GetSales data, and the workspace's team, keys, billing, website tracking, integrations, webhooks and white label. A few
+things stay with a person ([what it cannot do](#what-can-the-assistant-not-do)). Its tools come in 23 groups named after what they belong to,
 and if it looks in the wrong place, name the group: "look in playtables.crm".
 
 | Group | What the assistant can do | Try asking |
 |---|---|---|
 | `playtables.tables` | List, create, rename, archive, duplicate (columns, views and workflows, no rows) or delete tables, save views, read how a table or the workspace is doing | "How is the Q4 table doing against the previous 30 days?" |
 | `playtables.columns` | Add columns (Use AI, Find work email, API tool call, Find people on a Companies tab), try a prompt on one row, estimate and run with a cap, stop a run, read why a cell failed, change many rows at once | "Estimate the work email column on the 40 people without one. Do not run it." |
-| `playtables.rows` | Search people and companies, open a person's card, edit, merge companies, move a person, read the activity feed | "Who in the fintech table has a work email but no reply yet?" |
+| `playtables.rows` | Search people and companies, open a person's card, edit, merge companies, move a person, read one LinkedIn profile or company page, read the activity feed | "Who in the fintech table has a work email but no reply yet?" |
 | `playtables.crm` | Pipeline stages, tags, notes, and the stoplist (check, add, remove) | "Is maria@acme.example on the stoplist, and since when?" |
 | `playtables.sources` | Create a source (an AI search, a sender search on a sender profile's own account, a post engagement source, a Find people search, a webhook, a list of your CRM), see the companies a description fits before a source exists, import a CSV through an upload link, read a source's funnel, pause or delete it | "Why did only 80 of the 120 rows of yesterday's CSV make it in?" |
-| `playtables.workflows` | Build a workflow from a description (validated first), set its senders, sending window and pace, attach an audience, publish, pause, resume, delete | "Draft a workflow: an email, two days of waiting, a follow-up. Show me before you publish." |
-| `playtables.workflow-records` | See where each person is and why one stopped, pause, resume, restart or take a person out, edit a planned text or its time, skip a step | "Which step is Anna Keller on, and why did she stop?" |
-| `inbox` | Find and read threads, edit an AI SDR draft or ask for a new one, dismiss a draft or cancel a message not sent yet, close, snooze, turn the AI SDR on or off on one thread, link a thread to a person, merge two threads, tasks | "Which replies are waiting for me, and what did the AI SDR draft for each?" |
-| `sender-profiles` | List sender profiles with their LinkedIn account and mailboxes, what each did today against its daily limits, who is on hold and why, sender variables | "Which sender profiles are on hold, and why?" |
-| `ai-sdr.agents` | Read and change an AI SDR's Brief, state, Dialog Rules and scenarios, read its plans and why it acted, see how it did | "What does the AI SDR do when someone asks for pricing?" |
+| `playtables.workflows` | Build a workflow from a description (validated first), set its senders and sending windows, attach an audience, publish, pause, resume, delete | "Draft a workflow: an email, two days of waiting, a follow-up. Show me before you publish." |
+| `playtables.workflow-records` | See where each person is and why one stopped, pause, resume, restart or take a person out, edit a planned text or its time, approve, retry or skip a step | "Which step is Anna Keller on, and why did she stop?" |
+| `inbox` | Find and read threads, write, send or reply to a message, approve an AI SDR draft, edit it or ask for a new one, dismiss a draft or cancel a message not sent yet, close, snooze, turn the AI SDR on or off on one thread, link a thread to a person, hand a thread to a teammate, merge two threads, tasks | "Which replies are waiting for me, and what did the AI SDR draft for each?" |
+| `sender-profiles` | List, create, edit or delete sender profiles, read what each did today against its daily limits, who is on hold and why, change a LinkedIn daily limit, sender variables | "Which sender profiles are on hold, and why?" |
+| `sender-accounts` | Start a LinkedIn connect and mail its sign-in link, attach, detach or move a LinkedIn account or a mailbox, pause a mailbox, its settings, tracking domains | "Create a sender profile for Ella Brandt and mail ella@acme.example a LinkedIn sign-in link." |
+| `gtm-api` | gtm-api.com's own tools through GetSales, for a member who holds the [Infrastructure tools permission](/kb/workspace/payer-accounts-and-shared-workspaces#what-is-the-infrastructure-tools-permission) | "List the gtm-api.com toolsets you can call." |
+| `ai-sdr.agents` | Read and change an AI SDR's Brief, state, Dialog Rules and scenarios, read, approve, steer or rewrite its plans, schedule follow-ups, see why it acted and how it did | "What does the AI SDR do when someone asks for pricing?" |
 | `ai-sdr.training` | The AI SDR's Knowledge and documents, the golden set, the hints, a test reply on a real thread with nothing sent | "Test the AI SDR on Lina's last reply and show me what it would send." |
-| `signals` | The visitor feed, who visited, binding a visitor to a person, who viewed your sender profiles, the plays of a table (create, price, switch on or off) | "Who visited the pricing page this week and has not replied?" |
+| `signals` | The visitor feed, who visited, binding a visitor to a person, who viewed your sender profiles, the plays of a table (create, price, switch on or off, run now) | "Who visited the pricing page this week and has not replied?" |
 | `data` | Search GetSales data, the people and companies your tables do not hold yet, look up the values a filter takes, size a market as a grade, save a search, read what is left of the plan's searches of the day | "How many heads of sales at German software companies of 51 to 200 people are in GetSales data?" |
 | `workspace.team` | Your account and workspaces, the workspace profile, members and invites, notifications | "Invite dana@acme.example with the same permissions as Marta." |
 | `workspace.access` | List API keys and revoke one, list connected apps and disconnect one | "Which keys have not been used in 60 days?" |
@@ -214,8 +224,8 @@ file yourself in the app: open the table, click **Data sources**, then **CSV** (
 
 ## What does the assistant ask before it changes something?
 
-The GetSales server holds back the actions it marks dangerous (deletes, cancels, publishing or resuming a workflow,
-a plan change and the rest listed here) until you confirm them. The first call of such an action changes nothing:
+The GetSales server holds back the actions it marks dangerous (sends, approvals, deletes, cancels, publishing or
+resuming a workflow, a plan change and the rest listed here) until you confirm them. The first call of such an action changes nothing:
 it answers a preview of what would happen and a confirmation token. The assistant shows you the preview, and the
 same call with the same arguments and the token runs it.
 
@@ -226,8 +236,13 @@ seconds. A late, changed or reused token is refused, and the assistant asks for 
 
 The actions that preview first:
 
-- Deleting one object (a table, a view, a column, a person, a company, a source, a workflow, a play, a member, an
-  API key, a site, a webhook, an AI SDR and the rest), and taking a company out of a table.
+- Sending or replying to a message ([`send_message`](/api-reference/unibox/messages/write-send-or-reply-to-a-message)),
+  approving AI SDR drafts (approving sends them), sending a failed message again, and handing a thread to a teammate.
+- Approving or retrying a workflow step, and running a play right now.
+- Detaching a LinkedIn account or a mailbox, moving one to another sender profile or workspace, and moving a sender
+  profile to another workspace.
+- Deleting one object (a table, a view, a column, a person, a company, a source, a workflow, a play, a sender profile,
+  a member, an API key, a site, a webhook, an AI SDR and the rest), and taking a company out of a table.
 - Cancelling runs, messages or a workflow step.
 - [`publish_workflow`](/api-reference/playtables/workflows/publish-workflow) and resuming a workflow, and resuming,
   restarting or taking out one person.
@@ -239,6 +254,14 @@ The actions that preview first:
 
 These run on the first call, with no server preview:
 
+- Starting a LinkedIn connect, the sign-in link it mails included, and attaching a LinkedIn account or a mailbox the
+  workspace already holds.
+- Creating or editing a sender profile, changing its LinkedIn daily limits, a mailbox's settings, and pausing or
+  resuming a mailbox's sending.
+- Approving, steering or rewriting an AI SDR plan (an approved plan starts its steps), scheduling follow-ups (with
+  your own texts they are live at once), and asking the AI SDR to try a thread again.
+- A gtm-api.com tool called through GetSales: the ones that change or delete something answer gtm-api.com's own
+  preview.
 - An enrichment run, an AI search source, and a column set to run on every new row.
 - A bulk run over many rows: tags, a value, adding people to or taking them out of workflows, moving them, deleting
   them.
@@ -250,11 +273,31 @@ These run on the first call, with no server preview:
 A well-behaved assistant asks you first, but the server does not hold these, so say "show me before you run
 anything" when it matters.
 
+## How do I keep an assistant from sending or connecting accounts?
+
+Take the permission away from the connection. Open **Settings**, then **Connected apps**
+(https://app.getsales.io/settings/oauth), pick the assistant, click **Edit access** and untick:
+
+- **Messages**, **Act** (`can_act_conversations`): sending and replying, approving and editing the AI SDR's drafts,
+  handing a thread over.
+- **Agents**, **Act** (`can_act_agents`): approving and steering the AI SDR's plans.
+- **Sender profiles**, **Manage** (`can_manage_sender_profiles`): creating a sender profile, connecting or detaching
+  its LinkedIn account and mailboxes, changing its limits.
+- **Workflows**, **Act** and **Manage** (`can_act_workflows`, `can_manage_workflows`): publishing and resuming
+  workflows, adding people to them, approving a step. Without them it cannot build a workflow either, and a workflow
+  that is live keeps sending on its own.
+- **Infrastructure tools**, **Use** (`can_use_gtm_api`): gtm-api.com's own tools, which send too.
+
+An API key takes the same choice when you create it, under **Permissions**. What each permission covers is in
+[Which permissions can a member hold?](/kb/workspace/team-members-and-roles#which-permissions-can-a-member-hold).
+
 ## What does the assistant spend?
 
 The assistant spends from the workspace's balance, in US dollars, only on paid work, the same work that costs money
 in the app: email finding and verification, AI columns, Find people, enrichment, AI searches, a post's engagers read
-on our managed infrastructure, and the plays it switches on. Reading and editing are free. Three previews are paid:
+on our managed infrastructure, and the plays it switches on. Reading and editing
+what the workspace holds is free. Reading one LinkedIn profile on the spot is free where GetSales data has it, and
+otherwise costs $0.025 after a workspace's first three. Three previews are paid:
 seeing the filters an AI search would use
 ([`plan_data_source_filters`](/api-reference/playtables/data_sources/plan-data-source-filters)) costs what building
 the filter costs, one AI call plus $5 per 1,000 terms it looks up (a term already looked up in the past week, or
@@ -279,39 +322,25 @@ that row costs. Prices are in
 
 ## What can the assistant not do?
 
-An assistant connected at `https://mcp2.getsales.io/mcp/public` has no tool that acts on a channel: it never sends a
-message, approves a draft or connects a LinkedIn account or mailbox itself, though a workflow it publishes still
-sends, and so does the AI SDR where a scenario's level lets it
-([which changes lead to sends](#which-of-the-assistant%E2%80%99s-changes-lead-to-messages-being-sent)). These stay
-in the GetSales app, where you do them yourself or ask Creator, the assistant inside the app, which has the tools for
-most of them and runs each one on your word. Keys, cards and the workspace itself are yours alone, and so is signing
-in to LinkedIn or to a mailbox: Creator starts a LinkedIn connect only for someone else's account, by emailing them a
-sign-in link.
+An assistant connected to GetSales cannot sign in for a person, work the cloud browser, or touch keys, cards and the
+workspace itself.
 
-- **Sending**: sending or replying to a message, approving an AI SDR draft (approving sends it), sending a failed
-  message again.
-- **Steps that act on a channel**: approving or retrying a workflow step that sends, running a play right now,
-  handing a thread to a teammate, asking the AI SDR to try a thread again, approving, steering or rewriting an AI
-  SDR plan, scheduling follow-ups.
-- **Reading LinkedIn live**: one profile, company page or post read on the spot. A column that reads profiles
-  across a table's rows is enrichment, and the assistant can add and run it.
-- **Sender profiles and accounts**: creating, editing or deleting a sender profile, changing its daily limits or
-  reading the LinkedIn account's limit settings and their history (it reads today's daily limits and use, and
-  each mailbox's daily limit and **Warmup**), filling a sender profile's own variable values, and connecting,
-  detaching or pausing its LinkedIn account and mailboxes.
+- **Signing in to LinkedIn or to a mailbox**: a person does it. The assistant starts a LinkedIn connect and gives you
+  the link that opens the sign-in, or has GetSales mail it to the account's owner
+  ([sign-in links](/kb/sender-profiles/connect-linkedin#how-does-someone-else-sign-in-to-a-linkedin-account)). A
+  Google or Microsoft mailbox connects from **Add mailbox** in the app, and so does a reconnect. An IMAP mailbox
+  connects in the app or over the REST API, because its passwords never pass through a model.
+- **The cloud browser**: opening it, stopping and starting it, changing its proxy, and its sync hours are in the app.
 - **Keys, cards and the workspace itself**: creating, rotating or editing an API key, typing a card (the assistant
   gives you a link to the payment page instead), pausing, resuming or cancelling a subscription, deleting a
   workspace or moving its ownership.
 
-Asked for a tool of the first four groups, the server answers that the tool "is not on this address: it acts on a
-channel (a send, an approval, a connected account), and a person does that in the GetSales app". The last group has
-no tool on any MCP address, so a name the assistant tries for one answers "Unknown tool". The assistant writes the
-draft or builds the workflow, and you send, approve and connect in the app, yourself or through Creator. The sign-in
-to a LinkedIn account or a mailbox is always a person's own.
+These have no tool on any MCP address, so a name the assistant tries for one answers "Unknown tool". A tool you lack
+the permission for is refused, as the same action is in the app.
 
 ## Which of the assistant's changes lead to messages being sent?
 
-The assistant cannot send, but GetSales sends on its own after these changes the assistant can make: publishing or
+Besides the messages the assistant sends or approves itself, GetSales sends on its own after these changes: publishing or
 resuming a workflow, adding people to a live workflow, attaching an audience to one, widening a view or filter
 audience (or changing tags or values so more people match it), moving a person into another table, handing a thread
 back to its workflow, resuming or restarting one person, moving a planned step's time into the past, switching a play
@@ -401,7 +430,7 @@ GetSales, then send it on every request instead of signing in.
 4. Send it as a header: `Authorization: Bearer gs_live_...`. In Claude Code:
 
 ```bash
-claude mcp add --transport http getsales https://mcp2.getsales.io/mcp/public --header "Authorization: Bearer gs_live_..."
+claude mcp add --transport http getsales https://mcp2.getsales.io/mcp --header "Authorization: Bearer gs_live_..."
 ```
 
 <Warning>

@@ -6,11 +6,11 @@ description: "A LinkedIn account connects to a sender profile through a cloud br
 A sender profile sends on LinkedIn through one account, signed in once in a cloud browser that belongs to that sender profile alone. The password is typed into LinkedIn itself, in that browser, and GetSales never stores it.
 
 <Tip>
-**Give this to Creator**, the assistant inside the app, to set up a LinkedIn account that someone else signs in to: it does everything except the sign-in itself. An assistant connected at the public address ([Connect your AI assistant](/kb/ai/connect-your-ai-assistant)) cannot: it leaves LinkedIn connects to the app.
+**Give this to Creator**, the assistant inside the app, or to [your own AI assistant](/kb/ai/connect-your-ai-assistant), to set up a LinkedIn account that someone else signs in to: it does everything except the sign-in itself.
 
 "In GetSales, create a sender profile for Ella Brandt. List the LinkedIn proxy countries in stock and pick Germany if it is there. Start a LinkedIn connect for that sender profile with a sign-in link emailed to ella@acme.example, and tell me where the link went and until when it works. Do not send anything."
 
-Creator does not watch the sender profile on a timer: ask it later whether the LinkedIn account is connected.
+Neither watches the sender profile on a timer: ask later whether the LinkedIn account is connected.
 </Tip>
 
 ## What do you need before connecting a LinkedIn account?
@@ -24,7 +24,7 @@ Connecting a LinkedIn account to a sender profile needs:
 
 ## How do you connect a LinkedIn account and sign in yourself?
 
-You connect a LinkedIn account yourself from its sender profile: click **Connect** in the sender profile's LinkedIn column (or **Connect LinkedIn** on its **LinkedIn** tab), pick the proxy country, click **Create & open cloud browser**, and sign in to LinkedIn in the cloud browser that opens. The session then saves itself, the browser closes, and the account's [first sync](#what-does-the-first-sync-of-a-linkedin-account-do) starts, during which nothing is sent. Through the API the same connect is [`start_sender_profile_linkedin_connect`](/api-reference/unibox/sender_profiles/start-a-linkedin-connect-for-a-sender-profile), and its answer's `connect_url` opens that cloud browser. Creator starts one only for someone else's account, by emailing them a [sign-in link](#how-does-someone-else-sign-in-to-a-linkedin-account), and an assistant at the public MCP address cannot start it.
+You connect a LinkedIn account yourself from its sender profile: click **Connect** in the sender profile's LinkedIn column (or **Connect LinkedIn** on its **LinkedIn** tab), pick the proxy country, click **Create & open cloud browser**, and sign in to LinkedIn in the cloud browser that opens. The session then saves itself, the browser closes, and the account's [first sync](#what-does-the-first-sync-of-a-linkedin-account-do) starts, during which nothing is sent. Through the API the same connect is [`start_sender_profile_linkedin_connect`](/api-reference/unibox/sender_profiles/start-a-linkedin-connect-for-a-sender-profile), and its answer's `connect_url` opens that cloud browser. Creator starts one only for someone else's account, by emailing them a [sign-in link](#how-does-someone-else-sign-in-to-a-linkedin-account). [Your own AI assistant](/kb/ai/connect-your-ai-assistant) starts either kind and gives you the link.
 
 <Steps>
 <Step title="Open Connect LinkedIn account">
@@ -80,7 +80,7 @@ When a colleague or a client holds the LinkedIn password, they sign in themselve
 **A sign-in link works for 2 days.** Anyone who has it can open the account's browser until it expires, so send it only to the person who signs in.
 </Warning>
 
-Through the API or Creator, the same is [`start_sender_profile_linkedin_connect`](/api-reference/unibox/sender_profiles/start-a-linkedin-connect-for-a-sender-profile) with `public_link: true` and `public_link_email`. Its answer carries the link (`connect_url`), `connect_url_expires_at` and `sent_to_email`, the address the link was mailed to (null when nothing was mailed).
+Through the API, Creator or your own AI assistant, the same is [`start_sender_profile_linkedin_connect`](/api-reference/unibox/sender_profiles/start-a-linkedin-connect-for-a-sender-profile) with `public_link: true` and `public_link_email`. Its answer carries the link (`connect_url`), `connect_url_expires_at` and `sent_to_email`, the address the link was mailed to (null when nothing was mailed).
 
 ## What does the sender profile show while a connect waits for a sign-in?
 

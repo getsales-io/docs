@@ -55,7 +55,7 @@ A LinkedIn account connected through the cloud browser uses one proxy at a time:
 
 The proxy's country is the country the cloud browser connects to LinkedIn from. Pick the country the account really works from and keep it. When **Change country** is picked for a browser on a managed proxy, **Update proxy** shows a warning about moving the account to another country.
 
-Over the API, and on the MCP at the full address `https://mcp2.getsales.io/mcp` (the one Creator uses) or at `https://mcp2.getsales.io/mcp/sender-accounts`, [`list_sender_profile_linkedin_proxy_countries`](/api-reference/unibox/sender_profiles/list-linkedin-connect-countries) lists the countries with a managed proxy free now, and [`start_sender_profile_linkedin_connect`](/api-reference/unibox/sender_profiles/start-a-linkedin-connect-for-a-sender-profile) takes `proxy_country_code` or `custom_proxy_config`. An assistant connected at `https://mcp2.getsales.io/mcp/public` ([Connect your AI assistant](/kb/ai/connect-your-ai-assistant)) does not get these two tools: there, a LinkedIn connect is left to the app.
+Over the API, and on the MCP server (`https://mcp2.getsales.io/mcp`, the group `sender-accounts`), [`list_sender_profile_linkedin_proxy_countries`](/api-reference/unibox/sender_profiles/list-linkedin-connect-countries) lists the countries with a managed proxy free now, and [`start_sender_profile_linkedin_connect`](/api-reference/unibox/sender_profiles/start-a-linkedin-connect-for-a-sender-profile) takes `proxy_country_code` or `custom_proxy_config`. [Your own AI assistant](/kb/ai/connect-your-ai-assistant) has both.
 
 ## How do you change a LinkedIn account's proxy?
 
@@ -152,7 +152,6 @@ A LinkedIn account runs each kind of sync on its own interval, inside its sync h
 - **No password is stored:** the sign-in happens in LinkedIn itself, in the browser.
 - **No proxy for mailboxes:** a mailbox has no proxy setting in GetSales. Proxies are for LinkedIn accounts.
 - **No API or MCP tool for the browser or its sync settings:** opening it, stopping and starting it, changing its proxy, and its sync hours and intervals are in the app only. Over the API, a proxy is picked only when a connect starts.
-- **No LinkedIn connect at the public MCP address:** an assistant connected at `https://mcp2.getsales.io/mcp/public` cannot list proxy countries or start a connect.
 - **Sync hours never hold back a send**, and no setting turns LinkedIn syncing off.
 
 ## Related
