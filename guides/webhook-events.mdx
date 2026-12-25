@@ -148,7 +148,7 @@ A table run was cancelled.
 | `playtable_sid` | string | The table (pt_tb_...). |
 | `type` | string | The kind of run. One of `enrich`, `export`, `import`, `bulk`. |
 | `finished_at` | string | When it stopped: ISO 8601 in UTC to the second, e.g. 2026-11-03T10:15:30+00:00. |
-| `reason` | string | Why: user, budget_exhausted, allowance_exhausted, wait_timeout or batch_missing. |
+| `reason` | string | Why: user, budget_exhausted, allowance_exhausted, subscription_required, data_enrichments_spent, data_lifetime_enrichments_spent, data_subscription_required, wait_timeout, batch_missing or interrupted (an error on our side). |
 | `spent_usd` | number | What the run had spent before it stopped, in US dollars. |
 
 ## workflows
