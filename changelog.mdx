@@ -15,7 +15,7 @@ description: "What's new in the GetSales platform and this documentation."
 
   **Over the API** `create_workflow` and `update_workflow` take `pace`, `{"mode": "spread"}` or `{"mode": "interval",
   "min_minutes", "max_minutes"}` with whole minutes from 1 to 120, and a workflow's reads give it under `include` `pace`.
-  [`preview_workflow_pace`](/api-reference/playtables/workflows/preview-a-workflows-pace) draws a day of it and writes
+  `preview_workflow_pace` draws a day of it and writes
   nothing. `include` `eta` on `search_workflow_tasks` is when a planned send leaves, to the second, and its `position` is
   `null` once the send is handed over. It is told for a paused workflow too, as if it ran. `update_workflow_task` with a
   `scheduled_at` of now puts one person first in line, outside the pace, and a later one puts them in the line behind
